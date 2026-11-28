@@ -1,14 +1,14 @@
 name: PR metadata
 
 # Pull request checks that read the pull request itself rather than the code, kept apart from the
-# heavy CI workflow so that editing a pull request's body or title re-runs only these jobs. The
+# heavy CI workflow. The
 # required check is pr-metadata-success. The workflow name differs from the heavy workflow's because
 # the hub reusables key their own concurrency groups on github.workflow.
 run-name: PR ${{ github.event.pull_request.number }} metadata
 
 on:
   pull_request:
-    types: [opened, edited, reopened, synchronize, ready_for_review]
+    types: [opened, reopened, synchronize, ready_for_review]
 
 permissions:
   contents: read
@@ -26,7 +26,7 @@ jobs:
       contents: read
       issues: read
       pull-requests: read
-    uses: rknightion/.github/.github/workflows/ac-evidence.yml@a6e7f83c8fd233841120fc14c0412124a445c306 # v1.35.0
+    uses: rknightion/.github/.github/workflows/ac-evidence.yml@c2c3d98e29e9f340620d8ef396a8e6dcb45bda68 # v1.37.0
 
   # The check a ruleset requires. A skipped or cancelled dependency fails it.
   pr-metadata-success:
