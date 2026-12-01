@@ -293,7 +293,7 @@ class MerakiMTSensor(MerakiSensorEntity):
                 readings = device_data.get("readings", [])
                 for reading in readings:
                     if reading.get("metric") == "temperature":
-                        temp_data = reading.get("temperature", {})
+                        temp_data = reading.get("temperature") or {}
                         fahrenheit = temp_data.get("fahrenheit")
                         if fahrenheit is not None:
                             attrs["temperature_fahrenheit"] = fahrenheit
