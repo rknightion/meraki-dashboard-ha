@@ -1009,6 +1009,26 @@ class TestSensorExtraStateAttributes:
         assert "temperature_fahrenheit" in attrs
         assert attrs["temperature_fahrenheit"] == 72.5
 
+    def test_sensor_extra_state_attributes_null_temperature(
+        self, mock_coordinator, mock_device_info, mock_network_hub
+    ):
+        """A null temperature reading adds no Fahrenheit attribute and no error."""
+        sensor = MerakiMTSensor(
+            coordinator=mock_coordinator,
+            device=mock_device_info,
+            description=MT_SENSOR_DESCRIPTIONS[MT_SENSOR_TEMPERATURE],
+            config_entry_id="test_entry",
+            network_hub=mock_network_hub,
+        )
+
+        serial = mock_device_info["serial"]
+        mock_coordinator.data = {
+            serial: {"readings": [{"metric": "temperature", "temperature": None}]}
+        }
+
+        assert "temperature_fahrenheit" not in sensor.extra_state_attributes
+        assert sensor.native_value is None
+
 
 class TestSensorAvailability:
     """Test sensor availability functionality."""
