@@ -84,10 +84,6 @@ jobs:
           lane-label: sdk-drift
           title: "Meraki Python SDK is behind latest release"
           report-path: /tmp/sdk.md
-          # Provide EITHER: ANTHROPIC_API_KEY (pay-per-use) or CLAUDE_CODE_OAUTH_TOKEN
-          # (Claude Pro/Max subscription, via `claude setup-token`). Both empty => skip.
-          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
-          claude-code-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 
       - name: Resolve SDK drift issue on clean run
         if: steps.versions.outputs.behind == 'false'
@@ -176,8 +172,6 @@ jobs:
           lane-label: sdk-smoke
           title: "Test suite fails against latest Meraki SDK"
           report-path: /tmp/sdk-smoke.md
-          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
-          claude-code-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 
       - name: Resolve SDK smoke issue on passing run
         if: steps.smoke.outputs.code == '0'
