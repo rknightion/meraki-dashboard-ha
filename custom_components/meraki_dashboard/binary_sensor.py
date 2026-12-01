@@ -17,11 +17,13 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .const import (
     DOMAIN,
     MT_BINARY_SENSOR_METRICS,
+    MT_SENSOR_DOWNSTREAM_POWER,
     SENSOR_TYPE_MT,
 )
 from .coordinator import MerakiSensorCoordinator
 from .entities.base import MerakiBinarySensorEntity
 from .utils import should_create_entity
+from .utils.mt_readings import is_fresh_reading
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -170,6 +172,13 @@ class MerakiMTBinarySensor(MerakiBinarySensorEntity):
             return False
 
         readings = device_data.get("readings", [])
+        if self.entity_description.key == MT_SENSOR_DOWNSTREAM_POWER:
+            return any(
+                reading.get("metric") == MT_SENSOR_DOWNSTREAM_POWER
+                and is_fresh_reading(reading)
+                for reading in readings
+            )
+        # Event-driven and configuration-state sensors retain their semantics.
         return len(readings) > 0
 
     # extra_state_attributes property is inherited from base class
