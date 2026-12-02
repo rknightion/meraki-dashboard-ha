@@ -25,12 +25,12 @@ no Meraki account or API key. No test organization holds every device model, so 
 request whether you verified against real hardware or against the builders only. Never paste a
 network ID, serial, network name or API key.
 
-`just check` is the full local gate. Pull request CI runs a subset (`just test` and `just test-tools`,
-plus formatting on `main`) together with separate lint, security and Home Assistant validation
-workflows, so a green CI is a weaker signal than a green `just check`. When the entities change, run
-`just gen` and commit the regenerated `docs/supported-entities.md`. A new sensor needs its translation
-key in `en`, `de`, `es` and `fr` in the same change; nothing in lint or test catches a missing key. The
-published docs live in `docs/`, and the older issue history is in `archive/`.
+`just check` is the full local gate. Pull request CI checks formatting, lint, types and tests
+without fixing files for you. It does not check that the generated entity documentation is current.
+When the entities change, run `just gen` and commit the regenerated `docs/supported-entities.md`.
+A new sensor needs its translation key in `en`, `de`, `es` and `fr` in the same change; nothing in
+lint or test catches a missing key. The published docs live in `docs/`, and the older issue history
+is in `archive/`.
 <!-- vended:repo-facts:end -->
 
 ## Get set up

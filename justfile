@@ -42,7 +42,7 @@ lint:
 [group('check')]
 [no-exit-message]
 typecheck:
-    uv run mypy custom_components --ignore-missing-imports --install-types --non-interactive
+    uv run mypy custom_components --ignore-missing-imports
 
 # Run the integration tests; pass filter="-k pattern" or a test path when needed.
 [group('check')]

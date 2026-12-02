@@ -91,9 +91,8 @@ decision to widen scope.
 
 ## Task interface
 
-`just check` is the gate and must pass before a commit. CI runs a subset of it (`just fmt`,
-`just test`, `just test-tools`) plus separate lint and security workflows, so a green CI is a weaker
-signal than a green `just check`.
+`just check` is the gate and must pass before a commit. Pull request CI checks formatting, lint,
+types and tests, but does not check that the generated entity documentation is current.
 
 - Run `just` with stdin from `/dev/null`.
 - If a task you need has no recipe, add one with a `#` doc comment and a `[group(...)]` rather than
