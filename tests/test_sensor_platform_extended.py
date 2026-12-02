@@ -1,5 +1,6 @@
 """Extended sensor platform tests using pytest-homeassistant-custom-component."""
 
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock
 
 from homeassistant.core import HomeAssistant
@@ -189,7 +190,11 @@ class TestSensorEntityStates:
             device["serial"]: {
                 MT_SENSOR_TEMPERATURE: 22.5,
                 "readings": [
-                    {"metric": "temperature", "temperature": {"celsius": 22.5}}
+                    {
+                        "metric": "temperature",
+                        "ts": datetime.now(UTC).isoformat(),
+                        "temperature": {"celsius": 22.5},
+                    }
                 ],
             }
         }
