@@ -23,16 +23,12 @@ concurrency:
 
 env:
   PYTHON_VERSION: "3.14"
+  UV_LOCKED: "true"
 
 jobs:
-  # Run all linting, formatting, and static analysis checks via pre-commit
   lint-and-scan:
-    # Skip on pull requests - will run on push to main
-    if: github.event_name != 'pull_request'
     permissions:
-      contents: read # for actions/checkout to fetch code
-      security-events: write # for github/codeql-action/upload-sarif to upload SARIF results
-      actions: read # only required for a private repository by github/codeql-action/upload-sarif to get the Action run status
+      contents: read
 
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -61,10 +57,16 @@ jobs:
           just-version: '1.59.0'
 
       - name: Install dependencies
-        run: uv sync --all-extras
+        run: uv sync --locked --all-extras
 
-      - name: Format and autofix
-        run: just fmt
+      - name: Check formatting
+        run: just fmt-check
+
+      - name: Run lint checks
+        run: just lint
+
+      - name: Check types
+        run: just typecheck
 
   # Test the integration
   pytest:
@@ -98,9 +100,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          # Install dependencies with all extras
-          uv sync --all-extras
-          # Verify installation
+          uv sync --locked --all-extras
           uv pip list
 
       - name: Verify Python environment
@@ -181,16 +181,18 @@ jobs:
       contents: read
       pull-requests: read
     needs:
+      - lint-and-scan
       - pytest
       - privacy-sweep
       - zizmor
     steps:
       - name: Fail if any required job did not pass
-        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        if: ${{ needs.lint-and-scan.result != 'success' || contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
         env:
+          LINT_AND_SCAN: ${{ needs.lint-and-scan.result }}
           RESULTS: ${{ join(needs.*.result, ', ') }}
         run: |
-          echo "A required job failed or was cancelled: ${RESULTS}"
+          echo "A required job did not pass (lint-and-scan: ${LINT_AND_SCAN}): ${RESULTS}"
           exit 1
       # privacy-sweep is skipped off a pull request (push), which counts as passing there. On a pull
       # request a skipped job reports success, so it must have actually run and passed.
