@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime
 import logging
+import math
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -25,9 +26,11 @@ from homeassistant.const import (
     UnitOfSoundPressure,
     UnitOfTemperature,
 )
+from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceInfo
 
 from ..const import (
+    MT_READING_MAX_AGE_SECONDS,
     MT_SENSOR_APPARENT_POWER,
     MT_SENSOR_BATTERY,
     MT_SENSOR_BUTTON,
@@ -53,6 +56,7 @@ from ..coordinator import MerakiSensorCoordinator
 from ..data.transformers import transformer_registry
 from ..entities.base import MerakiRestoreSensorEntity, MerakiSensorEntity
 from ..types import CoordinatorData
+from ..utils.mt_readings import is_fresh_reading, reading_timestamp
 from ..utils.sanitization import sanitize_attribute_value
 
 _LOGGER = logging.getLogger(__name__)
@@ -275,7 +279,17 @@ class MerakiMTSensor(MerakiSensorEntity):
             return False
 
         readings = device_data.get("readings", [])
-        return len(readings) > 0
+        key = self.entity_description.key
+        # Event readings and gateway diagnostics have different lifecycles.
+        if key in (MT_SENSOR_BUTTON, MT_SENSOR_SIGNAL_STRENGTH, MT_SENSOR_LAST_SEEN):
+            return len(readings) > 0
+
+        # The latest-reading endpoint can return an old value for one metric
+        # even when another metric from the same device is still reporting.
+        return any(
+            reading.get("metric") == key and is_fresh_reading(reading)
+            for reading in readings
+        )
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
@@ -326,6 +340,7 @@ class MerakiMTEnergySensor(MerakiRestoreSensorEntity):
         self._energy_value = 0.0
         self._last_power_value: float | None = None
         self._last_power_timestamp: datetime.datetime | None = None
+        self._last_accepted_timestamp: datetime.datetime | None = None
         self._last_coordinator_data: CoordinatorData | None = None
 
     async def async_added_to_hass(self) -> None:
@@ -366,60 +381,92 @@ class MerakiMTEnergySensor(MerakiRestoreSensorEntity):
                     )
                     self._energy_value = 0.0
 
+            else:
+                # HA retains native sensor data even if the displayed state is
+                # unavailable. Recover the total without restoring continuity.
+                stored = await self.async_get_last_sensor_data()
+                if stored is not None and stored.native_unit_of_measurement in (
+                    "Wh",
+                    "kWh",
+                ):
+                    try:
+                        restored = float(str(stored.native_value))
+                        if stored.native_unit_of_measurement == "kWh":
+                            restored *= 1000
+                        if math.isfinite(restored):
+                            self._energy_value = restored
+                    except (ValueError, TypeError):
+                        pass
+
         # Store the restored state in the base class attribute
         self._restored_state = self._energy_value
 
     # device_info property is inherited from base class
 
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Break integration continuity before HA writes an unavailable state."""
+        if not self.available:
+            self._last_power_value = None
+            self._last_power_timestamp = None
+            self._last_coordinator_data = None
+        super()._handle_coordinator_update()
+
     @property
     def native_value(self) -> float | None:
         """Return the current energy value."""
-        if not self.coordinator.data:
+        if not self.available:
+            self._last_power_value = None
+            self._last_power_timestamp = None
+            self._last_coordinator_data = None
             return self._energy_value
 
-        # Only calculate energy if we have new data from the coordinator
+        # Only calculate energy if we have new data from the coordinator.
         if self.coordinator.data != self._last_coordinator_data:
             self._calculate_energy()
             self._last_coordinator_data = self.coordinator.data.copy()
 
         return self._energy_value
 
-    def _calculate_energy(self) -> None:
-        """Calculate energy from power readings."""
+    def _fresh_power_sample(self) -> tuple[float, datetime.datetime] | None:
+        """Return the source power and its own fresh timestamp."""
         device_data = self._coordinator_device_data()
         if not device_data:
+            return None
+        for reading in device_data.get("readings", []):
+            if reading.get("metric") != self._power_sensor_key:
+                continue
+            if not is_fresh_reading(reading):
+                return None
+            timestamp = reading_timestamp(reading)
+            power = reading.get("value")
+            if power is None:
+                power_data = reading.get(self._power_sensor_key, {})
+                if isinstance(power_data, dict):
+                    power = power_data.get("draw")
+            if (
+                isinstance(power, (int, float))
+                and not isinstance(power, bool)
+                and math.isfinite(power)
+                and timestamp is not None
+            ):
+                return float(power), timestamp
+            return None
+        return None
+
+    def _calculate_energy(self) -> None:
+        """Calculate energy from fresh power readings."""
+        sample = self._fresh_power_sample()
+        if sample is None:
+            self._last_power_value = None
+            self._last_power_timestamp = None
             return
+        current_power, current_timestamp = sample
 
-        readings = device_data.get("readings", [])
-        if not readings:
-            return
-
-        # Find the power reading
-        current_power = None
-        current_timestamp = None
-
-        for reading in readings:
-            if reading.get("metric") == self._power_sensor_key:
-                # Try to get power value from different possible structures
-                current_power = reading.get("value")
-                if current_power is None:
-                    # Check for nested power data (like realPower.draw)
-                    power_data = reading.get(self._power_sensor_key, {})
-                    if isinstance(power_data, dict):
-                        current_power = power_data.get("draw")
-
-                # Get timestamp from reading or device data
-                timestamp_str = reading.get("ts") or device_data.get("ts")
-                if timestamp_str:
-                    try:
-                        current_timestamp = datetime.datetime.fromisoformat(
-                            timestamp_str.replace("Z", "+00:00")
-                        )
-                    except (ValueError, TypeError):
-                        current_timestamp = None
-                break
-
-        if current_power is None or current_timestamp is None:
+        if (
+            self._last_accepted_timestamp is not None
+            and current_timestamp <= self._last_accepted_timestamp
+        ):
             return
 
         # Calculate energy using Riemann sum integration
@@ -431,8 +478,8 @@ class MerakiMTEnergySensor(MerakiRestoreSensorEntity):
                 current_timestamp - self._last_power_timestamp
             ).total_seconds()
 
-            # Only integrate if time delta is reasonable (between 30 seconds and 2 hours)
-            if 30 <= time_delta <= 7200:
+            # Never integrate across a gap longer than the freshness window.
+            if 30 <= time_delta <= MT_READING_MAX_AGE_SECONDS:
                 # Use trapezoidal rule for integration
                 avg_power = (current_power + self._last_power_value) / 2
                 energy_delta = avg_power * time_delta / 3600  # Convert seconds to hours
@@ -451,11 +498,12 @@ class MerakiMTEnergySensor(MerakiRestoreSensorEntity):
         # Update last values
         self._last_power_value = current_power
         self._last_power_timestamp = current_timestamp
+        self._last_accepted_timestamp = current_timestamp
 
     @property
     def available(self) -> bool:
         """Return True if entity is available."""
-        return self.coordinator.last_update_success
+        return super().available and self._fresh_power_sample() is not None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:

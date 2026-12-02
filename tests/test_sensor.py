@@ -3,6 +3,7 @@
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from freezegun import freeze_time
 from homeassistant.components.sensor import SensorStateClass
 from homeassistant.core import HomeAssistant
 
@@ -283,6 +284,7 @@ class TestMerakiMTEnergySensor:
 
         assert energy_sensor.native_value == 0.0
 
+    @freeze_time("2024-01-01T12:01:00Z")
     def test_energy_sensor_native_value_with_power_readings(
         self, mock_coordinator, mock_device_info, mock_network_hub
     ):
@@ -334,6 +336,7 @@ class TestMerakiMTEnergySensor:
             native_value < 1010.0
         )  # Should be less than 1010 Wh (reasonable upper bound)
 
+    @freeze_time("2024-01-01T12:00:00Z")
     def test_energy_sensor_availability(
         self, mock_coordinator, mock_device_info, mock_network_hub
     ):
@@ -1033,6 +1036,7 @@ class TestSensorExtraStateAttributes:
 class TestSensorAvailability:
     """Test sensor availability functionality."""
 
+    @freeze_time("2024-01-01T12:00:00Z")
     def test_sensor_available_with_data(
         self, mock_coordinator, mock_device_info, mock_network_hub
     ):

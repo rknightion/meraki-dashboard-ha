@@ -204,6 +204,12 @@ PRODUCT_TYPE_TO_DEVICE_TYPE: Final = {
     "sensor": SENSOR_TYPE_MT,
 }
 
+# Normal periodic MT cloud uploads are 20 minutes apart.
+# Allow three reporting intervals before declaring a reading stale.
+MT_READING_MAX_AGE_SECONDS: Final = 60 * 60
+# Allow a bounded difference between cloud and Home Assistant clocks.
+MT_READING_FUTURE_SKEW_SECONDS: Final = 60
+
 # Sensor groupings
 MT_POWER_SENSORS: Final = [
     MT_SENSOR_APPARENT_POWER,

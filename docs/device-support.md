@@ -101,6 +101,25 @@ Not all MT models support all metrics:
 - Entities only appear if the device supports the metric
 - Some metrics require specific firmware versions
 
+### Stale MT readings
+
+Periodic MT measurement entities (including MT40 downstream power) become unavailable
+when their own reading timestamp is missing, invalid, more than one minute in the future,
+or more than 60 minutes old. The grace period is based on the normal 20-minute cloud
+reporting interval; it is independent of the integration's polling interval and gateway
+connectivity status. A small future-clock tolerance avoids treating minor clock differences
+as an outage. See the [Cisco MT40 reporting FAQ](https://documentation.meraki.com/IoT/MT_-_Sensors/Product_Information/MT_Overviews_and_Datasheets/MT40_Smart_Power_Controller_FAQ).
+
+Event-driven button, door and water readings, persistent remote lockout state,
+and gateway diagnostics keep their existing availability rules.
+
+MT energy entities require fresh, valid source power readings. They preserve
+their accumulated total across missing or stale readings, including restoration
+from Home Assistant's stored native sensor data after a restart. After a gap,
+a new sample establishes a new integration anchor; previously accepted timestamps
+do not count again during the same entity lifetime. Energy is not estimated for
+unobserved periods.
+
 ## Binary Sensors
 
 Certain MT metrics create binary sensors:
