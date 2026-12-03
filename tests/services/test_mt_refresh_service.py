@@ -29,9 +29,7 @@ class TestMTRefreshService:
         return hub
 
     @pytest.fixture
-    async def mt_refresh_service(
-        self, hass: HomeAssistant, mock_network_hub
-    ) -> MTRefreshService:
+    async def mt_refresh_service(self, hass: HomeAssistant, mock_network_hub) -> MTRefreshService:
         """Create an MT refresh service instance."""
         return MTRefreshService(hass, mock_network_hub)
 
@@ -65,9 +63,7 @@ class TestMTRefreshService:
         assert mt_devices[0]["serial"] == "Q2XX-TEST-0001"
         assert mt_devices[1]["serial"] == "Q2XX-TEST-0002"
 
-    async def test_get_mt15_mt40_devices_empty(
-        self, hass: HomeAssistant, mock_network_hub
-    ):
+    async def test_get_mt15_mt40_devices_empty(self, hass: HomeAssistant, mock_network_hub):
         """Test filtering when no MT15/MT40 devices exist."""
         mock_network_hub.devices = [
             {"serial": "Q2XX-TEST-0003", "model": "MT14"},
@@ -79,9 +75,7 @@ class TestMTRefreshService:
 
         assert len(mt_devices) == 0
 
-    async def test_async_start_default_interval(
-        self, hass: HomeAssistant, mock_network_hub
-    ):
+    async def test_async_start_default_interval(self, hass: HomeAssistant, mock_network_hub):
         """Test starting the service with default interval."""
         service = MTRefreshService(hass, mock_network_hub)
 
@@ -99,9 +93,7 @@ class TestMTRefreshService:
         # lingering timer at teardown.
         await service.async_stop()
 
-    async def test_async_start_custom_interval(
-        self, hass: HomeAssistant, mock_network_hub
-    ):
+    async def test_async_start_custom_interval(self, hass: HomeAssistant, mock_network_hub):
         """Test starting the service with custom interval."""
         service = MTRefreshService(hass, mock_network_hub)
 
@@ -118,9 +110,7 @@ class TestMTRefreshService:
         # lingering timer at teardown.
         await service.async_stop()
 
-    async def test_async_start_already_running(
-        self, hass: HomeAssistant, mock_network_hub
-    ):
+    async def test_async_start_already_running(self, hass: HomeAssistant, mock_network_hub):
         """Test starting the service when it's already running."""
         service = MTRefreshService(hass, mock_network_hub)
         service._running = True
@@ -177,9 +167,7 @@ class TestMTRefreshService:
             mt_refresh_service._batch_attempts += 1
             mt_refresh_service._batch_successes += 1
 
-        with patch.object(
-            mt_refresh_service, "_send_action_batch", side_effect=mock_send_batch
-        ):
+        with patch.object(mt_refresh_service, "_send_action_batch", side_effect=mock_send_batch):
             await mt_refresh_service._async_refresh_devices(datetime.now(UTC))
 
         # Should have attempted one batch with 2 devices (MT15 and MT40)
@@ -196,9 +184,7 @@ class TestMTRefreshService:
         # Should not have attempted any batches
         assert mt_refresh_service._batch_attempts == 0
 
-    async def test_async_refresh_devices_no_dashboard(
-        self, hass: HomeAssistant, mock_network_hub
-    ):
+    async def test_async_refresh_devices_no_dashboard(self, hass: HomeAssistant, mock_network_hub):
         """Test refresh when dashboard is None."""
         mock_network_hub.dashboard = None
         service = MTRefreshService(hass, mock_network_hub)
@@ -209,9 +195,7 @@ class TestMTRefreshService:
         # Should not crash, just return early
         assert service._batch_attempts == 0
 
-    async def test_async_refresh_devices_no_mt_devices(
-        self, hass: HomeAssistant, mock_network_hub
-    ):
+    async def test_async_refresh_devices_no_mt_devices(self, hass: HomeAssistant, mock_network_hub):
         """Test refresh when no MT15/MT40 devices exist."""
         mock_network_hub.devices = [{"serial": "Q2XX-TEST-0003", "model": "MT14"}]
         service = MTRefreshService(hass, mock_network_hub)
@@ -294,9 +278,7 @@ class TestMTRefreshService:
 
         assert [r for r in caplog.records if r.levelno >= logging.ERROR]
 
-    def test_batch_success_resets_gateway_streak(
-        self, mt_refresh_service: MTRefreshService
-    ):
+    def test_batch_success_resets_gateway_streak(self, mt_refresh_service: MTRefreshService):
         """A successful batch clears the consecutive-failure streak."""
         devices = [{"serial": "Q2XX-TEST-0001", "model": "MT15"}]
         body = '{"errors":["A suitable gateway was not available for sending this command."]}'
@@ -327,16 +309,13 @@ class TestMTRefreshServiceIntegration:
         # This would require a full hub setup, which is more complex
         # For now, we test the service independently
         # In a real scenario, you'd use HubBuilder to create a full network hub
-        pass
 
     async def test_concurrent_refresh_commands(self, hass: HomeAssistant):
         """Test that batch refresh command is sent for multiple devices."""
         # Create a fresh mock hub
         mock_hub = Mock()
         mock_hub.network_name = "Test Network"
-        mock_hub.devices = [
-            {"serial": f"Q2XX-TEST-{i:04d}", "model": "MT15"} for i in range(10)
-        ]
+        mock_hub.devices = [{"serial": f"Q2XX-TEST-{i:04d}", "model": "MT15"} for i in range(10)]
         mock_hub.dashboard = Mock()
 
         # Mock the organization hub for batch API

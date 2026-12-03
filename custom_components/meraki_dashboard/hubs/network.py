@@ -144,21 +144,15 @@ class MerakiNetworkHub:
 
     def _get_standard_cache_ttl(self) -> int:
         """Get standard cache TTL from config or default."""
-        return self.config_entry.options.get(
-            CONF_STANDARD_CACHE_TTL, DEFAULT_STANDARD_CACHE_TTL
-        )
+        return self.config_entry.options.get(CONF_STANDARD_CACHE_TTL, DEFAULT_STANDARD_CACHE_TTL)
 
     def _get_extended_cache_ttl(self) -> int:
         """Get extended cache TTL from config or default."""
-        return self.config_entry.options.get(
-            CONF_EXTENDED_CACHE_TTL, DEFAULT_EXTENDED_CACHE_TTL
-        )
+        return self.config_entry.options.get(CONF_EXTENDED_CACHE_TTL, DEFAULT_EXTENDED_CACHE_TTL)
 
     def _get_long_cache_ttl(self) -> int:
         """Get long cache TTL from config or default."""
-        return self.config_entry.options.get(
-            CONF_LONG_CACHE_TTL, DEFAULT_LONG_CACHE_TTL
-        )
+        return self.config_entry.options.get(CONF_LONG_CACHE_TTL, DEFAULT_LONG_CACHE_TTL)
 
     def _cache_key(self, data_type: str, identifier: str = "") -> str:
         """Generate a cache key for API responses.
@@ -256,9 +250,7 @@ class MerakiNetworkHub:
 
             # Get selected devices from configuration
             selected_devices = self.config_entry.options.get(CONF_SELECTED_DEVICES, [])
-            self._selected_devices = (
-                set(selected_devices) if selected_devices else set()
-            )
+            self._selected_devices = set(selected_devices) if selected_devices else set()
 
             # Perform initial device discovery
             await self._async_discover_devices()
@@ -266,9 +258,7 @@ class MerakiNetworkHub:
             # Start MT refresh service for MT devices with MT15/MT40 models
             if self.device_type == SENSOR_TYPE_MT and self.mt_refresh_service:
                 # Check configuration
-                mt_refresh_enabled = self.config_entry.options.get(
-                    CONF_MT_REFRESH_ENABLED, True
-                )
+                mt_refresh_enabled = self.config_entry.options.get(CONF_MT_REFRESH_ENABLED, True)
 
                 if mt_refresh_enabled:
                     # Check if we have any MT15 or MT40 devices
@@ -281,9 +271,7 @@ class MerakiNetworkHub:
                         refresh_interval = self.config_entry.options.get(
                             CONF_MT_REFRESH_INTERVAL, MT_REFRESH_COMMAND_INTERVAL
                         )
-                        await self.mt_refresh_service.async_start(
-                            interval=refresh_interval
-                        )
+                        await self.mt_refresh_service.async_start(interval=refresh_interval)
                         _LOGGER.debug(
                             "Started MT refresh service for %s with %d second interval (found MT15/MT40 devices)",
                             self.hub_name,
@@ -299,9 +287,7 @@ class MerakiNetworkHub:
 
             # Set up periodic device discovery if enabled
             auto_discovery_key = f"{self.network_id}_{self.device_type}"
-            auto_discovery_enabled = self.config_entry.options.get(
-                CONF_HUB_AUTO_DISCOVERY, {}
-            ).get(
+            auto_discovery_enabled = self.config_entry.options.get(CONF_HUB_AUTO_DISCOVERY, {}).get(
                 auto_discovery_key,
                 self.config_entry.options.get(CONF_AUTO_DISCOVERY, True),
             )
@@ -344,9 +330,7 @@ class MerakiNetworkHub:
             return True
 
         except Exception as err:
-            _LOGGER.error(
-                "Error setting up %s hub: %s", self.hub_name, err, exc_info=True
-            )
+            _LOGGER.error("Error setting up %s hub: %s", self.hub_name, err, exc_info=err)
             return False
 
     def _should_discover_devices(self) -> bool:
@@ -357,9 +341,7 @@ class MerakiNetworkHub:
         """
         # Check if discovery is already in progress (highest priority check)
         if self._discovery_in_progress:
-            _LOGGER.debug(
-                "Discovery already in progress for %s, skipping", self.hub_name
-            )
+            _LOGGER.debug("Discovery already in progress for %s, skipping", self.hub_name)
             return False
 
         # Always allow if no previous discovery
@@ -392,9 +374,7 @@ class MerakiNetworkHub:
         try:
             # Refresh selected devices from current options to reflect updates
             selected_devices = self.config_entry.options.get(CONF_SELECTED_DEVICES, [])
-            self._selected_devices = (
-                set(selected_devices) if selected_devices else set()
-            )
+            self._selected_devices = set(selected_devices) if selected_devices else set()
 
             if self.dashboard is None:
                 _LOGGER.error("Dashboard API not initialized for %s", self.hub_name)
@@ -478,9 +458,7 @@ class MerakiNetworkHub:
 
             # Track discovery completion
             self._last_discovery_time = datetime.now(UTC)
-            discovery_duration = (
-                self._last_discovery_time - discovery_start_time
-            ).total_seconds()
+            discovery_duration = (self._last_discovery_time - discovery_start_time).total_seconds()
             self._track_discovery_duration(discovery_duration)
 
             _LOGGER.debug(
@@ -502,20 +480,13 @@ class MerakiNetworkHub:
 
         except Exception as err:
             self.organization_hub.last_api_call_error = str(err)
-            _LOGGER.error(
-                "Error discovering devices for %s: %s",
-                self.hub_name,
-                err,
-                exc_info=True,
-            )
+            _LOGGER.error("Error discovering devices for %s: %s", self.hub_name, err, exc_info=err)
         finally:
             self._discovery_in_progress = False
 
     @performance_monitor("sensor_data_fetch")
     @with_standard_retries("realtime")
-    @handle_api_errors(
-        default_return={}, log_errors=True, convert_connection_errors=False
-    )
+    @handle_api_errors(default_return={}, log_errors=True, convert_connection_errors=False)
     async def async_get_sensor_data(self) -> dict[str, MTDeviceData]:
         """Get MT sensor data for this hub's devices from the org-wide fetch.
 
@@ -541,9 +512,7 @@ class MerakiNetworkHub:
         # failure here wipe out the primary readings for the whole hub — degrade to
         # empty gateway data (RSSI/last-seen fall to None) and keep serving readings.
         try:
-            gateway_connections = (
-                await self.organization_hub.async_get_all_gateway_connections()
-            )
+            gateway_connections = await self.organization_hub.async_get_all_gateway_connections()
         except Exception as gw_err:  # noqa: BLE001 - diagnostic extra, must not fail readings
             _LOGGER.debug("Gateway connections fetch failed: %s", gw_err)
             gateway_connections = {}
@@ -574,7 +543,7 @@ class MerakiNetworkHub:
                             reading_dict.get("readings", []),
                             cast("MerakiDeviceData", device_info_with_domain),
                         )
-                except Exception as event_err:
+                except Exception as event_err:  # noqa: BLE001 - Keep processing other devices.
                     _LOGGER.debug(
                         "Error processing events for device %s: %s",
                         serial,
@@ -599,7 +568,8 @@ class MerakiNetworkHub:
                 return False
 
             if isinstance(timestamp_str, str):
-                timestamp = datetime.fromisoformat(timestamp_str.replace("Z", "+00:00"))
+                # Keep explicit UTC suffix normalisation before parsing SDK timestamps.
+                timestamp = datetime.fromisoformat(timestamp_str.replace("Z", "+00:00"))  # noqa: FURB162
             else:
                 timestamp = datetime.fromtimestamp(timestamp_str, tz=UTC)
 

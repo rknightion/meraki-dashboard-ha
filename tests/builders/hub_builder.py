@@ -72,7 +72,7 @@ class HubBuilder:
         self,
         network_id: str,
         name: str = "Test Network",
-        product_types: list[str] = None,
+        product_types: list[str] | None = None,
     ) -> HubBuilder:
         """Add a network to the hub."""
         network = {
@@ -89,9 +89,7 @@ class HubBuilder:
         self._hub_data["networks"].append(network)
         return self
 
-    def build_config_entry(
-        self, hass: HomeAssistant, entry_id: str = None
-    ) -> ConfigEntry:
+    def build_config_entry(self, hass: HomeAssistant, entry_id: str | None = None) -> ConfigEntry:
         """Build a config entry for the hub."""
         import uuid
 
@@ -157,19 +155,15 @@ class HubBuilder:
 
         # Mock devices
         mock_api.organizations.getOrganizationDevices = AsyncMock(return_value=[])
-        mock_api.organizations.getOrganizationDevicesAvailabilities = AsyncMock(
-            return_value=[]
-        )
+        mock_api.organizations.getOrganizationDevicesAvailabilities = AsyncMock(return_value=[])
         mock_api.organizations.getOrganizationDevicesStatusesOverview = AsyncMock(
             return_value={
-                "counts": {
-                    "byStatus": {"online": 0, "offline": 0, "alerting": 0, "dormant": 0}
-                }
+                "counts": {"byStatus": {"online": 0, "offline": 0, "alerting": 0, "dormant": 0}}
             }
         )
         mock_api.organizations.getOrganizationLicenses = AsyncMock(return_value=[])
-        mock_api.organizations.getOrganizationAssuranceAlertsOverviewByNetwork = (
-            AsyncMock(return_value={"items": []})
+        mock_api.organizations.getOrganizationAssuranceAlertsOverviewByNetwork = AsyncMock(
+            return_value={"items": []}
         )
         mock_api.organizations.getOrganizationClientsOverview = AsyncMock(
             return_value={
@@ -202,13 +196,9 @@ class HubBuilder:
         # Mock wireless API
         mock_api.wireless = MagicMock()
         mock_api.wireless.getNetworkWirelessUsageHistory = AsyncMock(return_value=[])
-        mock_api.wireless.getNetworkWirelessClientCountHistory = AsyncMock(
-            return_value=[]
-        )
+        mock_api.wireless.getNetworkWirelessClientCountHistory = AsyncMock(return_value=[])
         mock_api.wireless.getNetworkWirelessSsids = AsyncMock(return_value=[])
-        mock_api.wireless.getNetworkNetworkHealthChannelUtilization = AsyncMock(
-            return_value=[]
-        )
+        mock_api.wireless.getNetworkNetworkHealthChannelUtilization = AsyncMock(return_value=[])
         mock_api.wireless.getOrganizationWirelessDevicesEthernetStatuses = AsyncMock(
             return_value=[]
         )
@@ -220,9 +210,7 @@ class HubBuilder:
 
         # Mock switch API
         mock_api.switch = MagicMock()
-        mock_api.switch.getOrganizationSwitchPortsStatusesBySwitch = AsyncMock(
-            return_value={}
-        )
+        mock_api.switch.getOrganizationSwitchPortsStatusesBySwitch = AsyncMock(return_value={})
         mock_api.switch.getDeviceSwitchPortsStatuses = AsyncMock(return_value=[])
         mock_api.switch.getDeviceSwitchPorts = AsyncMock(return_value=[])
         mock_api.switch.getDeviceSwitchPowerModulesStatuses = AsyncMock(return_value={})
@@ -233,9 +221,7 @@ class HubBuilder:
         self._mock_api = mock_api
         return mock_api
 
-    async def build_organization_hub(
-        self, hass: HomeAssistant, config_entry: ConfigEntry = None
-    ):
+    async def build_organization_hub(self, hass: HomeAssistant, config_entry: ConfigEntry = None):
         """Build an organization hub instance."""
         from custom_components.meraki_dashboard.hubs.organization import (
             MerakiOrganizationHub,

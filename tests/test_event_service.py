@@ -204,18 +204,14 @@ class TestMerakiEventService:
         event_service.subscribe("button_pressed", subscriber2)  # No filter
 
         # Publish event for ABC123
-        await event_service.publish_event(
-            "button_pressed", {EVENT_DEVICE_SERIAL: "ABC123"}
-        )
+        await event_service.publish_event("button_pressed", {EVENT_DEVICE_SERIAL: "ABC123"})
 
         # Both should receive
         assert len(subscriber1.events_received) == 1
         assert len(subscriber2.events_received) == 1
 
         # Publish event for different device
-        await event_service.publish_event(
-            "button_pressed", {EVENT_DEVICE_SERIAL: "XYZ789"}
-        )
+        await event_service.publish_event("button_pressed", {EVENT_DEVICE_SERIAL: "XYZ789"})
 
         # Only subscriber2 should receive
         assert len(subscriber1.events_received) == 1  # No new event
@@ -224,21 +220,15 @@ class TestMerakiEventService:
     async def test_event_throttling(self, event_service, hass):
         """Test event throttling."""
         # Publish same event rapidly
-        await event_service.publish_event(
-            "button_pressed", {EVENT_DEVICE_SERIAL: "ABC123"}
-        )
-        await event_service.publish_event(
-            "button_pressed", {EVENT_DEVICE_SERIAL: "ABC123"}
-        )
+        await event_service.publish_event("button_pressed", {EVENT_DEVICE_SERIAL: "ABC123"})
+        await event_service.publish_event("button_pressed", {EVENT_DEVICE_SERIAL: "ABC123"})
 
         # Only first event should be fired
         assert hass.bus.async_fire.call_count == 1
 
     async def test_track_sensor_changes_no_device(self, event_service):
         """Test tracking sensor changes with no device in registry."""
-        with patch(
-            "custom_components.meraki_dashboard.services.event_service.dr"
-        ) as mock_dr:
+        with patch("custom_components.meraki_dashboard.services.event_service.dr") as mock_dr:
             mock_registry = MagicMock()
             mock_registry.devices = {}
             mock_dr.async_get.return_value = mock_registry
@@ -254,9 +244,7 @@ class TestMerakiEventService:
 
     async def test_track_sensor_changes_with_device(self, event_service, hass):
         """Test tracking sensor changes with device in registry."""
-        with patch(
-            "custom_components.meraki_dashboard.services.event_service.dr"
-        ) as mock_dr:
+        with patch("custom_components.meraki_dashboard.services.event_service.dr") as mock_dr:
             mock_device = MagicMock()
             mock_device.id = "device_123"
             mock_device.identifiers = {("meraki_dashboard", "ABC123")}
@@ -305,39 +293,18 @@ class TestMerakiEventService:
     def test_determine_event_type(self, event_service):
         """Test event type determination."""
         # Button events
-        assert (
-            event_service._determine_event_type(MT_SENSOR_BUTTON, True)
-            == "button_pressed"
-        )
-        assert (
-            event_service._determine_event_type(MT_SENSOR_BUTTON, 1) == "button_pressed"
-        )
-        assert (
-            event_service._determine_event_type(MT_SENSOR_BUTTON, False)
-            == "button_released"
-        )
-        assert (
-            event_service._determine_event_type(MT_SENSOR_BUTTON, 0)
-            == "button_released"
-        )
+        assert event_service._determine_event_type(MT_SENSOR_BUTTON, True) == "button_pressed"
+        assert event_service._determine_event_type(MT_SENSOR_BUTTON, 1) == "button_pressed"
+        assert event_service._determine_event_type(MT_SENSOR_BUTTON, False) == "button_released"
+        assert event_service._determine_event_type(MT_SENSOR_BUTTON, 0) == "button_released"
 
         # Door events
-        assert (
-            event_service._determine_event_type(MT_SENSOR_DOOR, True) == "door_opened"
-        )
-        assert (
-            event_service._determine_event_type(MT_SENSOR_DOOR, False) == "door_closed"
-        )
+        assert event_service._determine_event_type(MT_SENSOR_DOOR, True) == "door_opened"
+        assert event_service._determine_event_type(MT_SENSOR_DOOR, False) == "door_closed"
 
         # Water events
-        assert (
-            event_service._determine_event_type(MT_SENSOR_WATER, True)
-            == "water_detected"
-        )
-        assert (
-            event_service._determine_event_type(MT_SENSOR_WATER, False)
-            == "water_cleared"
-        )
+        assert event_service._determine_event_type(MT_SENSOR_WATER, True) == "water_detected"
+        assert event_service._determine_event_type(MT_SENSOR_WATER, False) == "water_cleared"
 
         # Unknown sensor
         assert event_service._determine_event_type("unknown", True) == "state_changed"

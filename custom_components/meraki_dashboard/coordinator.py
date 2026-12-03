@@ -120,9 +120,7 @@ class MerakiSensorCoordinator(DataUpdateCoordinator[CoordinatorData]):
             if self.hub.device_type == "MT":
                 _LOGGER.debug("Fetching MT sensor data from hub %s", self.hub.hub_name)
                 data = await self.hub.async_get_sensor_data()
-                _LOGGER.debug(
-                    "Retrieved MT data for %d devices", len(data) if data else 0
-                )
+                _LOGGER.debug("Retrieved MT data for %d devices", len(data) if data else 0)
             else:
                 _LOGGER.warning("Unknown device type: %s", self.hub.device_type)
                 data = {}
@@ -164,7 +162,7 @@ class MerakiSensorCoordinator(DataUpdateCoordinator[CoordinatorData]):
                 self._update_count,
                 self.success_rate,
                 err,
-                exc_info=True,
+                exc_info=err,
             )
             raise UpdateFailed(f"Error communicating with API: {err}") from err
 
@@ -242,9 +240,7 @@ class MerakiSensorCoordinator(DataUpdateCoordinator[CoordinatorData]):
 
             device_entries = [
                 entry
-                for entry in dr.async_entries_for_config_entry(
-                    device_registry, entry_id
-                )
+                for entry in dr.async_entries_for_config_entry(device_registry, entry_id)
                 if entry.via_device_id == hub_device_entry.id
             ]
 
@@ -286,9 +282,7 @@ class MerakiSensorCoordinator(DataUpdateCoordinator[CoordinatorData]):
             removed_device_labels: list[str] = []
 
             for device_entry, serial in orphaned_entries:
-                entity_entries = er.async_entries_for_device(
-                    entity_registry, device_entry.id
-                )
+                entity_entries = er.async_entries_for_device(entity_registry, device_entry.id)
                 for entity_entry in entity_entries:
                     if entity_entry.config_entry_id != entry_id:
                         continue
@@ -318,12 +312,8 @@ class MerakiSensorCoordinator(DataUpdateCoordinator[CoordinatorData]):
                 )
 
             if removed_entities or removed_devices:
-                removed_entities_log = (
-                    ", ".join(sorted(set(removed_entity_ids))) or "none"
-                )
-                removed_devices_log = (
-                    ", ".join(sorted(set(removed_device_labels))) or "none"
-                )
+                removed_entities_log = ", ".join(sorted(set(removed_entity_ids))) or "none"
+                removed_devices_log = ", ".join(sorted(set(removed_device_labels))) or "none"
                 _LOGGER.warning(
                     "Removed %d orphan entities for %d devices in %s: entities=%s; devices=%s",
                     removed_entities,
@@ -345,9 +335,7 @@ class MerakiSensorCoordinator(DataUpdateCoordinator[CoordinatorData]):
 
             valid_unique_ids: set[str] = set()
             for device_entry in valid_device_entries:
-                for entity_entry in er.async_entries_for_device(
-                    entity_registry, device_entry.id
-                ):
+                for entity_entry in er.async_entries_for_device(entity_registry, device_entry.id):
                     if entity_entry.unique_id:
                         valid_unique_ids.add(entity_entry.unique_id)
 
@@ -356,8 +344,5 @@ class MerakiSensorCoordinator(DataUpdateCoordinator[CoordinatorData]):
 
         except Exception as err:
             _LOGGER.error(
-                "Failed to clean entity registry for %s: %s",
-                self.hub.hub_name,
-                err,
-                exc_info=True,
+                "Failed to clean entity registry for %s: %s", self.hub.hub_name, err, exc_info=err
             )

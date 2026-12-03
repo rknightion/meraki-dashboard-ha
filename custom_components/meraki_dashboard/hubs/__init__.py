@@ -3,4 +3,4 @@
 from .network import MerakiNetworkHub
 from .organization import MerakiOrganizationHub
 
-__all__ = ["MerakiOrganizationHub", "MerakiNetworkHub"]
+__all__ = ["MerakiNetworkHub", "MerakiOrganizationHub"]

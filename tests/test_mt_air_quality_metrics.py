@@ -47,10 +47,7 @@ def test_transformer_extracts_no2_o3_pm10() -> None:
 
 def test_air_quality_descriptions_have_correct_device_classes() -> None:
     """Descriptions exist with the matching HA air-quality device classes."""
-    assert (
-        MT_SENSOR_DESCRIPTIONS[MT_SENSOR_NO2].device_class
-        == SensorDeviceClass.NITROGEN_DIOXIDE
-    )
+    assert MT_SENSOR_DESCRIPTIONS[MT_SENSOR_NO2].device_class == SensorDeviceClass.NITROGEN_DIOXIDE
     assert MT_SENSOR_DESCRIPTIONS[MT_SENSOR_O3].device_class == SensorDeviceClass.OZONE
     assert MT_SENSOR_DESCRIPTIONS[MT_SENSOR_PM10].device_class == SensorDeviceClass.PM10
 

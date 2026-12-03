@@ -38,9 +38,7 @@ async def async_setup_entry(
         _LOGGER.debug("Created %d button entities", len(entities))
 
     except Exception as err:
-        _LOGGER.error(
-            "Error setting up Meraki Dashboard button platform: %s", err, exc_info=True
-        )
+        _LOGGER.error("Error setting up Meraki Dashboard button platform: %s", err, exc_info=err)
 
 
 class MerakiUpdateSensorDataButton(MerakiButtonEntity):
@@ -102,12 +100,10 @@ class MerakiUpdateSensorDataButton(MerakiButtonEntity):
                 await coordinator.async_request_refresh()
                 update_count += 1
 
-            _LOGGER.info(
-                "Requested sensor data update for %d coordinators", update_count
-            )
+            _LOGGER.info("Requested sensor data update for %d coordinators", update_count)
 
         except Exception as err:
-            _LOGGER.error("Error updating sensor data: %s", err, exc_info=True)
+            _LOGGER.error("Error updating sensor data: %s", err, exc_info=err)
 
     @property
     def available(self) -> bool:
@@ -177,12 +173,10 @@ class MerakiDiscoverDevicesButton(MerakiButtonEntity):
                 await network_hub._async_discover_devices()
                 discovery_count += 1
 
-            _LOGGER.info(
-                "Completed device discovery for %d network hubs", discovery_count
-            )
+            _LOGGER.info("Completed device discovery for %d network hubs", discovery_count)
 
         except Exception as err:
-            _LOGGER.error("Error discovering devices: %s", err, exc_info=True)
+            _LOGGER.error("Error discovering devices: %s", err, exc_info=err)
 
     @property
     def available(self) -> bool:
@@ -191,9 +185,7 @@ class MerakiDiscoverDevicesButton(MerakiButtonEntity):
             return False
 
         # Check if auto-discovery is enabled
-        auto_discovery_enabled = self._config_entry.options.get(
-            CONF_AUTO_DISCOVERY, True
-        )
+        auto_discovery_enabled = self._config_entry.options.get(CONF_AUTO_DISCOVERY, True)
         if not auto_discovery_enabled:
             return False
 

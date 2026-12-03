@@ -105,11 +105,11 @@ types and tests, but does not check that the generated entity documentation is c
 
 ## Python floor
 
-`requires-python` is 3.14 and describes the dev/test environment only. Code under
-`custom_components/` runs inside Home Assistant's interpreter, and `hacs.json` advertises a 2024.1.0
-floor, which ships Python 3.11. ruff is pinned to `target-version = "py311"` for that reason. Do not
-raise it to match `requires-python`: the formatter then emits 3.14-only syntax into shipped code
-that fails to import for every user on the floor.
+Development and tests stay on Python 3.14 because current Home Assistant needs Python 3.14.2 or
+newer. Code under `custom_components/` runs inside the user's Home Assistant interpreter.
+`hacs.json` advertises a 2024.1.0 floor, which ships Python 3.11. Ruff uses that floor for shipped
+code only. Do not raise it with the development interpreter: the formatter could emit syntax that
+fails to import for users on the floor.
 
 ## Development trust store
 

@@ -35,9 +35,7 @@ async def async_get_config_entry_diagnostics(
             "domain": entry.domain,
             "state": entry.state.value,
             "options_keys": list(entry.options.keys()) if entry.options else [],
-            "data_keys": [
-                k for k in entry.data.keys() if k != "api_key"
-            ],  # Exclude API key
+            "data_keys": [k for k in entry.data if k != "api_key"],  # Exclude API key
         },
         "organization": {},
         "network_hubs": {},
@@ -90,9 +88,7 @@ async def async_get_config_entry_diagnostics(
 
         # Add performance metrics if available
         if hasattr(coordinator, "_last_update_duration"):
-            coordinator_info["last_update_duration_seconds"] = (
-                coordinator._last_update_duration
-            )
+            coordinator_info["last_update_duration_seconds"] = coordinator._last_update_duration
 
         diagnostics["coordinators"][hub_id] = coordinator_info
 
@@ -133,7 +129,7 @@ async def async_get_config_entry_diagnostics(
             "hidden_entities": len([e for e in entities if e.hidden]),
             "entities_with_device_class": len([e for e in entities if e.device_class]),
         }
-    except Exception as err:
+    except Exception as err:  # noqa: BLE001 - Registry failure must not lose other diagnostics.
         _LOGGER.debug("Could not get entity registry info: %s", err)
         diagnostics["entities"] = {"error": "Could not retrieve entity information"}
 

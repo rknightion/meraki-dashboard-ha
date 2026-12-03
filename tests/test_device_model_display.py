@@ -44,9 +44,7 @@ class TestDeviceModelDisplay:
         config_entry.options = {}
 
         # Create network hub
-        hub = MerakiNetworkHub(
-            org_hub, "net123", "Test Network", SENSOR_TYPE_MT, config_entry
-        )
+        hub = MerakiNetworkHub(org_hub, "net123", "Test Network", SENSOR_TYPE_MT, config_entry)
 
         # Ensure cache doesn't override test data
         from custom_components.meraki_dashboard.utils.cache import clear_api_cache

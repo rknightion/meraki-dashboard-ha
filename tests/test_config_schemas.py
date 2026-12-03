@@ -44,14 +44,10 @@ class TestSafeIntConversion:
 
     def test_rejects_fractional_float(self):
         """Test that fractional floats raise ConfigurationError."""
-        with pytest.raises(
-            ConfigurationError, match="test_field must be a whole number"
-        ):
+        with pytest.raises(ConfigurationError, match="test_field must be a whole number"):
             safe_int_conversion(30.5, "test_field")
 
-        with pytest.raises(
-            ConfigurationError, match="test_field must be a whole number"
-        ):
+        with pytest.raises(ConfigurationError, match="test_field must be a whole number"):
             safe_int_conversion(0.1, "test_field")
 
     def test_rejects_invalid_type(self):
@@ -179,7 +175,7 @@ class TestBaseURLConfig:
 
     def test_all_regional_urls(self):
         """Test all regional URLs are valid."""
-        for _region, url in REGIONAL_BASE_URLS.items():
+        for url in REGIONAL_BASE_URLS.values():
             config = BaseURLConfig(url)
             assert config.value == url
 
@@ -254,9 +250,7 @@ class TestDeviceSerialConfig:
 
     def test_invalid_characters_in_serial(self):
         """Test device serial with invalid characters."""
-        with pytest.raises(
-            ConfigurationError, match="uppercase letters, digits, and hyphens"
-        ):
+        with pytest.raises(ConfigurationError, match="uppercase letters, digits, and hyphens"):
             DeviceSerialConfig("q2ab-1234-5678")
 
     def test_device_serial_not_string(self):
@@ -282,9 +276,7 @@ class TestTieredRefreshConfig:
     def test_invalid_interval_relationship(self):
         """Test invalid interval relationships."""
         # Dynamic >= semi-static
-        with pytest.raises(
-            ConfigurationError, match="Dynamic interval.*must be less than"
-        ):
+        with pytest.raises(ConfigurationError, match="Dynamic interval.*must be less than"):
             TieredRefreshConfig(
                 static_interval=7200,
                 semi_static_interval=3600,
@@ -292,9 +284,7 @@ class TestTieredRefreshConfig:
             )
 
         # Semi-static >= static
-        with pytest.raises(
-            ConfigurationError, match="Semi-static interval.*must be less than"
-        ):
+        with pytest.raises(ConfigurationError, match="Semi-static interval.*must be less than"):
             TieredRefreshConfig(
                 static_interval=7200,
                 semi_static_interval=7200,
@@ -337,9 +327,7 @@ class TestHubIntervalConfig:
         """Test that non-MT hubs require 60 second minimum."""
         # MR hub should require 60 seconds minimum
         with pytest.raises(ConfigurationError, match="at least 60 seconds"):
-            HubIntervalConfig(
-                hub_id="network_123_MR", scan_interval=30, min_scan_seconds=60
-            )
+            HubIntervalConfig(hub_id="network_123_MR", scan_interval=30, min_scan_seconds=60)
 
     def test_invalid_discovery_interval(self):
         """Test invalid discovery interval."""
@@ -571,9 +559,7 @@ class TestConfigMigration:
             "api_key": "a1b2c3d4e5f6789012345678901234567890abcd",
             "organization_id": "654321",
         }
-        with pytest.raises(
-            ConfigurationError, match="Organization ID cannot be changed"
-        ):
+        with pytest.raises(ConfigurationError, match="Organization ID cannot be changed"):
             validate_config_migration(old_config, new_config)
 
     def test_invalid_new_config(self):
@@ -587,9 +573,7 @@ class TestConfigMigration:
             "organization_id": "123456",
             "scan_interval": "invalid",
         }
-        with pytest.raises(
-            ConfigurationError, match="Invalid configuration after migration"
-        ):
+        with pytest.raises(ConfigurationError, match="Invalid configuration after migration"):
             validate_config_migration(old_config, new_config)
 
 
@@ -677,9 +661,7 @@ class TestMTRefreshConfig:
 
     def test_mt_refresh_enabled_not_boolean(self):
         """Test MT refresh enabled must be boolean."""
-        with pytest.raises(
-            ConfigurationError, match="MT refresh enabled must be a boolean"
-        ):
+        with pytest.raises(ConfigurationError, match="MT refresh enabled must be a boolean"):
             MerakiConfigSchema(
                 api_key="a1b2c3d4e5f6789012345678901234567890abcd",
                 organization_id="123456",
@@ -698,9 +680,7 @@ class TestMTRefreshConfig:
 
     def test_mt_refresh_interval_rejects_fractional_float(self):
         """Test MT refresh interval rejects fractional floats."""
-        with pytest.raises(
-            ConfigurationError, match="MT refresh interval must be a whole number"
-        ):
+        with pytest.raises(ConfigurationError, match="MT refresh interval must be a whole number"):
             MerakiConfigSchema(
                 api_key="a1b2c3d4e5f6789012345678901234567890abcd",
                 organization_id="123456",

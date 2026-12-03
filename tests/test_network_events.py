@@ -28,14 +28,12 @@ async def test_mt_hub_no_events(hass: HomeAssistant):
     device = MerakiDeviceBuilder().as_mt_device().with_name("Test Sensor").build()
 
     # Set up integration
-    await helper.setup_meraki_integration(
-        devices=[device], selected_device_types=["MT"]
-    )
+    await helper.setup_meraki_integration(devices=[device], selected_device_types=["MT"])
 
     # Get network hub
     integration_data = hass.data[DOMAIN][helper._config_entry.entry_id]
     network_hub = None
-    for _hub_name, hub in integration_data["network_hubs"].items():
+    for hub in integration_data["network_hubs"].values():
         if hub.device_type == "MT":
             network_hub = hub
             break

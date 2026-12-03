@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from typing import Any, TypeVar, cast
+from typing import Any, ClassVar, TypeVar, cast
 
 from homeassistant.components.sensor import SensorEntity, SensorEntityDescription
 from homeassistant.helpers.entity import Entity
@@ -47,9 +47,7 @@ _LOGGER = logging.getLogger(__name__)
 EntityT = TypeVar("EntityT", bound=Entity)
 
 
-def extract_device_serial_from_identifier(
-    config_entry_id: str, identifier: str
-) -> str | None:
+def extract_device_serial_from_identifier(config_entry_id: str, identifier: str) -> str | None:
     """Extract device serial from a device registry identifier.
 
     Device identifiers are stored as "{config_entry_id}_{serial}".
@@ -61,9 +59,7 @@ def extract_device_serial_from_identifier(
     return serial or None
 
 
-def extract_device_serial_from_unique_id(
-    config_entry_id: str, unique_id: str
-) -> str | None:
+def extract_device_serial_from_unique_id(config_entry_id: str, unique_id: str) -> str | None:
     """Extract device serial from an entity unique ID."""
     prefix = f"{config_entry_id}_"
     if not unique_id.startswith(prefix):
@@ -85,8 +81,8 @@ class EntityFactory:
     - Type-safe entity instantiation
     """
 
-    _registry: dict[str, Callable[..., Entity]] = {}
-    _device_capabilities: dict[str, list[str]] = {}
+    _registry: ClassVar[dict[str, Callable[..., Entity]]] = {}
+    _device_capabilities: ClassVar[dict[str, list[str]]] = {}
 
     @classmethod
     def register(cls, device_type: str, entity_type: str) -> Callable:
@@ -169,9 +165,7 @@ class EntityFactory:
         device_type = cls._get_device_type(device_data)
 
         if not device_type:
-            _LOGGER.warning(
-                "Could not determine device type for %s", device_data.get("serial")
-            )
+            _LOGGER.warning("Could not determine device type for %s", device_data.get("serial"))
             return entities
 
         # Get available metrics for this device
@@ -183,7 +177,7 @@ class EntityFactory:
                     device_type, metric_type, coordinator, device_data, config_entry_id
                 )
                 entities.append(entity)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - One failed entity must not block the rest.
                 _LOGGER.error(
                     "Failed to create %s entity for device %s: %s",
                     metric_type,
@@ -199,9 +193,7 @@ class EntityFactory:
         return determine_device_type(device_data)
 
     @classmethod
-    def _get_available_metrics(
-        cls, device_type: str, device_data: dict[str, Any]
-    ) -> list[str]:
+    def _get_available_metrics(cls, device_type: str, device_data: dict[str, Any]) -> list[str]:
         """Get available metrics for a device based on its capabilities."""
         # Start with all registered metrics for this device type
         potential_metrics = cls._device_capabilities.get(device_type, [])
@@ -212,10 +204,11 @@ class EntityFactory:
 
         for metric in potential_metrics:
             # Check if device reports this metric
-            if metric in sensor_data:
-                available_metrics.append(metric)
-            # Special cases for derived metrics
-            elif metric == MT_SENSOR_INDOOR_AIR_QUALITY and "tvoc" in sensor_data:
+            if (
+                metric in sensor_data
+                or metric == MT_SENSOR_INDOOR_AIR_QUALITY
+                and "tvoc" in sensor_data
+            ):
                 available_metrics.append(metric)
             # Add more special cases as needed
 
@@ -492,9 +485,7 @@ def _register_mt_entities():
 
     # Apparent Power sensor
     @EntityFactory.register(SENSOR_TYPE_MT, MT_SENSOR_APPARENT_POWER)
-    def create_mt_apparent_power(
-        coordinator, device, config_entry_id, network_hub=None
-    ):
+    def create_mt_apparent_power(coordinator, device, config_entry_id, network_hub=None):
         from ..devices.mt import MerakiMTSensor
         from ..sensor import MT_SENSOR_DESCRIPTIONS
 
@@ -510,9 +501,7 @@ def _register_mt_entities():
     # (Lane C), merged onto MTDeviceData. Description lives in devices/mt.py
     # (Lane C-owned); this only registers the factory entry.
     @EntityFactory.register(SENSOR_TYPE_MT, MT_SENSOR_SIGNAL_STRENGTH)
-    def create_mt_signal_strength(
-        coordinator, device, config_entry_id, network_hub=None
-    ):
+    def create_mt_signal_strength(coordinator, device, config_entry_id, network_hub=None):
         from ..devices.mt import MerakiMTSensor
         from ..sensor import MT_SENSOR_DESCRIPTIONS
 
@@ -545,52 +534,42 @@ def _register_organization_entities():
     Note: These don't follow the device type pattern as they're hub-level entities.
     """
     # Organization entities use the old pattern since they're not device-based
-    EntityFactory._registry["api_calls"] = lambda hub, description, entry_id: (
-        _create_org_entity("MerakiHubApiCallsSensor", hub, description, entry_id)
+    EntityFactory._registry["api_calls"] = lambda hub, description, entry_id: _create_org_entity(
+        "MerakiHubApiCallsSensor", hub, description, entry_id
     )
     EntityFactory._registry["failed_api_calls"] = lambda hub, description, entry_id: (
         _create_org_entity("MerakiHubFailedApiCallsSensor", hub, description, entry_id)
     )
-    EntityFactory._registry["api_calls_per_minute"] = (
-        lambda hub, description, entry_id: _create_org_entity(
-            "MerakiHubApiCallsPerMinuteSensor", hub, description, entry_id
-        )
+    EntityFactory._registry["api_calls_per_minute"] = lambda hub, description, entry_id: (
+        _create_org_entity("MerakiHubApiCallsPerMinuteSensor", hub, description, entry_id)
     )
     EntityFactory._registry["api_throttle_events"] = lambda hub, description, entry_id: (
+        _create_org_entity("MerakiHubApiThrottleEventsSensor", hub, description, entry_id)
+    )
+    EntityFactory._registry["api_rate_limit_queue_depth"] = lambda hub, description, entry_id: (
+        _create_org_entity("MerakiHubApiRateLimitQueueDepthSensor", hub, description, entry_id)
+    )
+    EntityFactory._registry["api_throttle_wait_seconds_total"] = lambda hub, description, entry_id: (
         _create_org_entity(
-            "MerakiHubApiThrottleEventsSensor", hub, description, entry_id
-        )
-    )
-    EntityFactory._registry["api_rate_limit_queue_depth"] = (
-        lambda hub, description, entry_id: _create_org_entity(
-            "MerakiHubApiRateLimitQueueDepthSensor", hub, description, entry_id
-        )
-    )
-    EntityFactory._registry["api_throttle_wait_seconds_total"] = (
-        lambda hub, description, entry_id: _create_org_entity(
             "MerakiHubApiThrottleWaitSecondsTotalSensor",
             hub,
             description,
             entry_id,
         )
     )
-    EntityFactory._registry["network_device_count"] = (
-        lambda hub, description, entry_id: _create_org_entity(
-            "MerakiNetworkDeviceCountSensor", hub, description, entry_id
-        )
+    EntityFactory._registry["network_device_count"] = lambda hub, description, entry_id: (
+        _create_org_entity("MerakiNetworkDeviceCountSensor", hub, description, entry_id)
     )
 
     # Also register the legacy entity types for backward compatibility
     EntityFactory._registry["mt_sensor"] = (
-        lambda coordinator, device, description, entry_id, network_hub: (
-            _create_device_entity(
-                "MerakiMTSensor",
-                coordinator,
-                device,
-                description,
-                entry_id,
-                network_hub,
-            )
+        lambda coordinator, device, description, entry_id, network_hub: _create_device_entity(
+            "MerakiMTSensor",
+            coordinator,
+            device,
+            description,
+            entry_id,
+            network_hub,
         )
     )
     EntityFactory._registry["mt_energy_sensor"] = (
@@ -608,9 +587,7 @@ def _register_organization_entities():
     )
 
 
-def _create_org_entity(
-    class_name: str, hub: Any, description: Any, entry_id: str
-) -> Entity:
+def _create_org_entity(class_name: str, hub: Any, description: Any, entry_id: str) -> Entity:
     """Helper to create organization entities with lazy imports."""
     from ..devices import organization
 
@@ -654,9 +631,7 @@ def create_organization_entity(
     # Keep using the old registry pattern for these
     if entity_type not in EntityFactory._registry:
         raise ValueError(f"Unknown organization entity type: {entity_type}")
-    return cast(
-        SensorEntity, EntityFactory._registry[entity_type](hub, description, entry_id)
-    )
+    return cast(SensorEntity, EntityFactory._registry[entity_type](hub, description, entry_id))
 
 
 def create_device_entity(

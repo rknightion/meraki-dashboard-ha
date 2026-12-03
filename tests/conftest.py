@@ -319,7 +319,6 @@ def mock_aioclient():
     """
     # Note: The actual fixture is provided by pytest-homeassistant-custom-component
     # This is just documentation
-    pass
 
 
 @pytest.fixture
@@ -330,9 +329,7 @@ def mock_meraki_api_responses(load_json_fixture):
     """
     return {
         "organizations": load_json_fixture("organizations.json")
-        if Path(__file__)
-        .parent.joinpath("fixtures/api_responses/organizations.json")
-        .exists()
+        if Path(__file__).parent.joinpath("fixtures/api_responses/organizations.json").exists()
         else [
             {
                 "id": "test_org_123",
@@ -341,9 +338,7 @@ def mock_meraki_api_responses(load_json_fixture):
             }
         ],
         "networks": load_json_fixture("networks.json")
-        if Path(__file__)
-        .parent.joinpath("fixtures/api_responses/networks.json")
-        .exists()
+        if Path(__file__).parent.joinpath("fixtures/api_responses/networks.json").exists()
         else [
             {
                 "id": "test_network_1",
@@ -381,7 +376,7 @@ class _StubRateLimiter:
 
     async def stop(self) -> None:
         """No-op stop - there is no worker task to cancel."""
-        return None
+        return
 
 
 @pytest.fixture(name="org_hub_factory")

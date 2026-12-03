@@ -60,9 +60,7 @@ def test_scanner_scans_multiple_files(tmp_path: Path) -> None:
     pkg = tmp_path / "src"
     pkg.mkdir(parents=True)
     (pkg / "hub.py").write_text("await dashboard.networks.getNetworkEvents(net_id)\n")
-    (pkg / "coordinator.py").write_text(
-        "await dashboard.devices.getDeviceClients(serial)\n"
-    )
+    (pkg / "coordinator.py").write_text("await dashboard.devices.getDeviceClients(serial)\n")
     ops = consumed_operations(str(pkg))
     assert "getNetworkEvents" in ops
     assert "getDeviceClients" in ops

@@ -12,13 +12,20 @@ repos:
         types: [text]
         additional_dependencies: ["prettier@3.1.0"]
 
--   repo: https://github.com/astral-sh/ruff-pre-commit
-    # Check for the latest ruff version
-    rev: v0.16.5
+-   repo: local
     hooks:
     -   id: ruff-check
-        args: [--fix]
+        name: Ruff lint
+        entry: uv run --locked ruff check --force-exclude --fix
+        language: system
+        types_or: [python, pyi, jupyter]
+        require_serial: true
     -   id: ruff-format
+        name: Ruff format
+        entry: uv run --locked ruff format --force-exclude
+        language: system
+        types_or: [python, pyi, jupyter]
+        require_serial: true
 
 -   repo: https://github.com/zizmorcore/zizmor-pre-commit
     rev: v1.20.0

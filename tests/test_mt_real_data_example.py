@@ -77,9 +77,7 @@ async def test_mt_sensor_readings_real_data():
     assert isinstance(door_reading["door"]["open"], bool)
 
     # Verify battery reading structure
-    battery_reading = next(
-        r for r in mt20_reading["readings"] if r["metric"] == "battery"
-    )
+    battery_reading = next(r for r in mt20_reading["readings"] if r["metric"] == "battery")
     assert "battery" in battery_reading
     assert "percentage" in battery_reading["battery"]
     assert 0 <= battery_reading["battery"]["percentage"] <= 100
@@ -172,9 +170,7 @@ async def test_mt14_environmental_sensors_real_data():
         assert metric in metrics, f"Expected metric '{metric}' not found in readings"
 
     # Verify temperature reading structure (both C and F)
-    temp_reading = next(
-        r for r in mt14_data["readings"] if r["metric"] == "temperature"
-    )
+    temp_reading = next(r for r in mt14_data["readings"] if r["metric"] == "temperature")
     assert "temperature" in temp_reading
     assert "celsius" in temp_reading["temperature"]
     assert "fahrenheit" in temp_reading["temperature"]
@@ -182,9 +178,7 @@ async def test_mt14_environmental_sensors_real_data():
     assert temp_reading["temperature"]["fahrenheit"] == 63.8  # Real value
 
     # Verify humidity reading
-    humidity_reading = next(
-        r for r in mt14_data["readings"] if r["metric"] == "humidity"
-    )
+    humidity_reading = next(r for r in mt14_data["readings"] if r["metric"] == "humidity")
     assert "humidity" in humidity_reading
     assert "relativePercentage" in humidity_reading["humidity"]
     assert humidity_reading["humidity"]["relativePercentage"] == 79  # Real value
@@ -196,9 +190,7 @@ async def test_mt14_environmental_sensors_real_data():
     assert co2_reading["co2"]["concentration"] == 426  # Real value (ppm)
 
     # Verify indoor air quality score
-    iaq_reading = next(
-        r for r in mt14_data["readings"] if r["metric"] == "indoorAirQuality"
-    )
+    iaq_reading = next(r for r in mt14_data["readings"] if r["metric"] == "indoorAirQuality")
     assert "indoorAirQuality" in iaq_reading
     assert "score" in iaq_reading["indoorAirQuality"]
     assert 0 <= iaq_reading["indoorAirQuality"]["score"] <= 100

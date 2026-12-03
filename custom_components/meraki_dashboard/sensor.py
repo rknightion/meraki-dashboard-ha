@@ -110,7 +110,7 @@ async def _setup_mt_sensors(
     coordinator = None
 
     # Find the coordinator for this hub
-    for _hub_id, coord in coordinators.items():
+    for coord in coordinators.values():
         if coord.network_hub == network_hub:
             coordinator = coord
             break
@@ -144,9 +144,7 @@ async def _setup_mt_sensors(
                 MT_SENSOR_SIGNAL_STRENGTH,
                 MT_SENSOR_LAST_SEEN,
             )
-            if always_create or should_create_entity(
-                device, description.key, coordinator.data
-            ):
+            if always_create or should_create_entity(device, description.key, coordinator.data):
                 try:
                     entity = create_device_entity(
                         "mt_sensor",
@@ -164,9 +162,7 @@ async def _setup_mt_sensors(
                         device_serial,
                     )
                 except ValueError as e:
-                    _LOGGER.warning(
-                        "Failed to create MT sensor %s: %s", description.key, e
-                    )
+                    _LOGGER.warning("Failed to create MT sensor %s: %s", description.key, e)
 
         # Create energy sensors for power-monitoring devices
         # Check if the device has any power sensors that can be used for energy calculation
@@ -192,9 +188,7 @@ async def _setup_mt_sensors(
                         device_serial,
                     )
                 except ValueError as e:
-                    _LOGGER.warning(
-                        "Failed to create MT energy sensor %s: %s", description.key, e
-                    )
+                    _LOGGER.warning("Failed to create MT energy sensor %s: %s", description.key, e)
 
         if entities_created_for_device == 0:
             _LOGGER.debug(

@@ -14,11 +14,11 @@ from .factory import (
 )
 
 __all__ = [
-    "MerakiEntityBase",
-    "MerakiSensorEntityBase",
-    "MerakiCoordinatorEntityBase",
-    "MerakiHubEntityBase",
     "EntityFactory",
+    "MerakiCoordinatorEntityBase",
+    "MerakiEntityBase",
+    "MerakiHubEntityBase",
+    "MerakiSensorEntityBase",
     "create_device_entity",
     "create_network_entity",
     "create_organization_entity",

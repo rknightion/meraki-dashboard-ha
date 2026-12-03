@@ -90,9 +90,7 @@ class TestMerakiEventHandler:
         # Verify device registry lookup was called
         mock_dr_get.assert_called_once()
 
-    def test_track_sensor_data_no_event_metrics(
-        self, event_handler, sample_device_info
-    ):
+    def test_track_sensor_data_no_event_metrics(self, event_handler, sample_device_info):
         """Test tracking sensor data with no event-generating metrics."""
         # Temperature reading (not an event metric)
         temp_readings = [
@@ -114,9 +112,7 @@ class TestMerakiEventHandler:
             mock_fire.assert_not_called()
 
     @patch("custom_components.meraki_dashboard.services.event_service.dr.async_get")
-    def test_track_multiple_devices(
-        self, mock_dr_get, event_handler, sample_device_info
-    ):
+    def test_track_multiple_devices(self, mock_dr_get, event_handler, sample_device_info):
         """Test tracking multiple devices simultaneously."""
         # Mock device registry
         mock_registry = MagicMock()
@@ -206,7 +202,7 @@ class TestMerakiEventHandler:
                     sensor_readings=malformed_readings,
                     device_info=sample_device_info,
                 )
-            except Exception:
+            except Exception:  # noqa: BLE001 - Report any escaping exception as a test failure.
                 # Should not raise exceptions
                 pytest.fail("Event handler should handle malformed readings gracefully")
 
@@ -316,9 +312,7 @@ class TestEventHandlerMethods:
         assert hasattr(event_handler.hass.bus, "async_fire")
 
     @patch("custom_components.meraki_dashboard.services.event_service.dr.async_get")
-    def test_device_registry_integration(
-        self, mock_dr_get, event_handler, sample_device_info
-    ):
+    def test_device_registry_integration(self, mock_dr_get, event_handler, sample_device_info):
         """Test integration with device registry."""
         # Mock device registry
         mock_registry = MagicMock()
@@ -363,7 +357,7 @@ class TestEventHandlerMethods:
                     sensor_readings=mixed_readings,
                     device_info=sample_device_info,
                 )
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - Any escaping error fails this test.
                 pytest.fail(f"Should handle mixed readings gracefully: {e}")
 
 
@@ -388,7 +382,7 @@ class TestEventHandlerEdgeCases:
                     sensor_readings=none_readings,
                     device_info=sample_device_info,
                 )
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - Any escaping error fails this test.
                 pytest.fail(f"Should handle None values gracefully: {e}")
 
     def test_duplicate_metrics(self, event_handler, sample_device_info):
@@ -414,13 +408,11 @@ class TestEventHandlerEdgeCases:
                     sensor_readings=duplicate_readings,
                     device_info=sample_device_info,
                 )
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - Any escaping error fails this test.
                 pytest.fail(f"Should handle duplicate metrics gracefully: {e}")
 
     @patch("custom_components.meraki_dashboard.services.event_service.dr.async_get")
-    def test_very_long_device_serial(
-        self, mock_dr_get, event_handler, sample_device_info
-    ):
+    def test_very_long_device_serial(self, mock_dr_get, event_handler, sample_device_info):
         """Test handling of very long device serial numbers."""
         long_serial = "A" * 1000  # Very long serial
 
@@ -443,7 +435,7 @@ class TestEventHandlerEdgeCases:
                         "domain": DOMAIN,
                     },
                 )
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - Any escaping error fails this test.
                 pytest.fail(f"Should handle long serials gracefully: {e}")
 
         # No sensor readings means no state tracking

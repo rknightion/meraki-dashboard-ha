@@ -58,7 +58,7 @@ from .sanitization import (
     sanitize_entity_id,
 )
 
-__all__ = [
+__all__ = [  # noqa: RUF022 - Group re-exports by their defining module.
     # Cache functions
     "cache_api_response",
     "cleanup_expired_cache",

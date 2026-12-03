@@ -19,9 +19,7 @@ def _write_spec(path: Path, ops: list[str]) -> None:
             "get": {
                 "operationId": op,
                 "responses": {
-                    "200": {
-                        "content": {"application/json": {"schema": {"type": "object"}}}
-                    }
+                    "200": {"content": {"application/json": {"schema": {"type": "object"}}}}
                 },
             }
         }
@@ -34,6 +32,7 @@ def _write_spec(path: Path, ops: list[str]) -> None:
 def _run(args: list[str]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, "-m", "apidrift", *args],
+        check=False,
         capture_output=True,
         text=True,
         cwd=REPO_ROOT,
@@ -114,7 +113,5 @@ def test_cli_emit_reduced_writes_specs(tmp_path: Path) -> None:
 
 
 def test_cli_load_error_exit_2(tmp_path: Path) -> None:
-    r = _run(
-        ["--baseline", str(tmp_path / "nope.json"), "--live", str(tmp_path / "x.json")]
-    )
+    r = _run(["--baseline", str(tmp_path / "nope.json"), "--live", str(tmp_path / "x.json")])
     assert r.returncode == 2, r.stderr

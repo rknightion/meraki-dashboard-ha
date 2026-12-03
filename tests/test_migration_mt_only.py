@@ -57,12 +57,8 @@ async def test_migration_strips_non_mt_keeps_hub_devices(
 
     # Hub plumbing devices kept (models "Organization" / "MT Network Hub" do
     # NOT start with MR/MS/MV, so the positive predicate leaves them).
-    assert (
-        find_device_by_identifier(device_registry, (DOMAIN, ids["org_hub"])) is not None
-    )
-    assert (
-        find_device_by_identifier(device_registry, (DOMAIN, ids["net_hub"])) is not None
-    )
+    assert find_device_by_identifier(device_registry, (DOMAIN, ids["org_hub"])) is not None
+    assert find_device_by_identifier(device_registry, (DOMAIN, ids["net_hub"])) is not None
 
     # Repair issue raised because a device was removed.
     issue_registry = ir.async_get(hass)
@@ -114,10 +110,7 @@ async def test_migration_idempotent_on_mt_only_entry(hass: HomeAssistant) -> Non
 
     # Nothing removed.
     assert find_device_by_identifier(device_registry, (DOMAIN, mt_serial)) is not None
-    assert (
-        find_device_by_identifier(device_registry, (DOMAIN, org_hub_identifier))
-        is not None
-    )
+    assert find_device_by_identifier(device_registry, (DOMAIN, org_hub_identifier)) is not None
 
     # No repair issue because no device was removed.
     issue_registry = ir.async_get(hass)

@@ -45,15 +45,9 @@ def mock_dashboard_api():
     api_mock = MagicMock()
 
     # Mock organizations
-    api_mock.organizations.getOrganizations = AsyncMock(
-        return_value=MOCK_ORGANIZATION_DATA
-    )
-    api_mock.organizations.getOrganization = AsyncMock(
-        return_value=MOCK_ORGANIZATION_DATA[0]
-    )
-    api_mock.organizations.getOrganizationNetworks = AsyncMock(
-        return_value=MOCK_NETWORKS_DATA
-    )
+    api_mock.organizations.getOrganizations = AsyncMock(return_value=MOCK_ORGANIZATION_DATA)
+    api_mock.organizations.getOrganization = AsyncMock(return_value=MOCK_ORGANIZATION_DATA[0])
+    api_mock.organizations.getOrganizationNetworks = AsyncMock(return_value=MOCK_NETWORKS_DATA)
 
     async def get_org_devices(_org_id, network_ids=None, **_kwargs):
         network_ids = network_ids or _kwargs.get("networkIds") or []
@@ -62,9 +56,7 @@ def mock_dashboard_api():
             devices.extend(MOCK_DEVICES_DATA.get(network_id, []))
         return devices
 
-    api_mock.organizations.getOrganizationDevices = AsyncMock(
-        side_effect=get_org_devices
-    )
+    api_mock.organizations.getOrganizationDevices = AsyncMock(side_effect=get_org_devices)
 
     return api_mock
 
@@ -122,9 +114,7 @@ class TestMerakiDashboardConfigFlow:
                 # Don't call super().__init__ as it needs specific parameters
 
         api_instance = MagicMock()
-        api_instance.organizations.getOrganizations = AsyncMock(
-            side_effect=MockAPIError(401)
-        )
+        api_instance.organizations.getOrganizations = AsyncMock(side_effect=MockAPIError(401))
 
         with patch(
             "custom_components.meraki_dashboard.config_flow.meraki.aio.AsyncDashboardAPI",
@@ -243,8 +233,7 @@ class TestMerakiDashboardConfigFlow:
             {
                 CONF_SCAN_INTERVAL: DEFAULT_SCAN_INTERVAL // 60,  # Convert to minutes
                 CONF_AUTO_DISCOVERY: True,
-                CONF_DISCOVERY_INTERVAL: DEFAULT_DISCOVERY_INTERVAL
-                // 60,  # Convert to minutes
+                CONF_DISCOVERY_INTERVAL: DEFAULT_DISCOVERY_INTERVAL // 60,  # Convert to minutes
             }
         )
 
@@ -297,9 +286,7 @@ class TestMerakiDashboardConfigFlow:
                 # Don't call super().__init__ as it needs specific parameters
 
         api_instance = MagicMock()
-        api_instance.organizations.getOrganization = AsyncMock(
-            side_effect=MockAPIError(401)
-        )
+        api_instance.organizations.getOrganization = AsyncMock(side_effect=MockAPIError(401))
 
         with patch(
             "custom_components.meraki_dashboard.config_flow.meraki.aio.AsyncDashboardAPI",
@@ -338,9 +325,7 @@ class TestMerakiDashboardConfigFlow:
                 # Don't call super().__init__ as it needs specific parameters
 
         api_instance = MagicMock()
-        api_instance.organizations.getOrganization = AsyncMock(
-            side_effect=MockAPIError(403)
-        )
+        api_instance.organizations.getOrganization = AsyncMock(side_effect=MockAPIError(403))
 
         with patch(
             "custom_components.meraki_dashboard.config_flow.meraki.aio.AsyncDashboardAPI",
@@ -373,9 +358,7 @@ class TestMerakiDashboardConfigFlow:
             MerakiDashboardConfigFlow,
         )
 
-        flow_handler = MerakiDashboardConfigFlow.async_get_options_flow(
-            mock_config_entry
-        )
+        flow_handler = MerakiDashboardConfigFlow.async_get_options_flow(mock_config_entry)
 
         # Should return an instance of MerakiDashboardOptionsFlow without needing config_entry in constructor
         assert isinstance(flow_handler, MerakiDashboardOptionsFlow)
@@ -399,8 +382,7 @@ class TestMerakiDashboardConfigFlow:
             {
                 CONF_SCAN_INTERVAL: DEFAULT_SCAN_INTERVAL // 60,  # Convert to minutes
                 CONF_AUTO_DISCOVERY: True,
-                CONF_DISCOVERY_INTERVAL: DEFAULT_DISCOVERY_INTERVAL
-                // 60,  # Convert to minutes
+                CONF_DISCOVERY_INTERVAL: DEFAULT_DISCOVERY_INTERVAL // 60,  # Convert to minutes
             }
         )
 
@@ -415,9 +397,7 @@ class TestMerakiDashboardConfigFlow:
 class TestConfigFlowEdgeCases:
     """Test config flow edge cases."""
 
-    async def test_user_flow_cannot_connect(
-        self, hass: HomeAssistant, mock_config_flow
-    ):
+    async def test_user_flow_cannot_connect(self, hass: HomeAssistant, mock_config_flow):
         """Test user flow when cannot connect to API."""
 
         with patch(
@@ -559,9 +539,7 @@ class TestConfigFlowEdgeCases:
             ):
                 # Mock API error
                 mock_instance = MagicMock()
-                mock_instance.organizations.getOrganizations = AsyncMock(
-                    side_effect=TestAPIError()
-                )
+                mock_instance.organizations.getOrganizations = AsyncMock(side_effect=TestAPIError())
                 mock_api.return_value = _async_api_context(mock_instance)
 
                 result = await hass.config_entries.options.async_configure(

@@ -162,9 +162,7 @@ class SensorDataBuilder:
         """Build and return the sensor data."""
         return self._data.copy()
 
-    def build_many(
-        self, metrics: list[str], base_value: float = 20.0
-    ) -> list[dict[str, Any]]:
+    def build_many(self, metrics: list[str], base_value: float = 20.0) -> list[dict[str, Any]]:
         """Build multiple sensor readings for different metrics."""
         readings = []
         for i, metric in enumerate(metrics):
@@ -174,9 +172,7 @@ class SensorDataBuilder:
             readings.append(reading)
         return readings
 
-    def build_time_series(
-        self, count: int, interval_minutes: int = 5
-    ) -> list[dict[str, Any]]:
+    def build_time_series(self, count: int, interval_minutes: int = 5) -> list[dict[str, Any]]:
         """Build a time series of sensor readings."""
         readings = []
         base_time = datetime.now(UTC)

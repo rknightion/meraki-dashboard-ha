@@ -59,10 +59,14 @@ class MerakiError(Exception):
                 "MerakiError: %s | Context: %s",
                 self.message,
                 self.context,
-                exc_info=True,
+                exc_info=True,  # noqa: LOG014 - Include the caller's active exception, if any.
             )
         else:
-            _LOGGER.debug("MerakiError: %s", self.message, exc_info=True)
+            _LOGGER.debug(
+                "MerakiError: %s",
+                self.message,
+                exc_info=True,  # noqa: LOG014 - Include the caller's active exception, if any.
+            )
 
 
 class APIError(MerakiError):
@@ -108,9 +112,7 @@ class ConfigurationError(MerakiError):
         ):
             safe_value = "***REDACTED***"
 
-        super().__init__(
-            message, config_key=config_key, config_value=safe_value, **context
-        )
+        super().__init__(message, config_key=config_key, config_value=safe_value, **context)
 
 
 class DeviceError(MerakiError):
@@ -124,16 +126,12 @@ class DeviceError(MerakiError):
         **context: Any,
     ) -> None:
         """Initialize device error with device details."""
-        super().__init__(
-            message, device_serial=device_serial, device_type=device_type, **context
-        )
+        super().__init__(message, device_serial=device_serial, device_type=device_type, **context)
 
 
 # Legacy compatibility - keep these for backward compatibility
 class MerakiApiError(APIError):
     """Legacy alias for APIError."""
-
-    pass
 
 
 class MerakiConnectionError(APIError):
@@ -218,7 +216,7 @@ def wrap_api_call(func_name: str, **context: Any):
                 )
                 # Re-raise as APIError with context
                 raise APIError(
-                    f"API call {func_name} failed: {str(e)}",
+                    f"API call {func_name} failed: {e!s}",
                     function_name=func_name,
                     original_error=str(e),
                     **context,

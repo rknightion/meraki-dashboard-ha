@@ -93,9 +93,7 @@ def _extract_error_status(err: Exception) -> int | None:
 
     response = getattr(err, "response", None)
     if response is not None:
-        return getattr(response, "status", None) or getattr(
-            response, "status_code", None
-        )
+        return getattr(response, "status", None) or getattr(response, "status_code", None)
     return None
 
 
@@ -142,9 +140,7 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._organization_id: str | None = None
         self._available_devices: list[dict[str, Any]] = []
 
-    async def async_step_user(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Handle the initial step - API key entry.
 
         This is the first step where users enter their Meraki API key.
@@ -171,9 +167,7 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     output_log=False,  # Disable SDK output logging
                     suppress_logging=True,  # Suppress verbose SDK logging
                 ) as dashboard:
-                    self._organizations = (
-                        await dashboard.organizations.getOrganizations()
-                    )
+                    self._organizations = await dashboard.organizations.getOrganizations()
 
                 if not self._organizations:
                     errors["base"] = "no_organizations"
@@ -205,9 +199,7 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_API_KEY): str,
-                    vol.Optional(
-                        CONF_BASE_URL, default=DEFAULT_BASE_URL
-                    ): selector.SelectSelector(
+                    vol.Optional(CONF_BASE_URL, default=DEFAULT_BASE_URL): selector.SelectSelector(
                         selector.SelectSelectorConfig(
                             options=[
                                 selector.SelectOptionDict(value=url, label=region)
@@ -236,9 +228,7 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             # Find the selected organization
             org_id = user_input[CONF_ORGANIZATION_ID]
-            organization = next(
-                (org for org in self._organizations if org["id"] == org_id), None
-            )
+            organization = next((org for org in self._organizations if org["id"] == org_id), None)
 
             if organization:
                 # Validate organization ID format
@@ -262,11 +252,9 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         suppress_logging=True,  # Suppress verbose SDK logging
                     ) as dashboard:
                         # Get all networks for the organization
-                        networks = (
-                            await dashboard.organizations.getOrganizationNetworks(
-                                org_id,
-                                total_pages="all",
-                            )
+                        networks = await dashboard.organizations.getOrganizationNetworks(
+                            org_id,
+                            total_pages="all",
                         )
 
                         network_name_map = {
@@ -278,13 +266,11 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         # Get all devices across networks (paginated)
                         self._available_devices = []
                         if network_name_map:
-                            devices = (
-                                await dashboard.organizations.getOrganizationDevices(
-                                    org_id,
-                                    networkIds=list(network_name_map.keys()),
-                                    perPage=1000,
-                                    total_pages="all",
-                                )
+                            devices = await dashboard.organizations.getOrganizationDevices(
+                                org_id,
+                                networkIds=list(network_name_map.keys()),
+                                perPage=1000,
+                                total_pages="all",
                             )
                         else:
                             devices = []
@@ -398,9 +384,7 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     ),
                     CONF_AUTO_DISCOVERY: user_input.get(CONF_AUTO_DISCOVERY, True),
                     CONF_DISCOVERY_INTERVAL: int(
-                        user_input.get(
-                            CONF_DISCOVERY_INTERVAL, DEFAULT_DISCOVERY_INTERVAL_MINUTES
-                        )
+                        user_input.get(CONF_DISCOVERY_INTERVAL, DEFAULT_DISCOVERY_INTERVAL_MINUTES)
                         * 60  # Convert minutes to seconds (float → int)
                     ),
                     CONF_SELECTED_DEVICES: selected_devices,
@@ -410,9 +394,7 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     CONF_HUB_AUTO_DISCOVERY: {},
                     CONF_ENABLED_DEVICE_TYPES: [SENSOR_TYPE_MT],
                     # MT refresh service defaults
-                    CONF_MT_REFRESH_ENABLED: user_input.get(
-                        CONF_MT_REFRESH_ENABLED, True
-                    ),
+                    CONF_MT_REFRESH_ENABLED: user_input.get(CONF_MT_REFRESH_ENABLED, True),
                     CONF_MT_REFRESH_INTERVAL: MT_REFRESH_COMMAND_INTERVAL,
                 }
 
@@ -432,8 +414,7 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         device_options = []
         for device in self._available_devices:
             device_name = sanitize_device_name(
-                device.get("name")
-                or f"{device.get('model', 'MT')} {device['serial'][-4:]}"
+                device.get("name") or f"{device.get('model', 'MT')} {device['serial'][-4:]}"
             )
             device_options.append(
                 selector.SelectOptionDict(
@@ -454,9 +435,7 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             step_id="device_selection",
             data_schema=vol.Schema(
                 {
-                    vol.Optional(
-                        CONF_NAME, default=getattr(self, "_name", DEFAULT_NAME)
-                    ): str,
+                    vol.Optional(CONF_NAME, default=getattr(self, "_name", DEFAULT_NAME)): str,
                     vol.Optional(CONF_SELECTED_DEVICES): device_selector,
                     vol.Optional(
                         CONF_SCAN_INTERVAL,
@@ -500,9 +479,7 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Create the options flow."""
         return MerakiDashboardOptionsFlow()
 
-    async def async_step_reauth(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
+    async def async_step_reauth(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Handle reauthentication flow when API key becomes invalid."""
         # Get the config entry that needs reauthentication
         reauth_entry = self._get_reauth_entry()
@@ -581,7 +558,7 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                             "organization_name": reauth_entry.title,
                         },
                     )
-            except Exception as err:
+            except Exception as err:  # noqa: BLE001 - SDK errors can wrap the HTTP status.
                 status = _extract_error_status(err)
                 if status == 401:
                     return self.async_show_form(
@@ -631,9 +608,7 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
         self._hubs_info: dict[str, dict[str, Any]] = {}
         self._selected_hub_id: str | None = None
 
-    async def async_step_init(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Manage the options."""
         if user_input is not None:
             # Check if user wants to update API key
@@ -672,9 +647,7 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
                     options[key] = user_input[key]
 
             if CONF_MT_REFRESH_INTERVAL in user_input:
-                options[CONF_MT_REFRESH_INTERVAL] = int(
-                    user_input[CONF_MT_REFRESH_INTERVAL]
-                )
+                options[CONF_MT_REFRESH_INTERVAL] = int(user_input[CONF_MT_REFRESH_INTERVAL])
 
             for key in (
                 CONF_STANDARD_CACHE_TTL,
@@ -782,9 +755,7 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
         schema_dict[
             vol.Optional(
                 CONF_STANDARD_CACHE_TTL,
-                default=current_options.get(
-                    CONF_STANDARD_CACHE_TTL, DEFAULT_STANDARD_CACHE_TTL
-                )
+                default=current_options.get(CONF_STANDARD_CACHE_TTL, DEFAULT_STANDARD_CACHE_TTL)
                 // 60,  # Convert to minutes for display
             )
         ] = selector.NumberSelector(
@@ -801,9 +772,7 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
         schema_dict[
             vol.Optional(
                 CONF_EXTENDED_CACHE_TTL,
-                default=current_options.get(
-                    CONF_EXTENDED_CACHE_TTL, DEFAULT_EXTENDED_CACHE_TTL
-                )
+                default=current_options.get(CONF_EXTENDED_CACHE_TTL, DEFAULT_EXTENDED_CACHE_TTL)
                 // 60,  # Convert to minutes for display
             )
         ] = selector.NumberSelector(
@@ -834,9 +803,7 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
         )
 
         # 4. Add update API key checkbox
-        schema_dict[vol.Optional("update_api_key", default=False)] = (
-            selector.BooleanSelector()
-        )
+        schema_dict[vol.Optional("update_api_key", default=False)] = selector.BooleanSelector()
 
         # Build enhanced description placeholders
         description_placeholders = {}
@@ -857,9 +824,7 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
                 device_label = device_type_labels.get(device_type, device_type)
 
                 # Add to hub list
-                hub_details.append(
-                    f"• **{hub_name}** ({device_label}): {device_count} devices"
-                )
+                hub_details.append(f"• **{hub_name}** ({device_label}): {device_count} devices")
 
             description_placeholders["hub_list"] = "\n".join(hub_details)
             description_placeholders["has_hubs"] = "true"
@@ -926,9 +891,7 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
                     label=f"{hub_name} ({device_label}, {device_count} devices)",
                 )
             )
-            hub_details.append(
-                f"• **{hub_name}** ({device_label}): {device_count} devices"
-            )
+            hub_details.append(f"• **{hub_name}** ({device_label}): {device_count} devices")
 
         hub_options.append(
             selector.SelectOptionDict(
@@ -985,12 +948,8 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
         hub_auto_discovery = options.setdefault(CONF_HUB_AUTO_DISCOVERY, {})
 
         if user_input is not None:
-            hub_auto_discovery[self._selected_hub_id] = user_input[
-                CONF_HUB_AUTO_DISCOVERY
-            ]
-            hub_scan_intervals[self._selected_hub_id] = int(
-                user_input[CONF_HUB_SCAN_INTERVAL]
-            )
+            hub_auto_discovery[self._selected_hub_id] = user_input[CONF_HUB_AUTO_DISCOVERY]
+            hub_scan_intervals[self._selected_hub_id] = int(user_input[CONF_HUB_SCAN_INTERVAL])
             hub_discovery_intervals[self._selected_hub_id] = int(
                 user_input[CONF_HUB_DISCOVERY_INTERVAL] * 60
             )
@@ -1003,10 +962,7 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
             DEVICE_TYPE_SCAN_INTERVALS.get(device_type, 300),
         )
         current_discovery_minutes = (
-            hub_discovery_intervals.get(
-                self._selected_hub_id, DEFAULT_DISCOVERY_INTERVAL
-            )
-            // 60
+            hub_discovery_intervals.get(self._selected_hub_id, DEFAULT_DISCOVERY_INTERVAL) // 60
         )
         current_auto_discovery = hub_auto_discovery.get(self._selected_hub_id, True)
 
@@ -1118,9 +1074,7 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
                     )
 
                     # Reload the integration to apply the new API key
-                    await self.hass.config_entries.async_reload(
-                        self.config_entry.entry_id
-                    )
+                    await self.hass.config_entries.async_reload(self.config_entry.entry_id)
 
                     return self.async_abort(reason="api_key_updated")
                 else:
@@ -1160,9 +1114,7 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
     async def _get_available_hubs(self) -> dict[str, dict[str, Any]]:
         """Get information about available hubs from the integration data."""
         try:
-            integration_data = self.hass.data.get(DOMAIN, {}).get(
-                self.config_entry.entry_id
-            )
+            integration_data = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)
             if not integration_data:
                 return {}
 
@@ -1178,16 +1130,14 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
                 }
 
             return hubs_info
-        except Exception:
+        except Exception:  # noqa: BLE001 - Fall back to legacy options if hub discovery fails.
             _LOGGER.debug("Could not get hub information, using legacy configuration")
             return {}
 
     async def _get_available_devices(self) -> list[dict[str, Any]]:
         """Get available devices for selection from network hubs."""
         try:
-            integration_data = self.hass.data.get(DOMAIN, {}).get(
-                self.config_entry.entry_id
-            )
+            integration_data = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)
             if not integration_data:
                 return []
 
@@ -1210,6 +1160,6 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
                     )
 
             return devices
-        except Exception:
+        except Exception:  # noqa: BLE001 - Show an empty selection if discovery fails.
             _LOGGER.debug("Could not get device information for selection list")
             return []

@@ -149,9 +149,7 @@ class TestPresetUsageExamples:
 
         # Create sensor data for testing
         sensor_device = office_devices[0]  # First MT device
-        sensor_data = SensorDataPresets.hvac_controlled_environment(
-            sensor_device["serial"]
-        )
+        sensor_data = SensorDataPresets.hvac_controlled_environment(sensor_device["serial"])
 
         # Verify we can work with preset data
         assert sensor_data["serial"] == sensor_device["serial"]
@@ -166,9 +164,7 @@ class TestPresetFlexibility:
         office_devices = ScenarioPresets.office_environment()
 
         # Add additional devices from device presets
-        office_devices.extend(
-            [DevicePresets.mt_door_sensor(), DevicePresets.mt_sensor_basic()]
-        )
+        office_devices.extend([DevicePresets.mt_door_sensor(), DevicePresets.mt_sensor_basic()])
 
         # Verify combined setup
         assert len(office_devices) == 4  # 2 original + 2 added
@@ -188,16 +184,12 @@ class TestPresetFlexibility:
         time_series_data = []
         for device in devices:
             if device["productType"] == "sensor":
-                series = TimeSeriesPresets.business_hours_pattern(
-                    device["serial"], days=1
-                )
+                series = TimeSeriesPresets.business_hours_pattern(device["serial"], days=1)
                 time_series_data.extend(series)
 
         # Verify we have comprehensive test data
         assert len(time_series_data) >= 24  # At least 1 day of hourly data
-        assert (
-            len({reading["serial"] for reading in time_series_data}) >= 2
-        )  # Multiple devices
+        assert len({reading["serial"] for reading in time_series_data}) >= 2  # Multiple devices
 
     def test_error_scenarios_with_devices(self):
         """Test error scenarios with specific device setups."""
@@ -255,9 +247,7 @@ class TestPresetDocumentation:
         for device in devices:
             if device["productType"] == "sensor":
                 # Add both normal and seasonal data
-                readings = TimeSeriesPresets.business_hours_pattern(
-                    device["serial"], days=1
-                )
+                readings = TimeSeriesPresets.business_hours_pattern(device["serial"], days=1)
                 sensor_readings.extend(readings)
 
         # Add some extreme conditions for edge case testing
@@ -269,7 +259,5 @@ class TestPresetDocumentation:
         assert len(extreme_readings) >= 3  # Edge cases
 
         # Show how this enables comprehensive testing
-        total_test_scenarios = (
-            len(devices) + len(sensor_readings) + len(extreme_readings)
-        )
+        total_test_scenarios = len(devices) + len(sensor_readings) + len(extreme_readings)
         assert total_test_scenarios >= 35  # Rich test coverage

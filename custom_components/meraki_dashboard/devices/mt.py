@@ -287,8 +287,7 @@ class MerakiMTSensor(MerakiSensorEntity):
         # The latest-reading endpoint can return an old value for one metric
         # even when another metric from the same device is still reporting.
         return any(
-            reading.get("metric") == key and is_fresh_reading(reading)
-            for reading in readings
+            reading.get("metric") == key and is_fresh_reading(reading) for reading in readings
         )
 
     @property
@@ -357,9 +356,7 @@ class MerakiMTEnergySensor(MerakiRestoreSensorEntity):
                         # Check if the old state was in kWh and convert to Wh
                         unit = last_state.attributes.get("unit_of_measurement", "Wh")
                         if unit == "kWh":
-                            self._energy_value = (
-                                float(value) * 1000
-                            )  # Convert kWh to Wh
+                            self._energy_value = float(value) * 1000  # Convert kWh to Wh
                         else:
                             self._energy_value = float(value)
                     elif isinstance(value, int | float):
@@ -470,13 +467,8 @@ class MerakiMTEnergySensor(MerakiRestoreSensorEntity):
             return
 
         # Calculate energy using Riemann sum integration
-        if (
-            self._last_power_value is not None
-            and self._last_power_timestamp is not None
-        ):
-            time_delta = (
-                current_timestamp - self._last_power_timestamp
-            ).total_seconds()
+        if self._last_power_value is not None and self._last_power_timestamp is not None:
+            time_delta = (current_timestamp - self._last_power_timestamp).total_seconds()
 
             # Never integrate across a gap longer than the freshness window.
             if 30 <= time_delta <= MT_READING_MAX_AGE_SECONDS:

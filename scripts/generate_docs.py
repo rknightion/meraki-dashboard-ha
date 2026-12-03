@@ -100,7 +100,7 @@ def parse_python_file(file_path: Path) -> ast.AST | None:
     """Parse a Python file and return its AST."""
     try:
         content = file_path.read_text(encoding="utf-8")
-    except Exception as err:
+    except Exception as err:  # noqa: BLE001 - Skip unreadable inputs and continue generation.
         print(f"Error reading {file_path}: {err}")
         return None
 
@@ -155,11 +155,14 @@ def load_const_values(const_path: Path) -> dict[str, Any]:
             for target in node.targets:
                 if isinstance(target, ast.Name):
                     values[target.id] = value
-        elif isinstance(node, ast.AnnAssign):
-            if isinstance(node.target, ast.Name) and node.value is not None:
-                value = safe_eval(node.value, values)
-                if value is not None:
-                    values[node.target.id] = value
+        elif (
+            isinstance(node, ast.AnnAssign)
+            and isinstance(node.target, ast.Name)
+            and node.value is not None
+        ):
+            value = safe_eval(node.value, values)
+            if value is not None:
+                values[node.target.id] = value
     return values
 
 
@@ -206,7 +209,7 @@ def render_value(node: ast.AST, values: dict[str, Any], kind: str) -> Any:
             return left + right
     try:
         return ast.unparse(node)
-    except Exception:
+    except Exception:  # noqa: BLE001 - Use a best-effort rendering when unparsing fails.
         return str(node)
 
 
@@ -229,9 +232,7 @@ def normalize_unit(raw_value: Any) -> str | None:
     return raw_value
 
 
-def parse_description_call(
-    call: ast.Call, values: dict[str, Any]
-) -> dict[str, Any]:
+def parse_description_call(call: ast.Call, values: dict[str, Any]) -> dict[str, Any]:
     """Parse a *EntityDescription() call into a dictionary."""
     info: dict[str, Any] = {}
 
@@ -243,23 +244,15 @@ def parse_description_call(
         elif keyword.arg == "name":
             info["name"] = render_value(keyword.value, values, "name")
         elif keyword.arg == "device_class":
-            info["device_class"] = render_value(
-                keyword.value, values, "device_class"
-            )
+            info["device_class"] = render_value(keyword.value, values, "device_class")
         elif keyword.arg == "state_class":
-            info["state_class"] = render_value(
-                keyword.value, values, "state_class"
-            )
+            info["state_class"] = render_value(keyword.value, values, "state_class")
         elif keyword.arg == "native_unit_of_measurement":
-            info["unit"] = normalize_unit(
-                render_value(keyword.value, values, "unit")
-            )
+            info["unit"] = normalize_unit(render_value(keyword.value, values, "unit"))
         elif keyword.arg == "icon":
             info["icon"] = render_value(keyword.value, values, "icon")
         elif keyword.arg == "entity_category":
-            info["entity_category"] = render_value(
-                keyword.value, values, "entity_category"
-            )
+            info["entity_category"] = render_value(keyword.value, values, "entity_category")
         elif keyword.arg == "suggested_display_precision":
             info["precision"] = render_value(keyword.value, values, "precision")
 
@@ -291,9 +284,7 @@ def extract_description_dicts(
         if not isinstance(value_node, ast.Dict):
             continue
 
-        target_names = [
-            target.id for target in target_nodes if isinstance(target, ast.Name)
-        ]
+        target_names = [target.id for target in target_nodes if isinstance(target, ast.Name)]
         if not target_names:
             continue
 
@@ -336,34 +327,38 @@ class ButtonDescriptionExtractor(ast.NodeVisitor):
 
     def visit_Assign(self, node: ast.Assign) -> None:
         """Extract ButtonEntityDescription from plain assignments."""
-        if self._class_stack and isinstance(node.value, ast.Call):
-            if get_call_name(node.value.func) == "ButtonEntityDescription":
-                class_node = self._class_stack[-1]
-                info = parse_description_call(node.value, self._values)
-                info["class_name"] = class_node.name
-                docstring = ast.get_docstring(class_node)
-                if docstring:
-                    info["description"] = " ".join(docstring.split())
-                self.results.append(info)
+        if (
+            self._class_stack
+            and isinstance(node.value, ast.Call)
+            and get_call_name(node.value.func) == "ButtonEntityDescription"
+        ):
+            class_node = self._class_stack[-1]
+            info = parse_description_call(node.value, self._values)
+            info["class_name"] = class_node.name
+            docstring = ast.get_docstring(class_node)
+            if docstring:
+                info["description"] = " ".join(docstring.split())
+            self.results.append(info)
         self.generic_visit(node)
 
     def visit_AnnAssign(self, node: ast.AnnAssign) -> None:
         """Extract ButtonEntityDescription from annotated assignments."""
-        if self._class_stack and isinstance(node.value, ast.Call):
-            if get_call_name(node.value.func) == "ButtonEntityDescription":
-                class_node = self._class_stack[-1]
-                info = parse_description_call(node.value, self._values)
-                info["class_name"] = class_node.name
-                docstring = ast.get_docstring(class_node)
-                if docstring:
-                    info["description"] = " ".join(docstring.split())
-                self.results.append(info)
+        if (
+            self._class_stack
+            and isinstance(node.value, ast.Call)
+            and get_call_name(node.value.func) == "ButtonEntityDescription"
+        ):
+            class_node = self._class_stack[-1]
+            info = parse_description_call(node.value, self._values)
+            info["class_name"] = class_node.name
+            docstring = ast.get_docstring(class_node)
+            if docstring:
+                info["description"] = " ".join(docstring.split())
+            self.results.append(info)
         self.generic_visit(node)
 
 
-def extract_button_descriptions(
-    file_path: Path, values: dict[str, Any]
-) -> list[dict[str, Any]]:
+def extract_button_descriptions(file_path: Path, values: dict[str, Any]) -> list[dict[str, Any]]:
     """Extract button descriptions from button entity classes."""
     tree = parse_python_file(file_path)
     if not tree:
@@ -382,8 +377,7 @@ def generate_table(rows: list[dict[str, Any]], columns: list[tuple[str, str]]) -
     normalized_rows: list[dict[str, str]] = []
     for row in rows:
         normalized = {
-            key: "-" if row.get(key) in (None, "") else str(row.get(key))
-            for _, key in columns
+            key: "-" if row.get(key) in (None, "") else str(row.get(key)) for _, key in columns
         }
         name = row.get("name") or row.get("key")
         if name:
@@ -419,9 +413,7 @@ def gather_description_dicts(
     results: dict[str, list[dict[str, Any]]] = {}
 
     for file_path in sorted(root.rglob("*.py")):
-        file_descriptions = extract_description_dicts(
-            file_path, description_class, values
-        )
+        file_descriptions = extract_description_dicts(file_path, description_class, values)
         for dict_name, entries in file_descriptions.items():
             results.setdefault(dict_name, []).extend(entries)
 
@@ -468,9 +460,7 @@ def has_device_entities(
 def main():
     """Generate entity documentation."""
     # Get the integration path
-    integration_path = (
-        Path(__file__).parent.parent / "custom_components" / "meraki_dashboard"
-    )
+    integration_path = Path(__file__).parent.parent / "custom_components" / "meraki_dashboard"
 
     const_values = load_const_values(integration_path / "const.py")
 
@@ -584,9 +574,7 @@ def main():
                 title = "MT Binary Sensors"
             docs_lines.append(f"### {title}")
             docs_lines.append("")
-            docs_lines.append(
-                generate_table(sort_entries(entries), BINARY_SENSOR_TABLE_COLUMNS)
-            )
+            docs_lines.append(generate_table(sort_entries(entries), BINARY_SENSOR_TABLE_COLUMNS))
             docs_lines.append("")
 
     docs_lines.append("## Buttons")
@@ -595,17 +583,13 @@ def main():
         docs_lines.append("No buttons found.")
         docs_lines.append("")
     else:
-        docs_lines.append(
-            generate_table(sort_entries(button_descriptions), BUTTON_TABLE_COLUMNS)
-        )
+        docs_lines.append(generate_table(sort_entries(button_descriptions), BUTTON_TABLE_COLUMNS))
         docs_lines.append("")
 
     docs_lines.append("## Coverage Summary")
     docs_lines.append("")
     total_sensors = sum(len(entries) for entries in sensor_description_dicts.values())
-    total_binary_sensors = sum(
-        len(entries) for entries in binary_description_dicts.values()
-    )
+    total_binary_sensors = sum(len(entries) for entries in binary_description_dicts.values())
     total_buttons = len(button_descriptions)
     docs_lines.append("Totals by platform:")
     docs_lines.append("")
@@ -639,9 +623,7 @@ def main():
     missing_device_types = [
         device_type
         for device_type in device_type_order
-        if not has_device_entities(
-            device_type, sensor_description_dicts, binary_description_dicts
-        )
+        if not has_device_entities(device_type, sensor_description_dicts, binary_description_dicts)
     ]
     if missing_device_types:
         docs_lines.append(
@@ -701,10 +683,7 @@ def main():
     docs_lines.append(f"- Global default scan interval: {default_scan}")
     docs_lines.append(f"- Default discovery interval: {default_discovery}")
     for device_type in device_type_order:
-        if (
-            isinstance(device_scan_intervals, dict)
-            and device_type in device_scan_intervals
-        ):
+        if isinstance(device_scan_intervals, dict) and device_type in device_scan_intervals:
             docs_lines.append(
                 f"- {device_type} default scan interval: {device_scan_intervals[device_type]}"
             )

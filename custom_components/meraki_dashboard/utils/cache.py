@@ -61,9 +61,7 @@ def clear_api_cache() -> None:
 def cleanup_expired_cache() -> None:
     """Remove expired entries from cache."""
     current_time = datetime.now(UTC).timestamp()
-    expired_keys = [
-        key for key, entry in _API_CACHE.items() if current_time > entry["expires"]
-    ]
+    expired_keys = [key for key, entry in _API_CACHE.items() if current_time > entry["expires"]]
 
     for key in expired_keys:
         del _API_CACHE[key]

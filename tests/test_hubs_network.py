@@ -72,9 +72,7 @@ def network_hub(mock_organization_hub, mock_config_entry):
 class TestMerakiNetworkHub:
     """Test MerakiNetworkHub class."""
 
-    def test_initialization(
-        self, network_hub, mock_organization_hub, mock_config_entry
-    ):
+    def test_initialization(self, network_hub, mock_organization_hub, mock_config_entry):
         """Test network hub initialization."""
         assert network_hub.organization_hub is mock_organization_hub
         assert network_hub.hass is mock_organization_hub.hass
@@ -358,9 +356,7 @@ class TestMerakiNetworkHub:
                 "device3": {"serial": "device3", "readings": []},
             }
         )
-        network_hub.organization_hub.async_get_all_gateway_connections = AsyncMock(
-            return_value={}
-        )
+        network_hub.organization_hub.async_get_all_gateway_connections = AsyncMock(return_value={})
 
         result = await network_hub.async_get_sensor_data()
 
@@ -378,9 +374,7 @@ class TestMerakiNetworkHub:
             return_value={"device1": {"serial": "device1", "readings": []}}
         )
         network_hub.organization_hub.async_get_all_gateway_connections = AsyncMock(
-            return_value={
-                "device1": {"rssi": -55, "last_connected_at": "2023-01-01T12:00:00Z"}
-            }
+            return_value={"device1": {"rssi": -55, "last_connected_at": "2023-01-01T12:00:00Z"}}
         )
 
         result = await network_hub.async_get_sensor_data()
@@ -527,9 +521,7 @@ class TestNetworkHubEdgeCases:
                 }
             }
         )
-        network_hub.organization_hub.async_get_all_gateway_connections = AsyncMock(
-            return_value={}
-        )
+        network_hub.organization_hub.async_get_all_gateway_connections = AsyncMock(return_value={})
 
         # Mock event service
         network_hub.event_service = Mock()
@@ -540,9 +532,7 @@ class TestNetworkHubEdgeCases:
         # Should call event service
         network_hub.event_service.track_sensor_changes.assert_called_once()
 
-    def test_hub_name_generation_special_characters(
-        self, mock_organization_hub, mock_config_entry
-    ):
+    def test_hub_name_generation_special_characters(self, mock_organization_hub, mock_config_entry):
         """Test hub name generation with special characters."""
         hub = MerakiNetworkHub(
             organization_hub=mock_organization_hub,
@@ -571,8 +561,6 @@ class TestNetworkHubEdgeCases:
 
         # Device is no longer sanitized during discovery, it's kept as-is
         assert len(network_hub.devices) == 1
-        assert (
-            network_hub.devices[0]["name"] == "MT@Device#1"
-        )  # Original name preserved
+        assert network_hub.devices[0]["name"] == "MT@Device#1"  # Original name preserved
         assert network_hub.devices[0]["network_id"] == "test_network_id"
         assert network_hub.devices[0]["network_name"] == "Test Network"

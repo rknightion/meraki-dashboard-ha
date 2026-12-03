@@ -90,9 +90,7 @@ class TestMerakiMTSensor:
         assert "humidity" in sensor.unique_id
         assert sensor._device == mock_device_info
 
-    def test_co2_sensor_initialization(
-        self, mock_coordinator, mock_device_info, mock_network_hub
-    ):
+    def test_co2_sensor_initialization(self, mock_coordinator, mock_device_info, mock_network_hub):
         """Test CO2 sensor initialization."""
         sensor = MerakiMTSensor(
             coordinator=mock_coordinator,
@@ -120,9 +118,7 @@ class TestMerakiMTSensor:
         assert sensor.entity_description.key == MT_SENSOR_BATTERY
         assert "battery" in sensor.unique_id
 
-    def test_sensor_state_with_data(
-        self, mock_coordinator, mock_device_info, mock_network_hub
-    ):
+    def test_sensor_state_with_data(self, mock_coordinator, mock_device_info, mock_network_hub):
         """Test sensor state when data is available."""
         _sensor = MerakiMTSensor(
             coordinator=mock_coordinator,
@@ -147,15 +143,10 @@ class TestMerakiMTSensor:
 
         # Test that sensor can access data through coordinator
         assert (
-            mock_coordinator.data["Q2XX-XXXX-XXXX"]["readings"][0]["temperature"][
-                "celsius"
-            ]
-            == 22.5
+            mock_coordinator.data["Q2XX-XXXX-XXXX"]["readings"][0]["temperature"]["celsius"] == 22.5
         )
 
-    def test_sensor_state_no_data(
-        self, mock_coordinator, mock_device_info, mock_network_hub
-    ):
+    def test_sensor_state_no_data(self, mock_coordinator, mock_device_info, mock_network_hub):
         """Test sensor state when no data is available."""
         _sensor = MerakiMTSensor(
             coordinator=mock_coordinator,
@@ -234,9 +225,7 @@ class TestMerakiMTEnergySensor:
         assert energy_sensor._device["serial"] == "Q2XX-XXXX-XXXX"
         assert energy_sensor._device["model"] == "MT11"
 
-    def test_energy_sensor_device_info(
-        self, mock_coordinator, mock_device_info, mock_network_hub
-    ):
+    def test_energy_sensor_device_info(self, mock_coordinator, mock_device_info, mock_network_hub):
         """Test energy sensor device info."""
         from custom_components.meraki_dashboard.sensor import (
             MT_ENERGY_SENSOR_DESCRIPTIONS,
@@ -277,9 +266,7 @@ class TestMerakiMTEnergySensor:
 
         # Mock coordinator with no power data
         mock_coordinator.data = {
-            "Q2XX-XXXX-XXXX": {
-                "temperature": {"value": 22.5, "ts": "2024-01-01T12:00:00.000000Z"}
-            }
+            "Q2XX-XXXX-XXXX": {"temperature": {"value": 22.5, "ts": "2024-01-01T12:00:00.000000Z"}}
         }
 
         assert energy_sensor.native_value == 0.0
@@ -332,14 +319,10 @@ class TestMerakiMTEnergySensor:
         native_value = energy_sensor.native_value
         assert native_value is not None
         assert native_value > 1000.0  # Should be greater than initial 1000 Wh
-        assert (
-            native_value < 1010.0
-        )  # Should be less than 1010 Wh (reasonable upper bound)
+        assert native_value < 1010.0  # Should be less than 1010 Wh (reasonable upper bound)
 
     @freeze_time("2024-01-01T12:00:00Z")
-    def test_energy_sensor_availability(
-        self, mock_coordinator, mock_device_info, mock_network_hub
-    ):
+    def test_energy_sensor_availability(self, mock_coordinator, mock_device_info, mock_network_hub):
         """Test energy sensor availability."""
         from custom_components.meraki_dashboard.sensor import (
             MT_ENERGY_SENSOR_DESCRIPTIONS,
@@ -456,9 +439,7 @@ class TestMerakiMTEnergySensor:
         )
 
         # Mock restored state with invalid value
-        mock_state = State(
-            entity_id="sensor.test_energy", state="invalid", attributes={}
-        )
+        mock_state = State(entity_id="sensor.test_energy", state="invalid", attributes={})
         mock_get_last_state.return_value = mock_state
 
         energy_sensor = MerakiMTEnergySensor(
@@ -553,9 +534,7 @@ class TestMerakiMTEnergySensor:
 class TestSensorSetup:
     """Test sensor platform setup."""
 
-    async def test_async_setup_entry_with_devices(
-        self, hass: HomeAssistant, mock_config_entry
-    ):
+    async def test_async_setup_entry_with_devices(self, hass: HomeAssistant, mock_config_entry):
         """Test sensor setup with available devices."""
 
         # Mock integration data
@@ -591,9 +570,7 @@ class TestSensorSetup:
         # Verify entities were added
         add_entities_mock.assert_called_once()
 
-    async def test_async_setup_entry_no_hubs(
-        self, hass: HomeAssistant, mock_config_entry
-    ):
+    async def test_async_setup_entry_no_hubs(self, hass: HomeAssistant, mock_config_entry):
         """Test sensor setup with no hubs available."""
 
         # Mock integration data with no hubs
@@ -728,9 +705,7 @@ class TestSensorNativeValues:
 
         assert sensor.native_value == 45.2
 
-    def test_co2_sensor_native_value(
-        self, mock_coordinator, mock_device_info, mock_network_hub
-    ):
+    def test_co2_sensor_native_value(self, mock_coordinator, mock_device_info, mock_network_hub):
         """Test CO2 sensor native value extraction."""
         sensor = MerakiMTSensor(
             coordinator=mock_coordinator,
@@ -782,9 +757,7 @@ class TestSensorNativeValues:
 
         assert sensor.native_value == 85
 
-    def test_power_sensor_native_value(
-        self, mock_coordinator, mock_device_info, mock_network_hub
-    ):
+    def test_power_sensor_native_value(self, mock_coordinator, mock_device_info, mock_network_hub):
         """Test power sensor native value extraction."""
         sensor = MerakiMTSensor(
             coordinator=mock_coordinator,
@@ -868,9 +841,7 @@ class TestSensorNativeValues:
 
         # Mock coordinator data with device but no temperature metric
         mock_coordinator.data = {
-            "Q2XX-XXXX-XXXX": {
-                "humidity": {"value": 45.2, "ts": "2024-01-01T12:00:00.000000Z"}
-            }
+            "Q2XX-XXXX-XXXX": {"humidity": {"value": 45.2, "ts": "2024-01-01T12:00:00.000000Z"}}
         }
 
         assert sensor.native_value is None
@@ -926,9 +897,7 @@ class TestSensorExtraStateAttributes:
         assert "network_name" in attrs
         assert attrs["network_name"] == mock_network_hub.network_name
 
-    def test_sensor_extra_state_attributes_with_mac(
-        self, mock_coordinator, mock_network_hub
-    ):
+    def test_sensor_extra_state_attributes_with_mac(self, mock_coordinator, mock_network_hub):
         """Test extra state attributes with MAC address."""
         device_info_with_mac = {
             "serial": "Q2XX-XXXX-XXXX",
@@ -1037,9 +1006,7 @@ class TestSensorAvailability:
     """Test sensor availability functionality."""
 
     @freeze_time("2024-01-01T12:00:00Z")
-    def test_sensor_available_with_data(
-        self, mock_coordinator, mock_device_info, mock_network_hub
-    ):
+    def test_sensor_available_with_data(self, mock_coordinator, mock_device_info, mock_network_hub):
         """Test sensor availability when data is present."""
         sensor = MerakiMTSensor(
             coordinator=mock_coordinator,
@@ -1066,9 +1033,7 @@ class TestSensorAvailability:
 
         assert sensor.available is True
 
-    def test_sensor_available_no_data(
-        self, mock_coordinator, mock_device_info, mock_network_hub
-    ):
+    def test_sensor_available_no_data(self, mock_coordinator, mock_device_info, mock_network_hub):
         """Test sensor availability when no data is present."""
         sensor = MerakiMTSensor(
             coordinator=mock_coordinator,
@@ -1087,9 +1052,7 @@ class TestSensorAvailability:
 class TestSensorDeviceInfo:
     """Test sensor device info functionality."""
 
-    def test_sensor_device_info_basic(
-        self, mock_coordinator, mock_device_info, mock_network_hub
-    ):
+    def test_sensor_device_info_basic(self, mock_coordinator, mock_device_info, mock_network_hub):
         """Test basic device info structure."""
         sensor = MerakiMTSensor(
             coordinator=mock_coordinator,
@@ -1106,9 +1069,7 @@ class TestSensorDeviceInfo:
         assert device_info["manufacturer"] == "Cisco Meraki"
         assert device_info["model"] == "MT11"
 
-    def test_sensor_device_info_with_mac_connection(
-        self, mock_coordinator, mock_network_hub
-    ):
+    def test_sensor_device_info_with_mac_connection(self, mock_coordinator, mock_network_hub):
         """Test device info with MAC address connection."""
         device_info_with_mac = {
             "serial": "Q2XX-XXXX-XXXX",

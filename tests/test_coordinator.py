@@ -93,9 +93,7 @@ class TestMerakiSensorCoordinator:
         assert data == {}
         mock_hub.async_get_sensor_data.assert_called_once()
 
-    async def test_async_request_refresh_delayed(
-        self, hass: HomeAssistant, coordinator
-    ):
+    async def test_async_request_refresh_delayed(self, hass: HomeAssistant, coordinator):
         """Test delayed refresh functionality."""
         # Mock the coordinator's async_request_refresh method
         coordinator.async_request_refresh = AsyncMock()
@@ -160,9 +158,7 @@ class TestMerakiSensorCoordinator:
         self, hass: HomeAssistant, mock_hub, mock_devices, mock_config_entry
     ):
         """Test coordinator logging during initialization and updates."""
-        with patch(
-            "custom_components.meraki_dashboard.coordinator._LOGGER"
-        ) as mock_logger:
+        with patch("custom_components.meraki_dashboard.coordinator._LOGGER") as mock_logger:
             # Create coordinator
             coordinator = MerakiSensorCoordinator(
                 hass=hass,
@@ -210,9 +206,7 @@ class TestMerakiSensorCoordinator:
         await coordinator._async_update_data()
         coordinator.hub.async_get_sensor_data.assert_called_once()
 
-    async def test_coordinator_config_entry_reference(
-        self, coordinator, mock_config_entry
-    ):
+    async def test_coordinator_config_entry_reference(self, coordinator, mock_config_entry):
         """Test coordinator maintains correct config entry reference."""
         assert coordinator.config_entry is mock_config_entry
         assert coordinator.config_entry.domain == "meraki_dashboard"

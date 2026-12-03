@@ -53,9 +53,7 @@ def performance_monitor(func_name: str = ""):
                         name,
                         duration,
                     )
-                elif (
-                    duration > 0.5
-                ):  # Log operations taking more than 500ms at debug level
+                elif duration > 0.5:  # Log operations taking more than 500ms at debug level
                     _LOGGER.debug(
                         "Performance: %s took %.2fs",
                         name,

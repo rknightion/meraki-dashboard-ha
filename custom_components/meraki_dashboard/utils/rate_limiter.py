@@ -40,9 +40,7 @@ class MerakiRateLimiter:
             tuple[
                 int,
                 int,
-                tuple[
-                    Callable[..., Any], tuple[Any, ...], dict[str, Any], asyncio.Future
-                ],
+                tuple[Callable[..., Any], tuple[Any, ...], dict[str, Any], asyncio.Future],
             ]
             | tuple[int, int, None]
         ] = asyncio.PriorityQueue()
@@ -92,9 +90,7 @@ class MerakiRateLimiter:
     def throttle_events_last_window(self) -> int:
         """Return throttle events in the configured window."""
         now = time.monotonic()
-        self._purge_old_entries(
-            self._throttle_events, now, self._throttle_window_seconds
-        )
+        self._purge_old_entries(self._throttle_events, now, self._throttle_window_seconds)
         return len(self._throttle_events)
 
     async def start(self) -> None:
@@ -131,15 +127,13 @@ class MerakiRateLimiter:
 
         loop = asyncio.get_running_loop()
         future: asyncio.Future = loop.create_future()
-        await self._queue.put(
-            (priority, self._next_sequence(), (func, args, kwargs, future))
-        )
+        await self._queue.put((priority, self._next_sequence(), (func, args, kwargs, future)))
         return await future
 
     async def _worker(self) -> None:
         """Worker loop for queued API calls."""
         while True:
-            priority, sequence, payload = await self._queue.get()
+            _priority, _sequence, payload = await self._queue.get()
             if payload is None:
                 self._queue.task_done()
                 break
@@ -155,7 +149,7 @@ class MerakiRateLimiter:
                     result = await result
                 if not future.cancelled():
                     future.set_result(result)
-            except Exception as err:
+            except Exception as err:  # noqa: BLE001 - Deliver any callback error to its waiter.
                 if not future.cancelled():
                     future.set_exception(err)
             finally:
@@ -169,9 +163,7 @@ class MerakiRateLimiter:
         while True:
             async with self._lock:
                 now = time.monotonic()
-                self._purge_old_entries(
-                    self._call_timestamps, now, self._rate_window_seconds
-                )
+                self._purge_old_entries(self._call_timestamps, now, self._rate_window_seconds)
 
                 if len(self._call_timestamps) < self._max_calls_per_second:
                     self._call_timestamps.append(now)
@@ -195,16 +187,12 @@ class MerakiRateLimiter:
         """Record a throttle event and its wait duration."""
         now = time.monotonic()
         self._throttle_events.append(now)
-        self._purge_old_entries(
-            self._throttle_events, now, self._throttle_window_seconds
-        )
+        self._purge_old_entries(self._throttle_events, now, self._throttle_window_seconds)
         self._throttle_wait_seconds_total += wait_seconds
         self._last_throttle_wait_seconds = wait_seconds
         self._total_throttle_events += 1
 
-    def _purge_old_entries(
-        self, items: deque[float], now: float, window_seconds: float
-    ) -> None:
+    def _purge_old_entries(self, items: deque[float], now: float, window_seconds: float) -> None:
         """Purge timestamps outside of the window."""
         while items and now - items[0] > window_seconds:
             items.popleft()

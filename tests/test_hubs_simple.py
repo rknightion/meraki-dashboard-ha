@@ -168,9 +168,7 @@ class TestNetworkHubBasics:
 
         assert hub.device_type == "MR"
         assert hub.hub_name == "Test Network_MR"
-        assert not hasattr(
-            hub, "event_service"
-        )  # Non-MT devices should not have event service
+        assert not hasattr(hub, "event_service")  # Non-MT devices should not have event service
 
     def test_discovery_duration_tracking(self, hass: HomeAssistant, mock_config_entry):
         """Test discovery duration tracking."""
@@ -221,9 +219,7 @@ class TestNetworkHubBasics:
         assert len(hub._discovery_durations) == 50
         assert hub._discovery_durations[0] == 1.0  # First should be removed
 
-    def test_should_discover_devices_logic(
-        self, hass: HomeAssistant, mock_config_entry
-    ):
+    def test_should_discover_devices_logic(self, hass: HomeAssistant, mock_config_entry):
         """Test device discovery decision logic."""
         from datetime import UTC, datetime, timedelta
 
@@ -275,9 +271,7 @@ class TestNetworkHubBasics:
 
         assert hub.hub_name == "Test Network (Main)_MT"
 
-    def test_is_recent_reading_functionality(
-        self, hass: HomeAssistant, mock_config_entry
-    ):
+    def test_is_recent_reading_functionality(self, hass: HomeAssistant, mock_config_entry):
         """Test is_recent_reading functionality."""
         from datetime import UTC, datetime, timedelta
 
@@ -330,9 +324,7 @@ class TestNetworkHubBasics:
         # Should not raise exception
         await hub.async_unload()
 
-    async def test_async_get_sensor_data_non_mt(
-        self, hass: HomeAssistant, mock_config_entry
-    ):
+    async def test_async_get_sensor_data_non_mt(self, hass: HomeAssistant, mock_config_entry):
         """Test sensor data retrieval for non-MT devices."""
         org_hub = Mock()
         org_hub.hass = hass
@@ -350,9 +342,7 @@ class TestNetworkHubBasics:
         result = await hub.async_get_sensor_data()
         assert result == {}  # Should return empty dict for non-MT devices
 
-    async def test_async_get_sensor_data_no_devices(
-        self, hass: HomeAssistant, mock_config_entry
-    ):
+    async def test_async_get_sensor_data_no_devices(self, hass: HomeAssistant, mock_config_entry):
         """Test sensor data retrieval with no devices."""
         org_hub = Mock()
         org_hub.hass = hass
@@ -429,9 +419,7 @@ class TestHubEdgeCases:
 
         assert hub._base_url == DEFAULT_BASE_URL  # Should use default
 
-    def test_network_hub_device_type_variations(
-        self, hass: HomeAssistant, mock_config_entry
-    ):
+    def test_network_hub_device_type_variations(self, hass: HomeAssistant, mock_config_entry):
         """Test network hub constructor behavior across device types.
 
         MT is the only device type the integration actually supports end to

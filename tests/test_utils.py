@@ -67,12 +67,8 @@ class TestSanitizeEntityId:
     def test_string_with_underscores(self):
         """Test sanitization of strings with underscores."""
         assert sanitize_entity_id("test_string") == "test_string"
-        assert (
-            sanitize_entity_id("test__string") == "test_string"
-        )  # Remove consecutive underscores
-        assert (
-            sanitize_entity_id("_test_") == "test"
-        )  # Remove leading/trailing underscores
+        assert sanitize_entity_id("test__string") == "test_string"  # Remove consecutive underscores
+        assert sanitize_entity_id("_test_") == "test"  # Remove leading/trailing underscores
 
     def test_edge_cases(self):
         """Test edge cases for entity ID sanitization."""
@@ -115,9 +111,7 @@ class TestSanitizeDeviceName:
         """Test sanitization preserves allowed characters."""
         assert sanitize_device_name("Office (Main Floor)") == "Office (Main Floor)"
         assert sanitize_device_name("Test-Device") == "Test-Device"
-        assert (
-            sanitize_device_name("Device_123") == "Device 123"
-        )  # Underscores converted to spaces
+        assert sanitize_device_name("Device_123") == "Device 123"  # Underscores converted to spaces
 
     def test_multiple_spaces(self):
         """Test sanitization of strings with multiple spaces."""
@@ -126,9 +120,7 @@ class TestSanitizeDeviceName:
 
     def test_real_world_examples(self):
         """Test sanitization of real-world device names."""
-        assert (
-            sanitize_device_name("Conference Room Sensor") == "Conference Room Sensor"
-        )
+        assert sanitize_device_name("Conference Room Sensor") == "Conference Room Sensor"
         assert sanitize_device_name("MT11@Office#1") == "MT11 Office 1"
         assert sanitize_device_name("WiFi-AP (Floor-2)") == "WiFi-AP (Floor-2)"
 
@@ -144,9 +136,7 @@ class TestSanitizeDeviceNameForEntityId:
     def test_string_with_spaces(self):
         """Test sanitization of strings with spaces."""
         assert sanitize_device_name_for_entity_id("Test Device") == "test_device"
-        assert (
-            sanitize_device_name_for_entity_id("Multiple Spaces") == "multiple_spaces"
-        )
+        assert sanitize_device_name_for_entity_id("Multiple Spaces") == "multiple_spaces"
 
     def test_string_with_special_chars(self):
         """Test sanitization of strings with special characters."""
@@ -181,9 +171,7 @@ class TestSanitizeAttributeValue:
     def test_string_values(self):
         """Test sanitization of string values."""
         assert sanitize_attribute_value("normal string") == "normal string"
-        assert (
-            sanitize_attribute_value("  spaced  ") == "  spaced  "
-        )  # Strings preserved as-is
+        assert sanitize_attribute_value("  spaced  ") == "  spaced  "  # Strings preserved as-is
 
     def test_control_characters(self):
         """Test control characters are stripped from strings."""
@@ -366,9 +354,7 @@ class TestSanitizeDeviceAttributes:
         assert "serial" not in result
         assert result["model"] == "MT11"
         assert result["tags"] == "office, conference, sensors"  # String preserved
-        assert (
-            result["notes"] == "Primary sensorfor conference room"
-        )  # Control chars stripped
+        assert result["notes"] == "Primary sensorfor conference room"  # Control chars stripped
         assert result["address"] == "123 Main St, Floor 2"
         assert result["lan_ip"] == "192.168.1.100"  # camelCase converted to snake_case
         assert result["firmware"] == "wireless-25-14"
@@ -588,9 +574,7 @@ class TestBatchApiCalls:
             (mock_func3, (), {}),
         ]
 
-        results = await batch_api_calls(
-            hass, api_calls, max_concurrent=2, delay_between_batches=0
-        )
+        results = await batch_api_calls(hass, api_calls, max_concurrent=2, delay_between_batches=0)
 
         assert len(results) == 3
         assert results[0] == "result1_test1"
@@ -872,10 +856,7 @@ class TestShouldCreateEntity:
         assert should_create_entity(device, "frequency", coordinator_data) is True
         assert should_create_entity(device, "powerFactor", coordinator_data) is True
         assert should_create_entity(device, "downstreamPower", coordinator_data) is True
-        assert (
-            should_create_entity(device, "remoteLockoutSwitch", coordinator_data)
-            is True
-        )
+        assert should_create_entity(device, "remoteLockoutSwitch", coordinator_data) is True
         # MT40 doesn't support water or temperature
         assert should_create_entity(device, "water", coordinator_data) is False
         assert should_create_entity(device, "temperature", coordinator_data) is False

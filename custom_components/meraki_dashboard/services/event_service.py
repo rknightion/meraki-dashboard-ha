@@ -134,14 +134,12 @@ class MerakiEventService(EventPublisher):
     def __init__(self, hass: HomeAssistant) -> None:
         """Initialize the event service."""
         self.hass = hass
-        self._subscribers: defaultdict[
-            str, list[tuple[EventSubscriber, EventFilter | None]]
-        ] = defaultdict(list)
+        self._subscribers: defaultdict[str, list[tuple[EventSubscriber, EventFilter | None]]] = (
+            defaultdict(list)
+        )
         self._previous_states: dict[str, dict[str, Any]] = {}
         self._logged_missing_devices: set[str] = set()
-        self._throttle = EventThrottle(
-            min_interval_seconds=0.5
-        )  # Prevent event flooding
+        self._throttle = EventThrottle(min_interval_seconds=0.5)  # Prevent event flooding
 
     def subscribe(
         self,
@@ -270,9 +268,7 @@ class MerakiEventService(EventPublisher):
                 "timestamp": timestamp,
             }
 
-    async def _get_device_id(
-        self, device_serial: str, device_info: MerakiDeviceData
-    ) -> str | None:
+    async def _get_device_id(self, device_serial: str, device_info: MerakiDeviceData) -> str | None:
         """Get device ID from device registry.
 
         Args:
@@ -286,17 +282,13 @@ class MerakiEventService(EventPublisher):
         domain = str(device_info.get("domain", "meraki_dashboard"))
 
         # Try the exact identifier format first
-        device_entry = find_device_by_identifier(
-            device_registry, (domain, device_serial)
-        )
+        device_entry = find_device_by_identifier(device_registry, (domain, device_serial))
 
         # If not found, search for device with matching identifier pattern
         if not device_entry:
             for device in iter_registry_devices(device_registry):
                 for identifier in device.identifiers:
-                    if identifier[0] == domain and identifier[1].endswith(
-                        f"_{device_serial}"
-                    ):
+                    if identifier[0] == domain and identifier[1].endswith(f"_{device_serial}"):
                         device_entry = device
                         break
                 if device_entry:
