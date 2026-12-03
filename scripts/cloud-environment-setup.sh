@@ -41,7 +41,7 @@ export DEBIAN_FRONTEND=noninteractive
 
 if ! command -v uv >/dev/null 2>&1; then
     echo "Installing uv..."
-    readonly UV_VERSION="0.11.26"
+    readonly UV_VERSION="0.13.12"
     case "$(uname -m)" in
         x86_64) UV_TARGET="x86_64-unknown-linux-gnu" ;;
         aarch64|arm64) UV_TARGET="aarch64-unknown-linux-gnu" ;;
@@ -65,15 +65,13 @@ fi
 
 echo "Installing the locked Python development environment and validation tools..."
 cd "${REPOSITORY_ROOT}"
-uv sync --frozen --all-groups
-uv tool install --force pre-commit
-export PATH="${HOME}/.local/bin:${PATH}"
+uv sync --locked --all-groups
 
 echo "Verifying cloud task tools..."
-uv run python --version
-uv run ruff --version
-uv run mypy --version
-uv run pytest --version
-pre-commit --version
+uv run --locked python --version
+uv run --locked ruff --version
+uv run --locked ty --version
+uv run --locked pytest --version
+uv run --locked pre-commit --version
 
-echo "Cloud environment setup complete. Run 'make lint' and 'make test' to validate changes."
+echo "Cloud environment setup complete. Run 'just lint' and 'just test' to validate changes."

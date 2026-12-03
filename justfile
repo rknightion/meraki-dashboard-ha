@@ -8,9 +8,9 @@ default:
 
 # Install project dependencies and pre-commit hooks.
 setup:
-    uv sync --all-extras
-    uv run pre-commit install
-    uv run pre-commit install --hook-type commit-msg
+    uv sync --locked --all-extras
+    uv run --locked pre-commit install
+    uv run --locked pre-commit install --hook-type commit-msg
     @echo "Development environment ready — run 'just --list' to see available tasks"
 
 # Prepare locked development dependencies for Cursor Cloud.
@@ -36,36 +36,36 @@ fmt-check:
 [no-exit-message]
 lint:
     uv run --locked ruff check .
-    uv run bandit -c pyproject.toml -r custom_components
+    uv run --locked bandit -c pyproject.toml -r custom_components
 
-# Type-check the integration.
+# Type-check the integration, tests and project tools.
 [group('check')]
 [no-exit-message]
 typecheck:
-    uv run mypy custom_components --ignore-missing-imports
+    uv run --locked ty check
 
 # Run the integration tests; pass filter="-k pattern" or a test path when needed.
 [group('check')]
 [no-exit-message]
 test filter="":
-    uv run pytest {{ filter }} -vv
+    uv run --locked pytest {{ filter }} -vv
 
 # Run the API-drift tool's unit tests without coverage.
 [group('check')]
 [no-exit-message]
 test-tools:
-    PYTHONPATH=tools uv run python -m pytest tools/apidrift/tests/ --no-cov --tb=short
+    PYTHONPATH=tools uv run --locked python -m pytest tools/apidrift/tests/ --no-cov --tb=short
 
 # Generate entity documentation from code.
 [group('gen')]
 gen:
-    uv run python scripts/generate_docs.py
+    uv run --locked python scripts/generate_docs.py
 
-# Fail when generated entity documentation differs from the committed file.
+# Fail when generated entity documentation differs from the checked-in file.
 [group('gen')]
 [no-exit-message]
-gen-check: gen
-    git diff --exit-code -- docs/supported-entities.md
+gen-check:
+    uv run --locked python scripts/generate_docs.py --check
 
 # Run the complete local gate.
 [group('check')]
@@ -74,12 +74,12 @@ check: fmt-check lint typecheck test test-tools gen-check
 # Run dependency and static-security scans.
 [group('check')]
 audit:
-    uv run bandit -c pyproject.toml -r custom_components
+    uv run --locked bandit -c pyproject.toml -r custom_components
 
 # Compare the consumed Meraki API surface against the live specification.
 [group('check')]
 api-drift:
-    PYTHONPATH=tools uv run python -m apidrift --baseline spec/meraki-openapi.json.gz --live-url "{{ meraki_spec_url }}" --src custom_components/meraki_dashboard --format md
+    PYTHONPATH=tools uv run --locked python -m apidrift --baseline spec/meraki-openapi.json.gz --live-url "{{ meraki_spec_url }}" --src custom_components/meraki_dashboard --format md
 
 # Re-vendor the Meraki OpenAPI baseline specification.
 [group('gen')]
@@ -100,35 +100,30 @@ build:
 # Remove reproducible build artifacts and caches.
 [group('dev')]
 clean:
-    rm -rf build dist *.egg-info .coverage htmlcov .pytest_cache .mypy_cache .ruff_cache coverage.xml bandit-report.json
+    rm -rf build dist *.egg-info .coverage htmlcov .pytest_cache .ruff_cache coverage.xml bandit-report.json
     find . -type d -name "__pycache__" -exec rm -rf {} +
 
 # Generate an HTML coverage report.
 [group('dev')]
 coverage:
-    uv run pytest --cov=custom_components.meraki_dashboard --cov-report=html
+    uv run --locked pytest --cov=custom_components.meraki_dashboard --cov-report=html
     @echo "Coverage report generated in htmlcov/index.html"
 
 # Run pre-commit hooks against all tracked files.
 [group('dev')]
 pre-commit:
-    uv run pre-commit run --all-files
+    uv run --locked pre-commit run --all-files
 
 # Update pinned pre-commit hook revisions.
 [group('dev')]
 pre-commit-update:
-    uv run pre-commit autoupdate
+    uv run --locked pre-commit autoupdate
 
 # Upgrade the lockfile and list outdated packages.
 [group('dev')]
 deps-update:
     uv lock --upgrade
     uv pip list --outdated
-
-# Generate mypy stubs in scratch output.
-[group('dev')]
-stubs:
-    uv run stubgen custom_components -o stubs/
 
 # Start a local Home Assistant instance against this checkout.
 [group('dev')]

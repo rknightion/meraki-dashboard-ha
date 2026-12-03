@@ -52,7 +52,7 @@ repos:
     hooks:
     -   id: validate-manifest
         name: Validate Home Assistant manifest
-        entry: uv run python3
+        entry: uv run --locked python
         language: system
         files: ^custom_components/.*/manifest\.json$
         args: ["-c", "import json; import sys; data = json.load(open(sys.argv[1]));
@@ -95,16 +95,14 @@ repos:
         args: ['--fix=lf']
     -   id: trailing-whitespace
 
-  # Python static type checking
--   repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v2.3.1  # Keep updated
+-   repo: local
     hooks:
-    -   id: mypy
-        language_version: "3.14"
-        additional_dependencies:
-        -   types-requests
-        -   types-PyYAML
-        -   homeassistant-stubs==2026.8.3
+    -   id: ty
+        name: ty type check
+        entry: just typecheck
+        language: system
+        types: [python]
+        pass_filenames: false
 
 # Global excludes (your existing excludes are good)
 exclude: |
@@ -115,7 +113,6 @@ exclude: |
     \.vscode/|
     __pycache__/|
     \.pytest_cache/|
-    \.mypy_cache/|
     \.tox/|
     build/|
     dist/|

@@ -221,7 +221,9 @@ class HubBuilder:
         self._mock_api = mock_api
         return mock_api
 
-    async def build_organization_hub(self, hass: HomeAssistant, config_entry: ConfigEntry = None):
+    async def build_organization_hub(
+        self, hass: HomeAssistant, config_entry: ConfigEntry | None = None
+    ):
         """Build an organization hub instance."""
         from custom_components.meraki_dashboard.hubs.organization import (
             MerakiOrganizationHub,
@@ -251,7 +253,7 @@ class HubBuilder:
         hass: HomeAssistant,
         network_id: str = "N_123456789",
         device_type: str = "MT",
-        config_entry: ConfigEntry = None,
+        config_entry: ConfigEntry | None = None,
     ):
         """Build a network hub instance."""
         from custom_components.meraki_dashboard.hubs.network import MerakiNetworkHub

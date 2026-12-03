@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import ast
 from pathlib import Path
 from typing import Any
@@ -96,7 +97,7 @@ BUTTON_TABLE_COLUMNS = [
 ]
 
 
-def parse_python_file(file_path: Path) -> ast.AST | None:
+def parse_python_file(file_path: Path) -> ast.Module | None:
     """Parse a Python file and return its AST."""
     try:
         content = file_path.read_text(encoding="utf-8")
@@ -111,7 +112,7 @@ def parse_python_file(file_path: Path) -> ast.AST | None:
         return None
 
 
-def safe_eval(node: ast.AST, values: dict[str, Any]) -> Any:
+def safe_eval(node: ast.AST | None, values: dict[str, Any]) -> Any:
     """Safely evaluate simple AST nodes for constants."""
     if isinstance(node, ast.Constant):
         return node.value
@@ -187,7 +188,7 @@ def render_fstring(node: ast.JoinedStr, values: dict[str, Any]) -> str:
     return "".join(rendered_parts)
 
 
-def render_value(node: ast.AST, values: dict[str, Any], kind: str) -> Any:
+def render_value(node: ast.AST | None, values: dict[str, Any], kind: str) -> Any:
     """Render a best-effort string value from an AST node."""
     if isinstance(node, ast.Constant):
         return node.value
@@ -207,6 +208,8 @@ def render_value(node: ast.AST, values: dict[str, Any], kind: str) -> Any:
         right = render_value(node.right, values, kind)
         if isinstance(left, str) and isinstance(right, str):
             return left + right
+    if node is None:
+        return str(node)
     try:
         return ast.unparse(node)
     except Exception:  # noqa: BLE001 - Use a best-effort rendering when unparsing fails.
@@ -457,8 +460,12 @@ def has_device_entities(
     return False
 
 
-def main():
-    """Generate entity documentation."""
+def main() -> int:
+    """Generate entity documentation or check it without writing."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="Fail if the generated page is stale.")
+    args = parser.parse_args()
+
     # Get the integration path
     integration_path = Path(__file__).parent.parent / "custom_components" / "meraki_dashboard"
 
@@ -725,8 +732,14 @@ def main():
 
     docs_content = "\n".join(docs_lines)
 
-    # Write the documentation
     docs_path = Path(__file__).parent.parent / "docs" / "supported-entities.md"
+    if args.check:
+        if not docs_path.is_file() or docs_path.read_text(encoding="utf-8") != docs_content:
+            print(f"Generated entity documentation is out of date: {docs_path}. Run 'just gen'.")
+            return 1
+        return 0
+
+    # Write the documentation
     docs_path.parent.mkdir(exist_ok=True)
 
     with open(docs_path, "w", encoding="utf-8") as f:
@@ -740,7 +753,8 @@ def main():
     for name, entries in sorted(binary_description_dicts.items()):
         print(f"  - {name}: {len(entries)} entries")
     print(f"Found {len(button_descriptions)} button descriptions")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

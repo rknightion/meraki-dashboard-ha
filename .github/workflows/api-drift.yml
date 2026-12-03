@@ -29,7 +29,7 @@ jobs:
           enable-cache: true
 
       - name: Install project (incl. dev extras)
-        run: uv sync
+        run: uv sync --locked
 
       - name: Fetch live Meraki OpenAPI spec
         run: |
@@ -42,7 +42,7 @@ jobs:
           PYTHONPATH: tools
         run: |
           set +e
-          uv run python -m apidrift \
+          uv run --locked python -m apidrift \
             --baseline spec/meraki-openapi.json.gz \
             --live /tmp/live.json \
             --src custom_components/meraki_dashboard \

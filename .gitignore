@@ -83,7 +83,6 @@ profile_default/
 ipython_config.py
 
 # pyenv
-.python-version
 
 # pdm
 .pdm.toml
@@ -117,11 +116,6 @@ venv.bak/
 
 # mkdocs documentation
 /site
-
-# mypy
-.mypy_cache/
-.dmypy.json
-dmypy.json
 
 # Pyre type checker
 .pyre/

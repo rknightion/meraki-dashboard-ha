@@ -253,73 +253,11 @@ This will show detailed information about:
 - This is expected in v0.38.0  — see the breaking-change notice at the top of this README. MR/MS/MV
   support has been removed; a repair notice in Settings → Repairs explains the migration.
 
-### Testing Locally
-
-For development and testing:
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/rknightion/meraki-dashboard-ha.git
-   cd meraki-dashboard-ha
-   ```
-
-2. **Set up development environment**
-   ```bash
-   # Install Poetry if you haven't already
-   curl -sSL https://install.python-poetry.org | python3 -
-
-   # Install dependencies
-   poetry install
-
-   # Activate the virtual environment
-   poetry shell
-
-   # Install pre-commit hooks
-   pre-commit install
-   ```
-
-3. **Run tests**
-   ```bash
-   poetry run pytest
-   ```
-
-4. **Test in Home Assistant**
-   - Copy the `custom_components/meraki_dashboard` folder to your Home Assistant config directory
-   - Restart Home Assistant
-   - Add the integration through the UI
-   - Monitor logs for any issues
-
-5. **Validate with hassfest**
-   ```bash
-   poetry run python -m script.hassfest
-   ```
-
 ## Development
 
-For development setup and guidelines, see [CONTRIBUTING.md](CONTRIBUTING.md).
-
-### Quick Start
-
-```bash
-# Clone the repository
-git clone https://github.com/YOUR_GITHUB_USERNAME/meraki-dashboard-ha.git
-cd meraki-dashboard-ha
-
-# Install Poetry if you haven't already
-curl -sSL https://install.python-poetry.org | python3 -
-
-# Set up development environment
-poetry install
-poetry shell
-pre-commit install
-
-# Run tests
-poetry run pytest
-
-# Run linters and formatting
-poetry run ruff check custom_components tests
-poetry run ruff format custom_components tests
-```
+Follow the [contributor guide](CONTRIBUTING.md) to set up Python 3.14, uv and just. Run
+`just setup` to install the locked tools and `just check` to run the same checks as CI.
+The tests use mocked Meraki responses and do not need an API key.
 
 ## Contributing
 

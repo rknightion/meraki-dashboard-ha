@@ -132,8 +132,9 @@ class MerakiMTBinarySensor(MerakiBinarySensorEntity):
 
     # device_info property is inherited from base class
 
+    # HA's base property is cached. Read current coordinator data on each access.
     @property
-    def is_on(self) -> bool | None:
+    def is_on(self) -> bool | None:  # ty: ignore[incompatible-property-override]
         """Return true if the binary sensor is on."""
         device_data = self._coordinator_device_data()
         if not device_data:

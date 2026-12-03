@@ -254,8 +254,9 @@ class MerakiMTSensor(MerakiSensorEntity):
 
         return device_info
 
+    # HA's base property is cached. Read current coordinator data on each access.
     @property
-    def native_value(self) -> Any:
+    def native_value(self) -> Any:  # ty: ignore[incompatible-property-override]
         """Return the state of the sensor."""
         device_data = self._coordinator_device_data()
         if not device_data:
@@ -409,8 +410,9 @@ class MerakiMTEnergySensor(MerakiRestoreSensorEntity):
             self._last_coordinator_data = None
         super()._handle_coordinator_update()
 
+    # HA's base property is cached. Keep the current energy reading live.
     @property
-    def native_value(self) -> float | None:
+    def native_value(self) -> float | None:  # ty: ignore[incompatible-property-override]
         """Return the current energy value."""
         if not self.available:
             self._last_power_value = None

@@ -94,14 +94,16 @@ decision to widen scope.
 
 ## Task interface
 
-`just check` is the gate and must pass before a commit. Pull request CI checks formatting, lint,
-types and tests, but does not check that the generated entity documentation is current.
+`just check` is the gate and must pass before a commit. CI runs the same checks in separate jobs,
+including the read-only check for generated entity documentation. It also runs security and Home
+Assistant validation workflows.
 
 - Run `just` with stdin from `/dev/null`.
 - If a task you need has no recipe, add one with a `#` doc comment and a `[group(...)]` rather than
   running the bare command.
 - `uv` runs every Python tool here. `pyproject.toml` plus `uv.lock` are the single source of
-  dependency truth; never `pip install` into the environment.
+  dependency truth; never `pip install` into the environment. CI and pre-commit use the same
+  locked Ruff and ty as the `just` recipes.
 
 ## Python floor
 

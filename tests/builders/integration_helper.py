@@ -67,9 +67,9 @@ class IntegrationTestHelper:
         self.hass.config_entries._entries[self._config_entry.entry_id] = self._config_entry
         if not hasattr(self.hass.config_entries, "_domain_index"):
             self.hass.config_entries._domain_index = {}
-        self.hass.config_entries._domain_index.setdefault(DOMAIN, []).append(
-            self._config_entry.entry_id
-        )
+        # The test fixture creates the private index above when needed.
+        domain_index = self.hass.config_entries._domain_index  # ty: ignore[missing-attribute]
+        domain_index.setdefault(DOMAIN, []).append(self._config_entry.entry_id)
 
         # Build mock API
         self._mock_api = hub_builder.build_mock_api()
