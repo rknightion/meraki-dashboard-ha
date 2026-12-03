@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Callable
-from typing import Any, TypeVar
+from typing import Any, TypeVar, cast
 
 from homeassistant.exceptions import ConfigEntryAuthFailed
 
@@ -368,12 +368,12 @@ async def retry_api_call(
 
     config = strategies.get(operation_type, RetryStrategies.DEFAULT)
     retry_wrapper = create_retry_wrapper(
-        func.__name__ if hasattr(func, "__name__") else "api_call",
+        cast(str, func.__name__) if hasattr(func, "__name__") else "api_call",
         config,
     )
 
-    # Handle both sync and async functions
-    if asyncio.iscoroutinefunction(func):
+    # Preserve asyncio's legacy marker support on the 3.11 runtime floor.
+    if asyncio.iscoroutinefunction(func):  # ty: ignore[deprecated]
         return await retry_wrapper(func, *args, **kwargs)
     else:
         # Wrap sync function to run in executor

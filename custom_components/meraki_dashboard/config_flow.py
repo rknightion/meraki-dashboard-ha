@@ -157,8 +157,8 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 self._base_url = user_input.get(CONF_BASE_URL, DEFAULT_BASE_URL)
                 BaseURLConfig(self._base_url)
 
-                # Test the API key by getting organizations
-                async with meraki.aio.AsyncDashboardAPI(
+                # Test the API key before a runtime hub exists.
+                async with meraki.aio.AsyncDashboardAPI(  # noqa: TID251
                     user_input[CONF_API_KEY],
                     base_url=self._base_url,
                     caller=USER_AGENT,
@@ -240,9 +240,9 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
                 self._organization_id = org_id
 
-                # Try to get available devices
+                # Discover available devices before a runtime hub exists.
                 try:
-                    async with meraki.aio.AsyncDashboardAPI(
+                    async with meraki.aio.AsyncDashboardAPI(  # noqa: TID251
                         self._api_key,
                         base_url=self._base_url,
                         caller=USER_AGENT,
@@ -490,7 +490,8 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             base_url = reauth_entry.data.get(CONF_BASE_URL, DEFAULT_BASE_URL)
 
             try:
-                async with meraki.aio.AsyncDashboardAPI(
+                # Reauth must verify the new key independently of the runtime client.
+                async with meraki.aio.AsyncDashboardAPI(  # noqa: TID251
                     api_key=api_key,
                     base_url=base_url,
                     single_request_timeout=30,
@@ -1052,8 +1053,8 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
             base_url = self.config_entry.data.get(CONF_BASE_URL, DEFAULT_BASE_URL)
 
             try:
-                # Create a temporary client to test the API key
-                async with meraki.aio.AsyncDashboardAPI(
+                # Verify the new key without changing the runtime client.
+                async with meraki.aio.AsyncDashboardAPI(  # noqa: TID251
                     api_key=api_key,
                     base_url=base_url,
                     suppress_logging=True,

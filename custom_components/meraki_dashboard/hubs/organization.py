@@ -498,13 +498,10 @@ class MerakiOrganizationHub:
                 continue
             # RSSI + last-seen sit at the top level of each row. Absent values
             # stay None (never 0).
-            result[serial] = cast(
-                "GatewayConnectionData",
-                {
-                    "rssi": row.get("rssi"),
-                    "last_connected_at": row.get("lastConnectedAt"),
-                },
-            )
+            result[serial] = {
+                "rssi": row.get("rssi"),
+                "last_connected_at": row.get("lastConnectedAt"),
+            }
         self._gateway_connections_cache = (now, result)
         return result
 
@@ -532,7 +529,8 @@ class MerakiOrganizationHub:
 
             # Initialize the Meraki Dashboard API client with proper configuration
             api_start_time = self.hass.loop.time()
-            dashboard = meraki.aio.AsyncDashboardAPI(
+            # The organisation hub owns the runtime SDK client and its lifecycle.
+            dashboard = meraki.aio.AsyncDashboardAPI(  # noqa: TID251
                 self._api_key,
                 base_url=self._base_url,
                 caller=USER_AGENT,

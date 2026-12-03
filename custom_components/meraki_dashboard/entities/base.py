@@ -57,8 +57,9 @@ class MerakiEntity(Entity):
         """Generate unique ID for the entity."""
         return f"{self._config_entry_id}_{self.entity_description.key}"
 
+    # Return a fresh dictionary rather than inheriting HA's cached property.
     @property
-    def extra_state_attributes(self) -> dict[str, Any]:
+    def extra_state_attributes(self) -> dict[str, Any]:  # ty: ignore[incompatible-property-override]
         """Return common extra state attributes."""
         return {}
 
@@ -98,7 +99,8 @@ class MerakiCoordinatorEntity(MerakiEntity, CoordinatorEntity[MerakiSensorCoordi
         if (data := self.coordinator.data) is None:
             return None
         device_data = data.get(self._device_serial)
-        return device_data if isinstance(device_data, dict) else None
+        # Consumers read the original, dict-shaped coordinator payload without mutating it.
+        return cast(dict[str, Any], device_data) if isinstance(device_data, dict) else None
 
     @property
     def available(self) -> bool:
@@ -124,8 +126,9 @@ class MerakiCoordinatorEntity(MerakiEntity, CoordinatorEntity[MerakiSensorCoordi
         # Default to available if we have coordinator data
         return True
 
+    # HA's base property is cached. Resolve the integration's device information on access.
     @property
-    def device_info(self) -> DeviceInfo:
+    def device_info(self) -> DeviceInfo:  # ty: ignore[incompatible-property-override]
         """Return device information for device registry."""
         attr_device_info = getattr(self, "_attr_device_info", None)
         if attr_device_info:
@@ -300,13 +303,15 @@ class MerakiHubEntity(MerakiEntity):
         else:
             return f"{self._config_entry_id}_{self._hub_type}_{self.entity_description.key}"
 
+    # Hub entities supply their own availability instead of HA's cached field.
     @property
-    def available(self) -> bool:
+    def available(self) -> bool:  # ty: ignore[incompatible-property-override]
         """Return if entity is available."""
         return True
 
+    # HA's base property is cached. Resolve device information from the current hub.
     @property
-    def device_info(self) -> DeviceInfo | None:
+    def device_info(self) -> DeviceInfo | None:  # ty: ignore[incompatible-property-override]
         """Return device information for hub entities."""
         if self._hub_type == "org":
             # Organization hub device info

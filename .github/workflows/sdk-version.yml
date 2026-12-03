@@ -29,7 +29,7 @@ jobs:
           enable-cache: true
 
       - name: Install project
-        run: uv sync
+        run: uv sync --locked
 
       - name: Determine version status
         id: versions
@@ -111,7 +111,7 @@ jobs:
           enable-cache: true
 
       - name: Install project
-        run: uv sync
+        run: uv sync --locked
 
       - name: Determine latest final Meraki SDK version
         id: sdk-latest
@@ -144,7 +144,7 @@ jobs:
           # uv run --with overlays the specified meraki version on top of the synced env
           # for this single invocation, without modifying pyproject.toml or uv.lock.
           # This lets us smoke-test the latest SDK release against the pinned test suite.
-          uv run --with "meraki==$SDK_LATEST_VERSION" \
+          uv run --locked --with "meraki==$SDK_LATEST_VERSION" \
             python -m pytest tests/ > /tmp/sdk-smoke.log 2>&1
           echo "code=$?" >> "$GITHUB_OUTPUT"
 

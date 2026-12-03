@@ -38,7 +38,9 @@ async def test_description_placeholders_defaults(hass: HomeAssistant):
 async def test_apikey_flow_async_step_init(hass: HomeAssistant, mock_config_entry):
     with (
         patch.object(hass.config_entries, "async_get_entry", return_value=mock_config_entry),
-        patch.object(hass.config_entries.flow, "async_init", AsyncMock(return_value=None)),
+        patch.object(
+            hass.config_entries.flow, "async_init", AsyncMock(return_value=None)
+        ) as reauth,
         patch("custom_components.meraki_dashboard.repairs.ir.async_delete_issue") as delete_issue,
     ):
         flow = ApiKeyExpiredRepairFlow(
@@ -51,7 +53,7 @@ async def test_apikey_flow_async_step_init(hass: HomeAssistant, mock_config_entr
         )
         result = await flow.async_step_init(user_input={})
         delete_issue.assert_called_once_with(hass, DOMAIN, "api_key_expired_test")
-        hass.config_entries.flow.async_init.assert_called_once_with(
+        reauth.assert_called_once_with(
             DOMAIN,
             context={"source": "reauth", "entry_id": mock_config_entry.entry_id},
         )

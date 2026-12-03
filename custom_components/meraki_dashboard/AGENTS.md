@@ -4,9 +4,10 @@ Rules for `custom_components/meraki_dashboard/` and everything below it, `hubs/`
 
 ## API access
 
--   `MerakiOrganizationHub` (`hubs/organization.py`) is the only place that constructs
-    `meraki.aio.AsyncDashboardAPI`. It owns SDK configuration and third-party logging suppression.
-    Never instantiate one in `hubs/network.py`, a coordinator, an entity or a test.
+-   `MerakiOrganizationHub` (`hubs/organization.py`) owns the runtime SDK client, its configuration
+    and third-party logging suppression. Config-flow validation may use a short-lived client before
+    a hub exists. Ruff's banned API rule keeps both exceptions local to their call sites. Tests
+    replace the constructor with a mock.
 -   Every SDK call goes through `MerakiOrganizationHub.async_api_call`. That is what keeps rate
     limiting and the `total_api_calls` / `failed_api_calls` diagnostics counters honest; a direct
     `dashboard.<...>` call is invisible to both.

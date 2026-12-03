@@ -90,8 +90,9 @@ class MerakiHubApiCallsSensor(MerakiHubSensorEntity):
         super().__init__(organization_hub, description, config_entry_id, "org")
         self._organization_hub = organization_hub
 
+    # Override HA's cached property to read the current hub counter.
     @property
-    def native_value(self) -> int:
+    def native_value(self) -> int:  # ty: ignore[incompatible-property-override]
         """Return the number of API calls."""
         return self._organization_hub.total_api_calls
 
@@ -118,8 +119,9 @@ class MerakiHubFailedApiCallsSensor(MerakiHubSensorEntity):
         super().__init__(organization_hub, description, config_entry_id, "org")
         self._organization_hub = organization_hub
 
+    # Override HA's cached property to read the current hub counter.
     @property
-    def native_value(self) -> int:
+    def native_value(self) -> int:  # ty: ignore[incompatible-property-override]
         """Return the number of failed API calls."""
         return self._organization_hub.failed_api_calls
 
@@ -145,8 +147,9 @@ class MerakiHubApiCallsPerMinuteSensor(MerakiHubSensorEntity):
         super().__init__(organization_hub, description, config_entry_id, "org")
         self._organization_hub = organization_hub
 
+    # Override HA's cached property to read the live call rate.
     @property
-    def native_value(self) -> int:
+    def native_value(self) -> int:  # ty: ignore[incompatible-property-override]
         """Return the number of API calls in the last minute."""
         return self._organization_hub.api_calls_per_minute
 
@@ -164,8 +167,9 @@ class MerakiHubApiThrottleEventsSensor(MerakiHubSensorEntity):
         super().__init__(organization_hub, description, config_entry_id, "org")
         self._organization_hub = organization_hub
 
+    # Override HA's cached property to read the live throttle window.
     @property
-    def native_value(self) -> int:
+    def native_value(self) -> int:  # ty: ignore[incompatible-property-override]
         """Return the number of throttle events in the configured window."""
         return self._organization_hub.api_throttle_events_last_hour
 
@@ -194,8 +198,9 @@ class MerakiHubApiRateLimitQueueDepthSensor(MerakiHubSensorEntity):
         super().__init__(organization_hub, description, config_entry_id, "org")
         self._organization_hub = organization_hub
 
+    # Override HA's cached property to read the live queue depth.
     @property
-    def native_value(self) -> int:
+    def native_value(self) -> int:  # ty: ignore[incompatible-property-override]
         """Return current queued API calls."""
         return self._organization_hub.api_rate_limit_queue_depth
 
@@ -213,8 +218,9 @@ class MerakiHubApiThrottleWaitSecondsTotalSensor(MerakiHubSensorEntity):
         super().__init__(organization_hub, description, config_entry_id, "org")
         self._organization_hub = organization_hub
 
+    # Override HA's cached property to read the current wait total.
     @property
-    def native_value(self) -> float:
+    def native_value(self) -> float:  # ty: ignore[incompatible-property-override]
         """Return total throttle wait time in seconds."""
         return round(self._organization_hub.api_throttle_wait_seconds_total, 2)
 
@@ -232,8 +238,9 @@ class MerakiNetworkDeviceCountSensor(MerakiHubSensorEntity):
         super().__init__(network_hub, description, config_entry_id, "network")
         self._network_hub = network_hub
 
+    # Override HA's cached property to reflect rediscovery.
     @property
-    def native_value(self) -> int:
+    def native_value(self) -> int:  # ty: ignore[incompatible-property-override]
         """Return the number of devices in this network hub."""
         return len(self._network_hub.devices)
 

@@ -38,7 +38,7 @@ Thank you for your interest in contributing to the Meraki Dashboard Home Assista
 We use:
 - **Black** for code formatting
 - **Ruff** for linting
-- **mypy** for type checking
+- **ty** for type checking
 - **isort** for import sorting
 
 Run the static checks:

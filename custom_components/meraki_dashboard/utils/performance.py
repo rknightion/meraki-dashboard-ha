@@ -9,6 +9,8 @@ from datetime import UTC, datetime
 from functools import wraps
 from typing import Any, TypeVar, cast
 
+from ..types import NamedCallable
+
 _LOGGER = logging.getLogger(__name__)
 
 # Type variable for return types
@@ -30,7 +32,7 @@ def performance_monitor(func_name: str = ""):
         func_name: Name to use for logging (defaults to function name)
     """
 
-    def decorator(func: Callable[..., Awaitable[T]]) -> Callable[..., Awaitable[T]]:
+    def decorator(func: NamedCallable[..., Awaitable[T]]) -> Callable[..., Awaitable[T]]:
         @wraps(func)
         async def wrapper(*args, **kwargs) -> T:
             name = func_name or func.__name__

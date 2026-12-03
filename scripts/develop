@@ -39,7 +39,7 @@ echo ""
 # Start Home Assistant using uv run
 # This ensures we use the uv-managed environment with correct dependencies
 if command -v uv &> /dev/null; then
-    uv run hass --config "${PWD}/config" --debug
+    uv run --locked hass --config "${PWD}/config" --debug
 else
     echo "Error: 'uv' command not found!"
     echo ""

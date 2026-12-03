@@ -30,11 +30,12 @@ from ..exceptions import (
     MerakiConnectionError,
     MerakiRateLimitError,
 )
+from ..types import NamedCallable
 
 _LOGGER = logging.getLogger(__name__)
 
 # Type variable for decorated functions
-F = TypeVar("F", bound=Callable[..., Any])
+F = TypeVar("F", bound=NamedCallable[..., Any])
 
 
 def handle_api_errors(
@@ -198,8 +199,8 @@ def handle_api_errors(
 
                     return default_return
 
-        # Return appropriate wrapper based on function type
-        if asyncio.iscoroutinefunction(func):
+        # Preserve asyncio's legacy marker support on the 3.11 runtime floor.
+        if asyncio.iscoroutinefunction(func):  # ty: ignore[deprecated]
             return cast(F, async_wrapper)
         else:
             return cast(F, sync_wrapper)
@@ -443,8 +444,8 @@ def api_retry(
             # Just call the function directly
             return func(*args, **kwargs)
 
-        # Return appropriate wrapper based on function type
-        if asyncio.iscoroutinefunction(func):
+        # Preserve asyncio's legacy marker support on the 3.11 runtime floor.
+        if asyncio.iscoroutinefunction(func):  # ty: ignore[deprecated]
             return cast(F, async_wrapper)
         else:
             return cast(F, sync_wrapper)

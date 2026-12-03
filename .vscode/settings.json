@@ -1,9 +1,8 @@
 {
-    "python.defaultInterpreterPath": "./venv/bin/python",
+    "python.defaultInterpreterPath": "./.venv/bin/python",
     "python.terminal.activateEnvironment": true,
     "python.linting.enabled": true,
     "python.linting.pylintEnabled": false,
-    "python.linting.mypyEnabled": true,
     "python.formatting.provider": "none",
     "python.testing.pytestEnabled": true,
     "python.testing.unittestEnabled": false,
@@ -39,7 +38,6 @@
         "**/__pycache__": true,
         "**/*.pyc": true,
         "**/.pytest_cache": true,
-        "**/.mypy_cache": true,
         "**/.ruff_cache": true,
         "**/htmlcov": true,
         "**/coverage.xml": true,
@@ -53,12 +51,8 @@
         "**/.venv": true,
         "**/__pycache__": true,
         "**/.pytest_cache": true,
-        "**/.mypy_cache": true,
         "**/.ruff_cache": true,
         "**/htmlcov": true
     },
-    "git.ignoreLimitWarning": true,
-    "mypy-type-checker.args": [
-        "--config-file=pyproject.toml"
-    ]
+    "git.ignoreLimitWarning": true
 }

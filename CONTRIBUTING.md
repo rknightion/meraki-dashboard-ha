@@ -18,16 +18,16 @@ Development needs `uv`, `just` and Python 3.14. `just setup` installs the locked
 pre-commit hooks, and the repository's `.devcontainer.json` gives a ready environment if you prefer a
 container. The shipped code under `custom_components/` runs inside Home Assistant, whose 2024.1.0 floor
 ships Python 3.11, so it must stay valid for 3.11 even though development runs on 3.14. Do not raise
-the ruff `target-version` to match.
+the Ruff target for `custom_components/` to match.
 
 Tests use the builders in `tests/builders/` and never a live Meraki organization, so `just check` needs
 no Meraki account or API key. No test organization holds every device model, so say in the pull
 request whether you verified against real hardware or against the builders only. Never paste a
 network ID, serial, network name or API key.
 
-`just check` is the full local gate. Pull request CI checks formatting, lint, types and tests
-without fixing files for you. It does not check that the generated entity documentation is current.
-When the entities change, run `just gen` and commit the regenerated `docs/supported-entities.md`.
+`just check` is the full local gate. Pull request CI runs the same checks with the lockfile and
+without fixing files for you, including the check for generated entity documentation. When the
+entities change, run `just gen` and commit the regenerated `docs/supported-entities.md`.
 A new sensor needs its translation key in `en`, `de`, `es` and `fr` in the same change; nothing in
 lint or test catches a missing key. The published docs live in `docs/`, and the older issue history
 is in `archive/`.

@@ -25,7 +25,7 @@ dev = [
     "homeassistant>=2026.6.4",
     "homeassistant-stubs>=2026.6.4",
     "ruff==0.17.6",
-    "mypy",
+    "ty==1.0.0",
     "bandit",
     "types-requests",
     "types-PyYAML",
@@ -41,30 +41,31 @@ Documentation = "https://m7kni.io/meraki-dashboard-ha"
 Repository = "https://github.com/rknightion/meraki-dashboard-ha"
 "Bug Tracker" = "https://github.com/rknightion/meraki-dashboard-ha/issues"
 
-[tool.mypy]
-python_version = "3.14"
-ignore_missing_imports = true
-follow_imports = "silent"
-warn_redundant_casts = true
-warn_unused_ignores = true
-warn_return_any = true
-warn_unreachable = true
-strict_optional = true
-show_error_codes = true
+[tool.ty.analysis]
+respect-type-ignore-comments = false
 
-# Home Assistant specific configurations
-[[tool.mypy.overrides]]
-module = "homeassistant.*"
-ignore_missing_imports = false
+[[tool.ty.overrides]]
+include = ["tests/**"]
+[tool.ty.overrides.rules]
+# Tests deliberately pass malformed inputs and use partial Home Assistant doubles.
+invalid-argument-type = "ignore"
+invalid-assignment = "ignore"
+missing-union-attribute = "ignore"
+unsupported-operator = "ignore"
 
-[[tool.mypy.overrides]]
-module = "meraki.*"
-ignore_missing_imports = true
+[[tool.ty.overrides]]
+include = ["tests/builders/integration_helper.py", "tests/fixtures/fixture_loader.py"]
+[tool.ty.overrides.rules]
+# Mock and JSON fixture helpers know the expected shape from their inputs.
+invalid-explicit-return = "ignore"
 
-[[tool.mypy.overrides]]
-module = "custom_components.meraki_dashboard.*"
-warn_return_any = false
-warn_unreachable = false
+[[tool.ty.overrides]]
+include = ["tests/builders/hub_builder.py"]
+[tool.ty.overrides.rules]
+# Legacy mock factory still models the old hub interface; do not change its behaviour here.
+missing-argument = "ignore"
+not-iterable = "ignore"
+unknown-argument = "ignore"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -150,6 +151,9 @@ dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
 [tool.ruff.lint.pydocstyle]
 convention = "google"
 
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"meraki.aio.AsyncDashboardAPI".msg = "Use MerakiOrganizationHub.async_api_call for SDK operations; only the organisation hub and config-flow validation own SDK clients."
+
 [tool.ruff.format]
 # Use double quotes for strings.
 quote-style = "double"
@@ -157,6 +161,7 @@ quote-style = "double"
 indent-style = "space"
 
 [tool.uv]
+package = false
 # Home Assistant pins uv for its installer; replace its vulnerable bundled roots.
 # https://github.com/advisories/GHSA-hq85-5cpj-mr62
 # This override affects the development environment, not the shipped integration.

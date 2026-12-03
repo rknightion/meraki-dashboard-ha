@@ -105,8 +105,9 @@ class MerakiUpdateSensorDataButton(MerakiButtonEntity):
         except Exception as err:
             _LOGGER.error("Error updating sensor data: %s", err, exc_info=err)
 
+    # HA's base property is cached. Read current coordinators on each access.
     @property
-    def available(self) -> bool:
+    def available(self) -> bool:  # ty: ignore[incompatible-property-override]
         """Return True if entity is available."""
         # Check if we have any coordinators
         domain_data = self.hass.data[DOMAIN][self._config_entry.entry_id]
@@ -178,8 +179,9 @@ class MerakiDiscoverDevicesButton(MerakiButtonEntity):
         except Exception as err:
             _LOGGER.error("Error discovering devices: %s", err, exc_info=err)
 
+    # HA's base property is cached. Read current options and hubs on each access.
     @property
-    def available(self) -> bool:
+    def available(self) -> bool:  # ty: ignore[incompatible-property-override]
         """Return True if entity is available."""
         if self.org_hub is None:
             return False

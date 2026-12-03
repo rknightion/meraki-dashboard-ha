@@ -3,7 +3,23 @@
 
 from __future__ import annotations
 
-from typing import Any, Protocol, TypedDict
+from typing import Any, ParamSpec, Protocol, TypedDict, TypeVar
+
+P = ParamSpec("P")
+R_co = TypeVar("R_co", covariant=True)
+
+
+class NamedCallable(Protocol[P, R_co]):
+    """Callable with the function name used by logging decorators."""
+
+    @property
+    def __name__(self) -> str:
+        """Return the function name."""
+        ...
+
+    def __call__(self, *args: P.args, **kwargs: P.kwargs) -> R_co:
+        """Call the wrapped function."""
+        ...
 
 
 # Device and API Response Types

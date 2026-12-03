@@ -62,27 +62,8 @@ Tests are marked with the following categories:
 
 ## Running Tests
 
-### All Tests
-```bash
-poetry run pytest
-```
-
-### Specific Test Categories
-```bash
-poetry run pytest -m unit
-poetry run pytest -m integration
-```
-
-### With Coverage
-```bash
-poetry run pytest --cov=custom_components.meraki_dashboard --cov-report=html
-```
-
-### Specific Test Files
-```bash
-poetry run pytest tests/test_config_flow.py -v
-poetry run pytest tests/test_sensor.py::TestMerakiMTSensor -v
-```
+Run `just test` for the whole suite or pass a pytest filter, for example
+`just test filter="-m integration"`. Coverage is on by default; `just coverage` writes an HTML report.
 
 ## Test Coverage
 
