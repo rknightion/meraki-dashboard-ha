@@ -25,7 +25,7 @@ def _load_live(args: argparse.Namespace) -> dict[str, Any]:
     if args.live_url:
         if not str(args.live_url).startswith("https://"):
             raise ValueError("--live-url must be https")
-        with urllib.request.urlopen(args.live_url, timeout=60) as resp:  # noqa: S310
+        with urllib.request.urlopen(args.live_url, timeout=60) as resp:
             return load_spec_bytes(resp.read())
     return load_spec(args.live)
 
@@ -37,9 +37,7 @@ def _emit(findings: list[Finding], fmt: str) -> None:
 def main(argv: list[str] | None = None) -> int:
     """Run the drift check and return the process exit code (0/2/3)."""
     ap = argparse.ArgumentParser(prog="apidrift")
-    ap.add_argument(
-        "--baseline", required=True, help="vendored baseline spec (.json/.json.gz)"
-    )
+    ap.add_argument("--baseline", required=True, help="vendored baseline spec (.json/.json.gz)")
     source = ap.add_mutually_exclusive_group(required=True)
     source.add_argument("--live", help="path to a live spec file")
     source.add_argument("--live-url", help="https URL to fetch the live spec from")
@@ -49,9 +47,7 @@ def main(argv: list[str] | None = None) -> int:
         help="source tree to scan for consumed ops",
     )
     ap.add_argument("--format", choices=["md", "json"], default="md")
-    ap.add_argument(
-        "--emit-reduced", help="dir to write reduced baseline.json + live.json"
-    )
+    ap.add_argument("--emit-reduced", help="dir to write reduced baseline.json + live.json")
     args = ap.parse_args(argv)
 
     try:
@@ -70,9 +66,7 @@ def main(argv: list[str] | None = None) -> int:
     # A consumed op is "missing" only if it was a real op in the baseline that is
     # now absent from the live spec — this filters scanner false positives.
     for op in sorted((consumed & baseline_ops) - live_ops):
-        findings.append(
-            Finding("BREAKING", "missing-op", op, "consumed op removed from live spec")
-        )
+        findings.append(Finding("BREAKING", "missing-op", op, "consumed op removed from live spec"))
 
     if args.emit_reduced:
         out = Path(args.emit_reduced)

@@ -14,9 +14,7 @@ SPEC = {
                 "responses": {
                     "200": {
                         "content": {
-                            "application/json": {
-                                "schema": {"$ref": "#/components/schemas/Org"}
-                            }
+                            "application/json": {"schema": {"$ref": "#/components/schemas/Org"}}
                         }
                     }
                 },

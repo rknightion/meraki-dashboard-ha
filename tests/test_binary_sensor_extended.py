@@ -23,9 +23,7 @@ from custom_components.meraki_dashboard.const import (
 class TestBinarySensorPlatformSetup:
     """Test binary sensor platform setup."""
 
-    async def test_async_setup_entry_with_mt_devices(
-        self, hass: HomeAssistant, load_json_fixture
-    ):
+    async def test_async_setup_entry_with_mt_devices(self, hass: HomeAssistant, load_json_fixture):
         """Test binary sensor setup with MT devices."""
         mt_devices = load_json_fixture("mt_devices.json")
 
@@ -94,9 +92,7 @@ class TestBinarySensorPlatformSetup:
         # Should have binary sensors for devices with readings
         assert any(isinstance(e, MerakiMTBinarySensor) for e in added_entities)
 
-    async def test_async_setup_entry_no_mt_devices(
-        self, hass: HomeAssistant, load_json_fixture
-    ):
+    async def test_async_setup_entry_no_mt_devices(self, hass: HomeAssistant, load_json_fixture):
         """Test binary sensor setup with no MT devices."""
         mr_devices = load_json_fixture("mr_devices.json")
 
@@ -146,9 +142,7 @@ class TestBinarySensorPlatformSetup:
         # Should not create any binary sensors for non-MT devices
         assert len(added_entities) == 0
 
-    async def test_async_setup_entry_no_coordinator(
-        self, hass: HomeAssistant, load_json_fixture
-    ):
+    async def test_async_setup_entry_no_coordinator(self, hass: HomeAssistant, load_json_fixture):
         """Test binary sensor setup with missing coordinator."""
         mt_devices = load_json_fixture("mt_devices.json")
 
@@ -310,9 +304,7 @@ class TestBinarySensorStates:
         # No water detected
         assert sensor.is_on is False
 
-    async def test_downstream_power_sensor(
-        self, hass: HomeAssistant, load_json_fixture
-    ):
+    async def test_downstream_power_sensor(self, hass: HomeAssistant, load_json_fixture):
         """Test downstream power sensor."""
         mt_devices = load_json_fixture("mt_devices.json")
         device = mt_devices[0]
@@ -345,9 +337,7 @@ class TestBinarySensorStates:
 class TestBinarySensorStateTransitions:
     """Test binary sensor state transitions."""
 
-    async def test_door_open_to_closed_transition(
-        self, hass: HomeAssistant, load_json_fixture
-    ):
+    async def test_door_open_to_closed_transition(self, hass: HomeAssistant, load_json_fixture):
         """Test door sensor transitioning from open to closed."""
         mt_devices = load_json_fixture("mt_devices.json")
         device = mt_devices[2]
@@ -385,9 +375,7 @@ class TestBinarySensorStateTransitions:
         # Now closed
         assert sensor.is_on is False
 
-    async def test_water_dry_to_wet_transition(
-        self, hass: HomeAssistant, load_json_fixture
-    ):
+    async def test_water_dry_to_wet_transition(self, hass: HomeAssistant, load_json_fixture):
         """Test water sensor transitioning from dry to wet."""
         mt_devices = load_json_fixture("mt_devices.json")
         device = mt_devices[0]
@@ -431,9 +419,7 @@ class TestBinarySensorStateTransitions:
 class TestBinarySensorAvailability:
     """Test binary sensor availability."""
 
-    async def test_sensor_available_with_readings(
-        self, hass: HomeAssistant, load_json_fixture
-    ):
+    async def test_sensor_available_with_readings(self, hass: HomeAssistant, load_json_fixture):
         """Test sensor is available when readings exist."""
         mt_devices = load_json_fixture("mt_devices.json")
         device = mt_devices[0]
@@ -460,9 +446,7 @@ class TestBinarySensorAvailability:
 
         assert sensor.available is True
 
-    async def test_sensor_unavailable_no_readings(
-        self, hass: HomeAssistant, load_json_fixture
-    ):
+    async def test_sensor_unavailable_no_readings(self, hass: HomeAssistant, load_json_fixture):
         """Test sensor is unavailable when no readings exist."""
         mt_devices = load_json_fixture("mt_devices.json")
         device = mt_devices[0]
@@ -487,9 +471,7 @@ class TestBinarySensorAvailability:
 
         assert sensor.available is False
 
-    async def test_sensor_unavailable_no_device_data(
-        self, hass: HomeAssistant, load_json_fixture
-    ):
+    async def test_sensor_unavailable_no_device_data(self, hass: HomeAssistant, load_json_fixture):
         """Test sensor is unavailable when device data is missing."""
         mt_devices = load_json_fixture("mt_devices.json")
         device = mt_devices[0]
@@ -599,9 +581,7 @@ class TestBinarySensorValueInterpretation:
         # Numeric > 0 should be True
         # Note: Actual behavior depends on transformer
 
-    async def test_string_value_interpretation(
-        self, hass: HomeAssistant, load_json_fixture
-    ):
+    async def test_string_value_interpretation(self, hass: HomeAssistant, load_json_fixture):
         """Test interpreting string values."""
         mt_devices = load_json_fixture("mt_devices.json")
         device = mt_devices[0]

@@ -53,9 +53,7 @@ class TestDiagnostics:
 
         mock_coordinator = MagicMock()
         mock_coordinator.name = "Test Coordinator"
-        mock_coordinator.last_update_success = datetime.fromisoformat(
-            "2024-01-01T12:00:00+00:00"
-        )
+        mock_coordinator.last_update_success = datetime.fromisoformat("2024-01-01T12:00:00+00:00")
         mock_coordinator.update_interval.total_seconds.return_value = 60
         mock_coordinator.last_exception = None
         mock_coordinator.data = {

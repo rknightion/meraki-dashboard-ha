@@ -54,9 +54,7 @@ def determine_device_type(device: Mapping[str, Any] | MerakiDeviceData) -> str |
     return _device_type_from_product_type(product_type)
 
 
-def device_matches_type(
-    device: Mapping[str, Any] | MerakiDeviceData, device_type: str
-) -> bool:
+def device_matches_type(device: Mapping[str, Any] | MerakiDeviceData, device_type: str) -> bool:
     """Return True when the device matches the requested type."""
     resolved_type = determine_device_type(device)
     if resolved_type:
@@ -97,9 +95,7 @@ class DeviceInfoBuilder:
         }
 
         if base_url:
-            self._info["configuration_url"] = (
-                f"{base_url}/o/{org_id}/manage/organization/overview"
-            )
+            self._info["configuration_url"] = f"{base_url}/o/{org_id}/manage/organization/overview"
 
         return self
 
@@ -134,9 +130,7 @@ class DeviceInfoBuilder:
             self._info["via_device"] = (self.domain, f"{org_id}_org")
 
         if base_url and network_id:
-            self._info["configuration_url"] = (
-                f"{base_url}/n/{network_id}/manage/nodes/list"
-            )
+            self._info["configuration_url"] = f"{base_url}/n/{network_id}/manage/nodes/list"
 
         return self
 
@@ -204,13 +198,9 @@ class DeviceInfoBuilder:
         # Set configuration URL - prefer lanIp if available (sanitized)
         lan_ip = device_data.get("lanIp")
         if lan_ip:
-            self._info["configuration_url"] = (
-                f"http://{sanitize_attribute_value(lan_ip)}"
-            )
+            self._info["configuration_url"] = f"http://{sanitize_attribute_value(lan_ip)}"
         elif base_url and device_serial:
-            self._info["configuration_url"] = (
-                f"{base_url}/manage/nodes/new_list/{device_serial}"
-            )
+            self._info["configuration_url"] = f"{base_url}/manage/nodes/new_list/{device_serial}"
 
         # Set via_device reference
         if via_device_id:
@@ -244,9 +234,7 @@ class DeviceInfoBuilder:
         self._info["via_device"] = (self.domain, device_id)
         return self
 
-    def with_connections(
-        self, connection_type: str, connection_id: str
-    ) -> DeviceInfoBuilder:
+    def with_connections(self, connection_type: str, connection_id: str) -> DeviceInfoBuilder:
         """Add a connection identifier.
 
         Args:
@@ -258,9 +246,7 @@ class DeviceInfoBuilder:
         """
         if "connections" not in self._info:
             self._info["connections"] = set()
-        self._info["connections"].add(
-            (connection_type, sanitize_attribute_value(connection_id))
-        )
+        self._info["connections"].add((connection_type, sanitize_attribute_value(connection_id)))
         return self
 
     def with_sw_version(self, version: str) -> DeviceInfoBuilder:
@@ -530,8 +516,22 @@ def discover_device_capabilities_from_readings(
                         else:
                             capabilities.add(metric)
         # Single device reading
-        elif sensor_readings.get("serial") == device_serial:
-            if readings := sensor_readings.get("readings", []):
+        elif sensor_readings.get("serial") == device_serial and (
+            readings := sensor_readings.get("readings", [])
+        ):
+            for reading in readings:
+                if metric := reading.get("metric"):
+                    # Normalize metric names like "noise.ambient.level" to "noise"
+                    if metric.startswith("noise."):
+                        capabilities.add("noise")
+                    else:
+                        capabilities.add(metric)
+    elif isinstance(sensor_readings, list):
+        # Multiple device readings
+        for device_reading in sensor_readings:
+            if device_reading.get("serial") == device_serial and (
+                readings := device_reading.get("readings", [])
+            ):
                 for reading in readings:
                     if metric := reading.get("metric"):
                         # Normalize metric names like "noise.ambient.level" to "noise"
@@ -539,18 +539,6 @@ def discover_device_capabilities_from_readings(
                             capabilities.add("noise")
                         else:
                             capabilities.add(metric)
-    elif isinstance(sensor_readings, list):
-        # Multiple device readings
-        for device_reading in sensor_readings:
-            if device_reading.get("serial") == device_serial:
-                if readings := device_reading.get("readings", []):
-                    for reading in readings:
-                        if metric := reading.get("metric"):
-                            # Normalize metric names like "noise.ambient.level" to "noise"
-                            if metric.startswith("noise."):
-                                capabilities.add("noise")
-                            else:
-                                capabilities.add(metric)
 
     return capabilities
 
@@ -577,9 +565,7 @@ def get_device_capabilities(
 
     # Try dynamic discovery first if we have coordinator data
     if coordinator_data and device_serial:
-        discovered = discover_device_capabilities_from_readings(
-            device_serial, coordinator_data
-        )
+        discovered = discover_device_capabilities_from_readings(device_serial, coordinator_data)
         if discovered:
             return discovered
 
@@ -630,9 +616,7 @@ def should_create_entity(
             actual_capabilities = discovered_capabilities & model_capabilities
 
             # Handle special cases where sensor keys don't exactly match API metrics
-            if metric_key == "noise" and any(
-                "noise" in cap for cap in actual_capabilities
-            ):
+            if metric_key == "noise" and any("noise" in cap for cap in actual_capabilities):
                 return True
             # Check if the metric key matches any capability
             return metric_key in actual_capabilities
@@ -649,11 +633,8 @@ def should_create_entity(
 
     # If no capabilities detected, only allow basic sensors based on device type
     if not capabilities:
-        # For devices with no model information, be permissive to avoid missing entities
-        if not device_model:
-            return True
-        # For unknown device types, don't create any entities
-        return False
+        # Be permissive when the model is missing, but not when it is unknown.
+        return not device_model
 
     # Check if this metric is in the device's capabilities
     return metric_key in capabilities

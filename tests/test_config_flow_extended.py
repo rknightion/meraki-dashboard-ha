@@ -67,9 +67,7 @@ class TestConfigFlowDeviceSelection:
             api_instance = MagicMock()
             api_instance.organizations.getOrganizations = AsyncMock(return_value=orgs)
             api_instance.organizations.getOrganization = AsyncMock(return_value=orgs[0])
-            api_instance.organizations.getOrganizationNetworks = AsyncMock(
-                return_value=networks
-            )
+            api_instance.organizations.getOrganizationNetworks = AsyncMock(return_value=networks)
 
             async def get_org_devices(_org_id, network_ids=None, **_kwargs):
                 network_ids = network_ids or _kwargs.get("networkIds") or []
@@ -126,12 +124,8 @@ class TestConfigFlowDeviceSelection:
             api_instance = MagicMock()
             api_instance.organizations.getOrganizations = AsyncMock(return_value=orgs)
             api_instance.organizations.getOrganization = AsyncMock(return_value=orgs[0])
-            api_instance.organizations.getOrganizationNetworks = AsyncMock(
-                return_value=networks
-            )
-            api_instance.organizations.getOrganizationDevices = AsyncMock(
-                return_value=mt_devices
-            )
+            api_instance.organizations.getOrganizationNetworks = AsyncMock(return_value=networks)
+            api_instance.organizations.getOrganizationDevices = AsyncMock(return_value=mt_devices)
             mock_api.return_value = _async_api_context(api_instance)
 
             # Start flow
@@ -458,9 +452,7 @@ class TestConfigFlowErrorHandling:
             # Should handle gracefully
             assert result.get("errors") is not None
 
-    async def test_network_devices_fetch_error(
-        self, hass: HomeAssistant, load_json_fixture
-    ):
+    async def test_network_devices_fetch_error(self, hass: HomeAssistant, load_json_fixture):
         """Test error when fetching network devices fails."""
         from meraki.exceptions import APIError
 
@@ -473,9 +465,7 @@ class TestConfigFlowErrorHandling:
             api_instance = MagicMock()
             api_instance.organizations.getOrganizations = AsyncMock(return_value=orgs)
             api_instance.organizations.getOrganization = AsyncMock(return_value=orgs[0])
-            api_instance.organizations.getOrganizationNetworks = AsyncMock(
-                return_value=networks
-            )
+            api_instance.organizations.getOrganizationNetworks = AsyncMock(return_value=networks)
 
             # Simulate error when fetching devices
             response_mock = MagicMock()

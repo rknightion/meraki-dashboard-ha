@@ -96,14 +96,10 @@ def mock_dashboard_api():
     )
     dashboard.organizations.getOrganizationNetworks = AsyncMock(return_value=[])
     dashboard.organizations.getOrganizationDevices = AsyncMock(return_value=[])
-    dashboard.organizations.getOrganizationDevicesAvailabilities = AsyncMock(
-        return_value=[]
-    )
+    dashboard.organizations.getOrganizationDevicesAvailabilities = AsyncMock(return_value=[])
     dashboard.organizations.getOrganizationDevicesStatusesOverview = AsyncMock(
         return_value={
-            "counts": {
-                "byStatus": {"online": 10, "offline": 2, "alerting": 1, "dormant": 0}
-            }
+            "counts": {"byStatus": {"online": 10, "offline": 2, "alerting": 1, "dormant": 0}}
         }
     )
     dashboard.organizations.getOrganizationAssuranceAlertsOverviewByNetwork = AsyncMock(
@@ -185,9 +181,7 @@ class TestMerakiOrganizationHub:
         assert len(organization_hub._api_call_durations) == 100
         assert organization_hub._api_call_durations[0] == 1.0  # First should be removed
 
-    @patch(
-        "custom_components.meraki_dashboard.hubs.organization.meraki.aio.AsyncDashboardAPI"
-    )
+    @patch("custom_components.meraki_dashboard.hubs.organization.meraki.aio.AsyncDashboardAPI")
     async def test_async_setup_success(
         self, mock_dashboard_class, organization_hub, mock_dashboard_api
     ):
@@ -233,16 +227,14 @@ class TestMerakiOrganizationHub:
         # Clean up timer to avoid lingering tasks
         await organization_hub.async_unload()
 
-    @patch(
-        "custom_components.meraki_dashboard.hubs.organization.meraki.aio.AsyncDashboardAPI"
-    )
+    @patch("custom_components.meraki_dashboard.hubs.organization.meraki.aio.AsyncDashboardAPI")
     async def test_async_setup_auth_failure(
         self, mock_dashboard_class, organization_hub, mock_dashboard_api
     ):
         """Test setup with authentication failure."""
         mock_dashboard_class.return_value = _async_api_context(mock_dashboard_api)
-        mock_dashboard_api.organizations.getOrganization.side_effect = (
-            create_mock_api_error("Invalid API key", 401)
+        mock_dashboard_api.organizations.getOrganization.side_effect = create_mock_api_error(
+            "Invalid API key", 401
         )
 
         with pytest.raises(ConfigEntryAuthFailed):
@@ -251,16 +243,14 @@ class TestMerakiOrganizationHub:
         assert organization_hub.failed_api_calls == 1
         assert "Invalid API key" in organization_hub.last_api_call_error
 
-    @patch(
-        "custom_components.meraki_dashboard.hubs.organization.meraki.aio.AsyncDashboardAPI"
-    )
+    @patch("custom_components.meraki_dashboard.hubs.organization.meraki.aio.AsyncDashboardAPI")
     async def test_async_setup_connection_error(
         self, mock_dashboard_class, organization_hub, mock_dashboard_api
     ):
         """Test setup with connection error."""
         mock_dashboard_class.return_value = _async_api_context(mock_dashboard_api)
-        mock_dashboard_api.organizations.getOrganization.side_effect = (
-            create_mock_api_error("Connection timeout", 500)
+        mock_dashboard_api.organizations.getOrganization.side_effect = create_mock_api_error(
+            "Connection timeout", 500
         )
 
         with pytest.raises(ConfigEntryNotReady):
@@ -269,12 +259,8 @@ class TestMerakiOrganizationHub:
         assert organization_hub.failed_api_calls == 1
         assert "Connection timeout" in organization_hub.last_api_call_error
 
-    @patch(
-        "custom_components.meraki_dashboard.hubs.organization.meraki.aio.AsyncDashboardAPI"
-    )
-    async def test_async_setup_general_exception(
-        self, mock_dashboard_class, organization_hub
-    ):
+    @patch("custom_components.meraki_dashboard.hubs.organization.meraki.aio.AsyncDashboardAPI")
+    async def test_async_setup_general_exception(self, mock_dashboard_class, organization_hub):
         """Test setup with general exception."""
         mock_dashboard_class.side_effect = Exception("General error")
 
@@ -340,9 +326,7 @@ class TestMerakiOrganizationHub:
                 )
             return devices
 
-        mock_dashboard_api.organizations.getOrganizationDevices.side_effect = (
-            mock_get_org_devices
-        )
+        mock_dashboard_api.organizations.getOrganizationDevices.side_effect = mock_get_org_devices
 
         mock_network_hub = Mock()
         mock_network_hub.async_setup = AsyncMock(return_value=True)
@@ -395,9 +379,7 @@ class TestMerakiOrganizationHub:
         # Should return empty dict when setup fails
         assert result == {}
 
-    async def test_async_update_organization_data(
-        self, organization_hub, mock_dashboard_api
-    ):
+    async def test_async_update_organization_data(self, organization_hub, mock_dashboard_api):
         """Test organization data update.
 
         Under the MT-only minimal-health set, ``async_update_organization_data``
@@ -423,9 +405,7 @@ class TestMerakiOrganizationHub:
 
         assert result == {"id": "test_org_id", "name": "Unknown"}
 
-    async def test_network_has_device_type_success(
-        self, organization_hub, mock_dashboard_api
-    ):
+    async def test_network_has_device_type_success(self, organization_hub, mock_dashboard_api):
         """Test checking if network has device type.
 
         MT-only: ``device_matches_type`` now only recognises ``SENSOR_TYPE_MT``
@@ -439,26 +419,20 @@ class TestMerakiOrganizationHub:
             {"serial": "device2", "model": "CW9172I", "productType": "wireless"},
         ]
 
-        result = await organization_hub._network_has_device_type(
-            "network1", SENSOR_TYPE_MT
-        )
+        result = await organization_hub._network_has_device_type("network1", SENSOR_TYPE_MT)
         assert result is True
 
         result = await organization_hub._network_has_device_type("network1", "MR")
         assert result is False
 
-    async def test_network_has_device_type_api_error(
-        self, organization_hub, mock_dashboard_api
-    ):
+    async def test_network_has_device_type_api_error(self, organization_hub, mock_dashboard_api):
         """Test checking device type with API error."""
         organization_hub.dashboard = mock_dashboard_api
-        mock_dashboard_api.organizations.getOrganizationDevices.side_effect = (
-            create_mock_api_error("Network devices API error", 404)
+        mock_dashboard_api.organizations.getOrganizationDevices.side_effect = create_mock_api_error(
+            "Network devices API error", 404
         )
 
-        result = await organization_hub._network_has_device_type(
-            "network1", SENSOR_TYPE_MT
-        )
+        result = await organization_hub._network_has_device_type("network1", SENSOR_TYPE_MT)
         assert result is False
 
     async def test_async_unload(self, organization_hub):
@@ -589,9 +563,7 @@ class TestOrganizationHubEdgeCases:
 
         assert hub._base_url == DEFAULT_BASE_URL  # Should use default
 
-    @patch(
-        "custom_components.meraki_dashboard.hubs.organization.meraki.aio.AsyncDashboardAPI"
-    )
+    @patch("custom_components.meraki_dashboard.hubs.organization.meraki.aio.AsyncDashboardAPI")
     async def test_setup_with_empty_networks(
         self, mock_dashboard_class, organization_hub, mock_dashboard_api
     ):
@@ -605,14 +577,14 @@ class TestOrganizationHubEdgeCases:
         mock_dashboard_api.organizations.getOrganizationNetworks.return_value = []
 
         # Mock the data fetching methods to prevent API calls
-        with patch.object(
-            organization_hub, "async_update_organization_data", new_callable=AsyncMock
+        with (
+            patch.object(
+                organization_hub, "async_update_organization_data", new_callable=AsyncMock
+            ),
+            patch.object(organization_hub, "async_create_network_hubs") as mock_create_hubs,
         ):
-            with patch.object(
-                organization_hub, "async_create_network_hubs"
-            ) as mock_create_hubs:
-                mock_create_hubs.return_value = {}
-                result = await organization_hub.async_setup()
+            mock_create_hubs.return_value = {}
+            result = await organization_hub.async_setup()
 
         assert result is True
         assert len(organization_hub.networks) == 0

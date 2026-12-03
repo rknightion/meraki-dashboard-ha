@@ -44,9 +44,7 @@ async def test_mt_sensor_creation_with_builders(hass: HomeAssistant):
     )
 
     # Set up integration with the device
-    await helper.setup_meraki_integration(
-        devices=[device], selected_device_types=["MT"]
-    )
+    await helper.setup_meraki_integration(devices=[device], selected_device_types=["MT"])
 
     # Trigger coordinator update
     await helper.trigger_coordinator_update()
@@ -123,14 +121,10 @@ async def test_sensor_data_variations_with_builders(hass: HomeAssistant):
     normal_temp = sensor_builder.as_temperature(22.5).build()
 
     # Extreme temperature
-    extreme_temp = (
-        sensor_builder.as_temperature(50.0).with_serial(device["serial"]).build()
-    )
+    extreme_temp = sensor_builder.as_temperature(50.0).with_serial(device["serial"]).build()
 
     # Zero humidity
-    zero_humidity = (
-        sensor_builder.as_humidity(0.0).with_serial(device["serial"]).build()
-    )
+    zero_humidity = sensor_builder.as_humidity(0.0).with_serial(device["serial"]).build()
 
     # Add all sensor data
     helper.add_sensor_data(device["serial"], [normal_temp, extreme_temp, zero_humidity])

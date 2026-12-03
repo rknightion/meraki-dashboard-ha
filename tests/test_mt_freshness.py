@@ -53,11 +53,7 @@ def test_stale_power_is_unavailable_even_with_fresh_current():
         .build()
     )
     fresh = (
-        SensorDataBuilder()
-        .with_serial(serial)
-        .as_power_current(2.0)
-        .with_timestamp(now)
-        .build()
+        SensorDataBuilder().with_serial(serial).as_power_current(2.0).with_timestamp(now).build()
     )
     stale[MT_SENSOR_REAL_POWER] = {"draw": 100.0}
     fresh[MT_SENSOR_CURRENT] = {"draw": 2.0}
@@ -166,9 +162,7 @@ async def test_energy_recovery_after_unavailable_state(hass):
         coordinator.async_set_updated_data({serial: {"readings": [reading]}})
 
     with patch.object(energy, "async_write_ha_state", side_effect=write_state):
-        remove_listener = coordinator.async_add_listener(
-            energy._handle_coordinator_update
-        )
+        remove_listener = coordinator.async_add_listener(energy._handle_coordinator_update)
         try:
             with freeze_time("2026-01-01T12:00:00Z") as clock:
                 publish_power()
@@ -251,12 +245,7 @@ def test_periodic_timestamp_availability(timestamp, expected):
     """Power and energy agree on a valid, fresh metric timestamp."""
     device = MerakiDeviceBuilder().as_mt_device().with_model("MT40").build()
     serial = device["serial"]
-    reading = (
-        SensorDataBuilder()
-        .with_serial(serial)
-        .with_metric(MT_SENSOR_REAL_POWER)
-        .build()
-    )
+    reading = SensorDataBuilder().with_serial(serial).with_metric(MT_SENSOR_REAL_POWER).build()
     reading.pop("value", None)
     reading[MT_SENSOR_REAL_POWER] = {"draw": 120.0}
     if timestamp is None:
@@ -496,9 +485,7 @@ async def test_energy_restore_after_unavailable(hass):
         assert energy._stringify_state(energy.available) == STATE_UNAVAILABLE
         stored = energy.extra_restore_state_data.as_dict()
         assert stored["native_value"] == pytest.approx(40.0)
-        mock_restore_cache_with_extra_data(
-            hass, [(State(entity_id, STATE_UNAVAILABLE), stored)]
-        )
+        mock_restore_cache_with_extra_data(hass, [(State(entity_id, STATE_UNAVAILABLE), stored)])
 
         restored, publish_restored = _energy_sample_fixture()
         restored.hass = hass
@@ -581,9 +568,7 @@ async def test_actual_coordinator_refresh(hass, mock_config_entry):
         hub.async_get_sensor_data.return_value = {serial: {"readings": [reading]}}
 
     with patch.object(energy, "async_write_ha_state", side_effect=write_state):
-        remove_listener = coordinator.async_add_listener(
-            energy._handle_coordinator_update
-        )
+        remove_listener = coordinator.async_add_listener(energy._handle_coordinator_update)
         try:
             with freeze_time("2026-01-01T12:00:00Z", real_asyncio=True) as clock:
                 publish(datetime.now(UTC))

@@ -100,4 +100,3 @@ class MerakiEventHandler:
         The event service handles all event publishing internally.
         """
         # This method is no longer used - the event service handles everything
-        pass

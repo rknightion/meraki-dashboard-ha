@@ -66,16 +66,12 @@ class ApiKeyExpiredRepairFlow(RepairsFlow):
             return str(config_entry_id)
         return None
 
-    async def async_step_init(
-        self, user_input: dict[str, Any] | None = None
-    ) -> RepairsFlowResult:
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> RepairsFlowResult:
         """Handle the initial step."""
         if user_input is not None:
             # Start reauthentication flow
             if self._config_entry_id:
-                config_entry = self.hass.config_entries.async_get_entry(
-                    self._config_entry_id
-                )
+                config_entry = self.hass.config_entries.async_get_entry(self._config_entry_id)
                 if config_entry:
                     await self.hass.config_entries.flow.async_init(
                         DOMAIN,
@@ -143,16 +139,12 @@ class NetworkAccessLostRepairFlow(RepairsFlow):
             return str(config_entry_id)
         return None
 
-    async def async_step_init(
-        self, user_input: dict[str, Any] | None = None
-    ) -> RepairsFlowResult:
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> RepairsFlowResult:
         """Handle the initial step."""
         if user_input is not None:
             # Try to reload the config entry
             if self._config_entry_id:
-                config_entry = self.hass.config_entries.async_get_entry(
-                    self._config_entry_id
-                )
+                config_entry = self.hass.config_entries.async_get_entry(self._config_entry_id)
                 if config_entry:
                     await self.hass.config_entries.async_reload(self._config_entry_id)
 
@@ -221,16 +213,12 @@ class DeviceDiscoveryFailedRepairFlow(RepairsFlow):
             return str(config_entry_id)
         return None
 
-    async def async_step_init(
-        self, user_input: dict[str, Any] | None = None
-    ) -> RepairsFlowResult:
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> RepairsFlowResult:
         """Handle the initial step."""
         if user_input is not None:
             # Try manual device discovery
             if self._config_entry_id:
-                integration_data = self.hass.data.get(DOMAIN, {}).get(
-                    self._config_entry_id
-                )
+                integration_data = self.hass.data.get(DOMAIN, {}).get(self._config_entry_id)
                 if integration_data:
                     network_hubs = integration_data.get("network_hubs", {})
                     for hub in network_hubs.values():
@@ -240,7 +228,7 @@ class DeviceDiscoveryFailedRepairFlow(RepairsFlow):
                                 "Manual device discovery completed for hub %s",
                                 hub.hub_name,
                             )
-                        except Exception as err:
+                        except Exception as err:  # noqa: BLE001 - Keep trying other hubs.
                             _LOGGER.error(
                                 "Manual device discovery failed for hub %s: %s",
                                 hub.hub_name,

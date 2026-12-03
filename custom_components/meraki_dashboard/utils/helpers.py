@@ -61,8 +61,7 @@ async def batch_api_calls(
     for i in range(0, len(api_calls), max_concurrent):
         batch = api_calls[i : i + max_concurrent]
         batch_tasks = [
-            asyncio.create_task(_invoke(func, args, kwargs))
-            for func, args, kwargs in batch
+            asyncio.create_task(_invoke(func, args, kwargs)) for func, args, kwargs in batch
         ]
 
         # Wait for batch to complete

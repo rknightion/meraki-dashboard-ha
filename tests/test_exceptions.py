@@ -80,10 +80,7 @@ class TestAPIError:
         )
 
         assert error.status_code == 404
-        assert (
-            error.context["request_url"]
-            == "https://api.meraki.com/api/v1/organizations"
-        )
+        assert error.context["request_url"] == "https://api.meraki.com/api/v1/organizations"
         assert error.context["response_data"] == {"error": "Not found"}
 
 

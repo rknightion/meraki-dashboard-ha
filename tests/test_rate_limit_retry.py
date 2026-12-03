@@ -95,9 +95,7 @@ async def test_non_429_not_retried(org_hub_factory, monkeypatch):
         response_mock = MagicMock()
         response_mock.status_code = 500
         response_mock.headers = {}
-        err = APIError(
-            metadata={"tags": ["500"], "operation": "op"}, response=response_mock
-        )
+        err = APIError(metadata={"tags": ["500"], "operation": "op"}, response=response_mock)
         err.status = 500
         raise err
 

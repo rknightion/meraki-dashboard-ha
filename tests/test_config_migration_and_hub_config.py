@@ -29,9 +29,7 @@ from custom_components.meraki_dashboard.const import (
 
 
 @pytest.mark.asyncio
-async def test_convert_intervals_to_seconds(
-    hass: HomeAssistant, mock_config_entry: ConfigEntry
-):
+async def test_convert_intervals_to_seconds(hass: HomeAssistant, mock_config_entry: ConfigEntry):
     migration = ConfigMigration(hass, mock_config_entry)
     options = {
         CONF_SCAN_INTERVAL: 5,  # minutes
@@ -55,13 +53,9 @@ async def test_convert_intervals_to_seconds(
 async def test_async_migrate_to_version_2_adds_defaults(hass: HomeAssistant):
     from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-    entry = MockConfigEntry(
-        domain="meraki_dashboard", data={}, options={}, entry_id="test"
-    )
+    entry = MockConfigEntry(domain="meraki_dashboard", data={}, options={}, entry_id="test")
     migration = ConfigMigration(hass, entry)
-    with patch.object(
-        hass.config_entries, "async_update_entry", MagicMock()
-    ) as mock_update:
+    with patch.object(hass.config_entries, "async_update_entry", MagicMock()) as mock_update:
         await migration.async_migrate_to_version_2()
         updated_options = mock_update.call_args.kwargs["options"]
         assert updated_options[CONF_SCAN_INTERVAL] == DEFAULT_SCAN_INTERVAL
@@ -93,16 +87,14 @@ async def test_async_migrate_config_entry_handles_no_version(hass: HomeAssistant
 def test_build_schema_dict_global_auto_discovery():
     manager = HubConfigurationManager({CONF_AUTO_DISCOVERY: False})
     schema = manager.build_schema_dict({})
-    keys = [marker.schema for marker in schema.keys()]
+    keys = [marker.schema for marker in schema]
     assert keys == [CONF_AUTO_DISCOVERY]
     assert schema[next(iter(schema))] is bool
 
 
 def test_build_schema_dict_with_hubs():
     manager = HubConfigurationManager({})
-    hubs_info = {
-        "hub1": {"network_name": "Net1", "device_type": "MT", "device_count": 1}
-    }
+    hubs_info = {"hub1": {"network_name": "Net1", "device_type": "MT", "device_count": 1}}
     schema = manager.build_schema_dict(hubs_info)
     keys = {marker.schema for marker in schema}
     assert "auto_discovery_Net1 (MT)" in keys

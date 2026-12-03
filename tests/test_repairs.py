@@ -11,9 +11,7 @@ class TestAsyncCreateFixFlow:
     """Test async_create_fix_flow function."""
 
     @patch("custom_components.meraki_dashboard.repairs.ApiKeyExpiredRepairFlow")
-    async def test_api_key_expired_flow_creation(
-        self, mock_repair_flow, hass: HomeAssistant
-    ):
+    async def test_api_key_expired_flow_creation(self, mock_repair_flow, hass: HomeAssistant):
         """Test creating API key expired repair flow."""
         issue_id = "api_key_expired_test_config_123"
         data = {"config_entry_id": "test_config_123"}
@@ -28,9 +26,7 @@ class TestAsyncCreateFixFlow:
         assert flow == mock_instance
 
     @patch("custom_components.meraki_dashboard.repairs.NetworkAccessLostRepairFlow")
-    async def test_network_access_lost_flow_creation(
-        self, mock_repair_flow, hass: HomeAssistant
-    ):
+    async def test_network_access_lost_flow_creation(self, mock_repair_flow, hass: HomeAssistant):
         """Test creating network access lost repair flow."""
         issue_id = "network_access_lost_test_config_123"
         data = {"config_entry_id": "test_config_123"}
@@ -62,9 +58,7 @@ class TestAsyncCreateFixFlow:
         assert flow == mock_instance
 
     @patch("custom_components.meraki_dashboard.repairs.ConfirmRepairFlow")
-    async def test_unknown_issue_flow_creation(
-        self, mock_confirm_flow, hass: HomeAssistant
-    ):
+    async def test_unknown_issue_flow_creation(self, mock_confirm_flow, hass: HomeAssistant):
         """Test creating flow for unknown issue type."""
         issue_id = "unknown_issue_type_123"
         data = {"some_data": "value"}
@@ -123,9 +117,7 @@ class TestRepairFlowDataHandling:
     """Test repair flow data handling scenarios."""
 
     @patch("custom_components.meraki_dashboard.repairs.ApiKeyExpiredRepairFlow")
-    async def test_repair_flow_with_none_data(
-        self, mock_repair_flow, hass: HomeAssistant
-    ):
+    async def test_repair_flow_with_none_data(self, mock_repair_flow, hass: HomeAssistant):
         """Test repair flow handles None data gracefully."""
         issue_id = "api_key_expired_test_config_123"
         data = None
@@ -140,9 +132,7 @@ class TestRepairFlowDataHandling:
         assert flow == mock_instance
 
     @patch("custom_components.meraki_dashboard.repairs.NetworkAccessLostRepairFlow")
-    async def test_repair_flow_with_empty_data(
-        self, mock_repair_flow, hass: HomeAssistant
-    ):
+    async def test_repair_flow_with_empty_data(self, mock_repair_flow, hass: HomeAssistant):
         """Test repair flow handles empty data gracefully."""
         issue_id = "network_access_lost_test_config_123"
         data = {}
@@ -157,9 +147,7 @@ class TestRepairFlowDataHandling:
         assert flow == mock_instance
 
     @patch("custom_components.meraki_dashboard.repairs.DeviceDiscoveryFailedRepairFlow")
-    async def test_repair_flow_with_complex_data(
-        self, mock_repair_flow, hass: HomeAssistant
-    ):
+    async def test_repair_flow_with_complex_data(self, mock_repair_flow, hass: HomeAssistant):
         """Test repair flow handles complex data structures."""
         issue_id = "device_discovery_failed_test_config_123"
         data = {
@@ -214,9 +202,7 @@ class TestRepairFlowEdgeCases:
         assert flow == mock_instance
 
     @patch("custom_components.meraki_dashboard.repairs.ConfirmRepairFlow")
-    async def test_case_sensitive_issue_id(
-        self, mock_confirm_flow, hass: HomeAssistant
-    ):
+    async def test_case_sensitive_issue_id(self, mock_confirm_flow, hass: HomeAssistant):
         """Test repair flow with case differences in issue ID."""
         issue_id = "API_KEY_EXPIRED_config_123"  # Uppercase
         data = {"test": "data"}
@@ -274,9 +260,7 @@ class TestRepairFlowIntegration:
         assert inspect.iscoroutinefunction(async_create_fix_flow)
 
     @patch("custom_components.meraki_dashboard.repairs.ApiKeyExpiredRepairFlow")
-    async def test_factory_passes_all_arguments(
-        self, mock_repair_flow, hass: HomeAssistant
-    ):
+    async def test_factory_passes_all_arguments(self, mock_repair_flow, hass: HomeAssistant):
         """Test that factory function passes all arguments correctly."""
         issue_id = "api_key_expired_test_config_123"
         data = {"config_entry_id": "test_config_123", "extra_field": "extra_value"}

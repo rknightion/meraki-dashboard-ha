@@ -468,9 +468,7 @@ class TimeSeriesPresets:
     """Presets for time-based data patterns."""
 
     @staticmethod
-    def business_hours_pattern(
-        device_serial: str, days: int = 7
-    ) -> list[dict[str, Any]]:
+    def business_hours_pattern(device_serial: str, days: int = 7) -> list[dict[str, Any]]:
         """Generate realistic business hours temperature pattern.
 
         Creates temperature data that follows typical business patterns:
@@ -517,9 +515,7 @@ class TimeSeriesPresets:
         return readings
 
     @staticmethod
-    def seasonal_variation(
-        device_serial: str, season: str = "winter"
-    ) -> dict[str, Any]:
+    def seasonal_variation(device_serial: str, season: str = "winter") -> dict[str, Any]:
         """Generate sensor data with seasonal characteristics.
 
         Creates sensor readings appropriate for different seasons:

@@ -74,9 +74,7 @@ readings = SensorDataBuilder().build_many(
 
 # Time series data
 time_series = (
-    SensorDataBuilder()
-    .as_temperature(20.0)
-    .build_time_series(count=12, interval_minutes=5)
+    SensorDataBuilder().as_temperature(20.0).build_time_series(count=12, interval_minutes=5)
 )
 ```
 
@@ -214,9 +212,7 @@ async def test_multiple_networks_and_devices(hass):
 
     # Create devices for different networks
     office_devices = MerakiDeviceBuilder().build_many(count=3, serial_prefix="OFFICE-")
-    warehouse_devices = MerakiDeviceBuilder().build_many(
-        count=2, serial_prefix="WAREHOUSE-"
-    )
+    warehouse_devices = MerakiDeviceBuilder().build_many(count=2, serial_prefix="WAREHOUSE-")
 
     # Set different network IDs
     for device in office_devices:

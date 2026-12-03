@@ -87,7 +87,7 @@ async def async_setup_entry(
         coordinator = None
 
         # Find the coordinator for this hub
-        for _hub_id, coord in coordinators.items():
+        for coord in coordinators.values():
             if coord.network_hub == network_hub:
                 coordinator = coord
                 break
@@ -174,8 +174,7 @@ class MerakiMTBinarySensor(MerakiBinarySensorEntity):
         readings = device_data.get("readings", [])
         if self.entity_description.key == MT_SENSOR_DOWNSTREAM_POWER:
             return any(
-                reading.get("metric") == MT_SENSOR_DOWNSTREAM_POWER
-                and is_fresh_reading(reading)
+                reading.get("metric") == MT_SENSOR_DOWNSTREAM_POWER and is_fresh_reading(reading)
                 for reading in readings
             )
         # Event-driven and configuration-state sensors retain their semantics.
@@ -192,9 +191,7 @@ def _setup_mt_binary_sensors(
 ) -> None:
     """Create MT binary sensors for a network hub."""
     coordinator_payload = (
-        cast(dict[str, Any], coordinator.data)
-        if isinstance(coordinator.data, dict)
-        else None
+        cast(dict[str, Any], coordinator.data) if isinstance(coordinator.data, dict) else None
     )
     for device in network_hub.devices:
         device_serial = device.get("serial")
@@ -209,24 +206,25 @@ def _setup_mt_binary_sensors(
 
         entities_created_for_device = 0
         for metric in MT_BINARY_SENSOR_METRICS:
-            if metric in MT_BINARY_SENSOR_DESCRIPTIONS:
-                if should_create_entity(device, metric, coordinator_payload):
-                    description = MT_BINARY_SENSOR_DESCRIPTIONS[metric]
-                    entities.append(
-                        MerakiMTBinarySensor(
-                            coordinator,
-                            device,
-                            description,
-                            config_entry_id,
-                            network_hub,
-                        )
+            if metric in MT_BINARY_SENSOR_DESCRIPTIONS and should_create_entity(
+                device, metric, coordinator_payload
+            ):
+                description = MT_BINARY_SENSOR_DESCRIPTIONS[metric]
+                entities.append(
+                    MerakiMTBinarySensor(
+                        coordinator,
+                        device,
+                        description,
+                        config_entry_id,
+                        network_hub,
                     )
-                    entities_created_for_device += 1
-                    _LOGGER.debug(
-                        "Created %s binary sensor for device %s",
-                        metric,
-                        device_serial,
-                    )
+                )
+                entities_created_for_device += 1
+                _LOGGER.debug(
+                    "Created %s binary sensor for device %s",
+                    metric,
+                    device_serial,
+                )
 
         if entities_created_for_device == 0:
             _LOGGER.debug(

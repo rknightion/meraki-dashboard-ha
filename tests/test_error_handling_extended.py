@@ -175,9 +175,7 @@ class TestWithStandardRetries:
 
         result = await api_call()
         assert result == {"result": "success"}
-        assert (
-            call_count == 3
-        )  # Should have been called 3 times (2 failures + 1 success)
+        assert call_count == 3  # Should have been called 3 times (2 failures + 1 success)
 
     async def test_no_retry_on_401_error(self, api_error_401):
         """Test no retry on 401 error."""
@@ -267,9 +265,7 @@ class TestTimeoutHandling:
     async def test_timeout_error(self):
         """Test handling of timeout errors."""
 
-        @handle_api_errors(
-            convert_connection_errors=False, reraise_on=(asyncio.TimeoutError,)
-        )
+        @handle_api_errors(convert_connection_errors=False, reraise_on=(asyncio.TimeoutError,))
         async def api_call():
             raise TimeoutError("Request timed out")
 
@@ -300,9 +296,7 @@ class TestConnectionErrors:
     async def test_connection_error(self):
         """Test handling of connection errors."""
 
-        @handle_api_errors(
-            convert_connection_errors=False, reraise_on=(ConnectionError,)
-        )
+        @handle_api_errors(convert_connection_errors=False, reraise_on=(ConnectionError,))
         async def api_call():
             raise ConnectionError("Cannot connect to server")
 
@@ -418,11 +412,9 @@ class TestErrorLogging:
         """Test that errors are logged when retrying."""
         # This would require checking logs
         # Implementation depends on logging setup
-        pass
 
     async def test_final_error_logged(self, api_error_500):
         """Test that final error is logged after all retries."""
-        pass
 
 
 class TestEdgeCases:
@@ -432,12 +424,10 @@ class TestEdgeCases:
         """Test behavior with zero max attempts."""
         # Should this raise immediately or try once?
         # Implementation specific
-        pass
 
     async def test_negative_max_attempts(self):
         """Test behavior with negative max attempts."""
         # Should handle gracefully
-        pass
 
     async def test_very_large_retry_count(self, api_error_500):
         """Test behavior with very large retry count."""
@@ -453,4 +443,3 @@ class TestEdgeCases:
     async def test_exception_in_retry_logic(self):
         """Test handling of exceptions in retry logic itself."""
         # If retry logic has a bug, should not silently fail
-        pass

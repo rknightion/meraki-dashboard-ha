@@ -18,9 +18,7 @@ from custom_components.meraki_dashboard.data.transformers import (
 
 
 def _transform(readings, mt_raw_readings_factory):
-    return MTSensorDataTransformer().transform(
-        mt_raw_readings_factory(readings=readings)
-    )
+    return MTSensorDataTransformer().transform(mt_raw_readings_factory(readings=readings))
 
 
 def test_noise_uses_nested_ambient_level(mt_raw_readings_factory):
@@ -40,16 +38,12 @@ def test_temperature_uses_celsius(mt_raw_readings_factory):
 
 
 def test_door_bool_coercion(mt_raw_readings_factory):
-    out = _transform(
-        [{"metric": "door", "door": {"open": True}}], mt_raw_readings_factory
-    )
+    out = _transform([{"metric": "door", "door": {"open": True}}], mt_raw_readings_factory)
     assert out["door"] is True
 
 
 def test_water_bool_coercion(mt_raw_readings_factory):
-    out = _transform(
-        [{"metric": "water", "water": {"wet": True}}], mt_raw_readings_factory
-    )
+    out = _transform([{"metric": "water", "water": {"wet": True}}], mt_raw_readings_factory)
     assert out["water"] is True
 
 

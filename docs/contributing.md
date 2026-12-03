@@ -148,11 +148,9 @@ class TestMerakiSensor:
 Use builders for consistency:
 
 ```python
-device = (MerakiDeviceBuilder()
-    .with_serial("Q2QN-9J8L-SLPD")
-    .with_type("MT")
-    .with_model("MT15")
-    .build())
+device = (
+    MerakiDeviceBuilder().with_serial("Q2QN-9J8L-SLPD").with_type("MT").with_model("MT15").build()
+)
 ```
 
 ## Documentation

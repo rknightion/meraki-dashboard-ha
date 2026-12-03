@@ -107,7 +107,7 @@ This project follows [Home Assistant's development standards](https://developers
 
 ### Python Style
 
-- **Formatting**: Ruff with 88-character line length (replaces Black)
+- **Formatting**: Ruff uses the shared 100-character line length and keeps shipped syntax on the Home Assistant floor.
 - **Linting**: Ruff for code quality (replaces flake8, isort, and other tools)
 - **Type Hints**: Required for all functions
 - **Docstrings**: Google-style docstrings
@@ -293,17 +293,9 @@ logger:
     "networkId": "N_123456789",
     "productType": "sensor",
     "readings": [
-        {
-            "metric": "temperature",
-            "value": 22.5,
-            "ts": "2024-01-15T10:30:00Z"
-        },
-        {
-            "metric": "humidity",
-            "value": 45.2,
-            "ts": "2024-01-15T10:30:00Z"
-        }
-    ]
+        {"metric": "temperature", "value": 22.5, "ts": "2024-01-15T10:30:00Z"},
+        {"metric": "humidity", "value": 45.2, "ts": "2024-01-15T10:30:00Z"},
+    ],
 }
 ```
 
@@ -315,30 +307,26 @@ SENSOR_MAPPINGS = {
     "temperature": {
         "device_class": SensorDeviceClass.TEMPERATURE,
         "unit": UnitOfTemperature.CELSIUS,
-        "state_class": SensorStateClass.MEASUREMENT
+        "state_class": SensorStateClass.MEASUREMENT,
     },
     "humidity": {
         "device_class": SensorDeviceClass.HUMIDITY,
         "unit": PERCENTAGE,
-        "state_class": SensorStateClass.MEASUREMENT
+        "state_class": SensorStateClass.MEASUREMENT,
     },
     "co2": {
         "device_class": SensorDeviceClass.CO2,
         "unit": CONCENTRATION_PARTS_PER_MILLION,
-        "state_class": SensorStateClass.MEASUREMENT
-    }
+        "state_class": SensorStateClass.MEASUREMENT,
+    },
 }
 ```
 
 **Binary sensors**
 ```python
 BINARY_SENSOR_MAPPINGS = {
-    "water_present": {
-        "device_class": BinarySensorDeviceClass.MOISTURE
-    },
-    "door_open": {
-        "device_class": BinarySensorDeviceClass.DOOR
-    }
+    "water_present": {"device_class": BinarySensorDeviceClass.MOISTURE},
+    "door_open": {"device_class": BinarySensorDeviceClass.DOOR},
 }
 ```
 

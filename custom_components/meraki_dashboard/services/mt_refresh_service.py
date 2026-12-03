@@ -195,7 +195,7 @@ class MTRefreshService:
         try:
             # Get organization hub for API key and org ID
             org_hub = self.network_hub.organization_hub
-            api_key = org_hub._api_key  # noqa: SLF001
+            api_key = org_hub._api_key
             org_id = org_hub.organization_id
             base_url = org_hub.base_url
 
@@ -227,21 +227,19 @@ class MTRefreshService:
                 "Content-Type": "application/json",
             }
 
-            _LOGGER.debug(
-                "Sending action batch with %d sensor refresh commands", len(actions)
-            )
+            _LOGGER.debug("Sending action batch with %d sensor refresh commands", len(actions))
 
-            async with aiohttp.ClientSession() as session:
-                async with session.post(
+            async with (
+                aiohttp.ClientSession() as session,
+                session.post(
                     url,
                     headers=headers,
                     json=payload,
                     timeout=aiohttp.ClientTimeout(total=30),
-                ) as response:
-                    response_text = await response.text()
-                    self._handle_batch_response(
-                        response.status, response_text, mt_devices
-                    )
+                ) as response,
+            ):
+                response_text = await response.text()
+                self._handle_batch_response(response.status, response_text, mt_devices)
 
         except TimeoutError:
             self._record_batch_failure(mt_devices)
@@ -255,7 +253,7 @@ class MTRefreshService:
                 "Action batch failed with exception: %s. Will retry in %d seconds.",
                 err,
                 self._refresh_interval,
-                exc_info=True,
+                exc_info=err,
             )
 
     def _record_batch_failure(self, mt_devices: list[MerakiDeviceData]) -> None:

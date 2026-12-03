@@ -270,9 +270,7 @@ class MerakiApiClient(Protocol):
 class OrganizationApi(Protocol):
     """Protocol for organization API endpoints."""
 
-    async def getOrganizationDevices(
-        self, organizationId: str, **kwargs
-    ) -> list[MerakiDeviceData]:
+    async def getOrganizationDevices(self, organizationId: str, **kwargs) -> list[MerakiDeviceData]:
         """Get organization devices."""
         ...
 

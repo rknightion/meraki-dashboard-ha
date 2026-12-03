@@ -21,21 +21,21 @@ cloud-bootstrap:
 # Format code with Ruff and autofix lint findings.
 [group('check')]
 fmt:
-    uv run ruff format custom_components tests
-    uv run ruff check --fix custom_components tests
+    uv run --locked ruff check --fix .
+    uv run --locked ruff format .
 
 # Verify formatting is clean without mutating files.
 [group('check')]
 [no-exit-message]
 fmt-check:
-    uv run ruff format --check custom_components tests
+    uv run --locked ruff format --check .
     just --fmt --check
 
 # Run static analysis with Ruff and Bandit.
 [group('check')]
 [no-exit-message]
 lint:
-    uv run ruff check custom_components tests
+    uv run --locked ruff check .
     uv run bandit -c pyproject.toml -r custom_components
 
 # Type-check the integration.

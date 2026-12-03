@@ -169,9 +169,9 @@ class MerakiOrganizationHub:
             max(MIN_SCAN_INTERVAL, DEVICE_TYPE_SCAN_INTERVALS.get(SENSOR_TYPE_MT, 30))
         )
         self._sensor_readings_cache: tuple[float, dict[str, MTDeviceData]] | None = None
-        self._gateway_connections_cache: (
-            tuple[float, dict[str, GatewayConnectionData]] | None
-        ) = None
+        self._gateway_connections_cache: tuple[float, dict[str, GatewayConnectionData]] | None = (
+            None
+        )
 
         # Network hubs managed by this organization hub
         self.network_hubs: dict[str, MerakiNetworkHub] = {}
@@ -272,9 +272,7 @@ class MerakiOrganizationHub:
         """Get the age of the last device status update in minutes."""
         if not self._last_device_status_update:
             return None
-        return int(
-            (datetime.now(UTC) - self._last_device_status_update).total_seconds() / 60
-        )
+        return int((datetime.now(UTC) - self._last_device_status_update).total_seconds() / 60)
 
     @property
     def last_alerts_update_age_minutes(self) -> int | None:
@@ -295,19 +293,14 @@ class MerakiOrganizationHub:
         """Get the age of the last Bluetooth clients update in minutes."""
         if not self._last_bluetooth_clients_update:
             return None
-        return int(
-            (datetime.now(UTC) - self._last_bluetooth_clients_update).total_seconds()
-            / 60
-        )
+        return int((datetime.now(UTC) - self._last_bluetooth_clients_update).total_seconds() / 60)
 
     @property
     def last_memory_usage_update_age_minutes(self) -> int | None:
         """Get the age of the last memory usage update in minutes."""
         if not self._last_memory_usage_update:
             return None
-        return int(
-            (datetime.now(UTC) - self._last_memory_usage_update).total_seconds() / 60
-        )
+        return int((datetime.now(UTC) - self._last_memory_usage_update).total_seconds() / 60)
 
     @property
     def base_url(self) -> str:
@@ -443,9 +436,7 @@ class MerakiOrganizationHub:
         # here (rather than returning {}) keeps prior entity state instead of
         # fabricating "no data" (see Task C2/#437/#429).
         if not isinstance(readings, list):
-            raise MerakiApiError(
-                f"Unexpected sensor readings response: {type(readings)!r}"
-            )
+            raise MerakiApiError(f"Unexpected sensor readings response: {type(readings)!r}")
 
         self.last_api_call_error = None
         result: dict[str, MTDeviceData] = {
@@ -490,9 +481,7 @@ class MerakiOrganizationHub:
         if isinstance(rows, dict) and "items" in rows:
             rows = rows["items"]
         if not isinstance(rows, list):
-            raise MerakiApiError(
-                f"Unexpected gateway connections response: {type(rows)!r}"
-            )
+            raise MerakiApiError(f"Unexpected gateway connections response: {type(rows)!r}")
 
         self.last_api_call_error = None
         result: dict[str, GatewayConnectionData] = {}
@@ -562,9 +551,7 @@ class MerakiOrganizationHub:
             enter = getattr(dashboard, "__aenter__", None)
             if enter is not None:
                 entered = enter()
-                self.dashboard = (
-                    await entered if asyncio.iscoroutine(entered) else entered
-                )
+                self.dashboard = await entered if asyncio.iscoroutine(entered) else entered
             else:
                 self.dashboard = dashboard
             api_duration = self.hass.loop.time() - api_start_time
@@ -579,9 +566,7 @@ class MerakiOrganizationHub:
                 )
 
                 self.organization_name = org_info.get("name")
-                _LOGGER.debug(
-                    "Connected to Meraki organization: %s", self.organization_name
-                )
+                _LOGGER.debug("Connected to Meraki organization: %s", self.organization_name)
 
                 # Get all networks for the organization
                 self.networks = await self.async_api_call(
@@ -633,9 +618,7 @@ class MerakiOrganizationHub:
                     raise ConfigEntryAuthFailed(str(err)) from err
 
             self.last_api_call_error = str(err)
-            _LOGGER.error(
-                "Unexpected error during organization hub setup: %s", err, exc_info=True
-            )
+            _LOGGER.error("Unexpected error during organization hub setup: %s", err, exc_info=err)
             raise ConfigEntryNotReady from err
 
     @with_standard_retries("discovery")
@@ -688,9 +671,7 @@ class MerakiOrganizationHub:
 
                     # Filter for this device type
                     type_devices = [
-                        device
-                        for device in devices
-                        if device_matches_type(device, device_type)
+                        device for device in devices if device_matches_type(device, device_type)
                     ]
 
                     if type_devices:
@@ -717,10 +698,8 @@ class MerakiOrganizationHub:
                                 device_type,
                             )
 
-            except Exception as err:
-                _LOGGER.error(
-                    "Error checking devices for network %s: %s", network_name, err
-                )
+            except Exception as err:  # noqa: BLE001 - An SDK failure must not skip other networks.
+                _LOGGER.error("Error checking devices for network %s: %s", network_name, err)
                 continue
 
         _LOGGER.debug(
@@ -744,9 +723,7 @@ class MerakiOrganizationHub:
         call) and the per-network device count. Retained as a stable no-op so
         the "update data" button and diagnostics keep a valid entry point.
         """
-        return OrganizationData(
-            id=self.organization_id, name=self.organization_name or "Unknown"
-        )
+        return OrganizationData(id=self.organization_id, name=self.organization_name or "Unknown")
 
     @with_standard_retries("discovery")
     async def _network_has_device_type(self, network_id: str, device_type: str) -> bool:
@@ -780,10 +757,8 @@ class MerakiOrganizationHub:
 
             return False
 
-        except Exception as err:
-            _LOGGER.error(
-                "Error checking device types for network %s: %s", network_id, err
-            )
+        except Exception as err:  # noqa: BLE001 - A failed lookup leaves eligibility unconfirmed.
+            _LOGGER.error("Error checking device types for network %s: %s", network_id, err)
             return False
 
     async def async_unload(self) -> None:

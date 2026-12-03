@@ -124,14 +124,14 @@ class TestIntegrationSetupWithBuilders:
             "counts": {"byStatus": {}}
         }
 
-        # Patch the mock API builder to inject our erroring API
-        with patch(
-            "tests.builders.integration_helper.HubBuilder.build_mock_api",
-            return_value=mock_api,
+        # Setup should fail when the organization lookup errors.
+        with (
+            patch(
+                "tests.builders.integration_helper.HubBuilder.build_mock_api", return_value=mock_api
+            ),
+            pytest.raises(RuntimeError, match="Failed to set up integration"),
         ):
-            # Setup should fail when the organization lookup errors
-            with pytest.raises(RuntimeError, match="Failed to set up integration"):
-                await helper.setup_meraki_integration(organization_id="123456")
+            await helper.setup_meraki_integration(organization_id="123456")
 
     @pytest.mark.asyncio
     async def test_unload_integration(self, hass: HomeAssistant):
@@ -190,9 +190,7 @@ class TestEntityCreationWithBuilders:
         )
 
         # Set up integration
-        await helper.setup_meraki_integration(
-            devices=[device], selected_device_types=["MT"]
-        )
+        await helper.setup_meraki_integration(devices=[device], selected_device_types=["MT"])
 
         # Trigger data update
         await helper.trigger_coordinator_update()
@@ -214,10 +212,7 @@ class TestEntityCreationWithBuilders:
 
         # Add binary sensor data
         sensor_data = [
-            SensorDataBuilder()
-            .as_water_detection(True)
-            .with_serial(device["serial"])
-            .build(),
+            SensorDataBuilder().as_water_detection(True).with_serial(device["serial"]).build(),
             SensorDataBuilder().as_door(True).with_serial(device["serial"]).build(),
         ]
         helper.add_sensor_data(device["serial"], sensor_data)
@@ -231,9 +226,7 @@ class TestEntityCreationWithBuilders:
 
         # Verify the binary sensor data was added
         mock_api = helper.get_mock_api()
-        assert (
-            mock_api.sensor.getOrganizationSensorReadingsLatest.return_value is not None
-        )
+        assert mock_api.sensor.getOrganizationSensorReadingsLatest.return_value is not None
 
     @pytest.mark.asyncio
     async def test_entity_registry_cleanup_on_device_removal(self, hass: HomeAssistant):
@@ -245,9 +238,7 @@ class TestEntityCreationWithBuilders:
             metrics=["temperature", "humidity"],
         )
 
-        await helper.setup_meraki_integration(
-            devices=[device], selected_device_types=["MT"]
-        )
+        await helper.setup_meraki_integration(devices=[device], selected_device_types=["MT"])
         await helper.trigger_coordinator_update()
 
         device_registry = helper.get_device_registry()
@@ -272,9 +263,7 @@ class TestEntityCreationWithBuilders:
         )
         # The registry no longer accepts via_device; it is linked by id below.
         device_info.pop("via_device", None)
-        device_entry = device_registry.async_get_or_create(
-            config_entry_id=entry_id, **device_info
-        )
+        device_entry = device_registry.async_get_or_create(config_entry_id=entry_id, **device_info)
         if device_entry.via_device_id != hub_device_entry.id:
             device_entry = (
                 device_registry.async_update_device(
@@ -294,17 +283,14 @@ class TestEntityCreationWithBuilders:
         before_entries = [
             entry
             for entry in entity_registry.entities.values()
-            if entry.config_entry_id == entry_id
-            and device_serial in (entry.unique_id or "")
+            if entry.config_entry_id == entry_id and device_serial in (entry.unique_id or "")
         ]
         assert before_entries
 
         hub.devices = []
 
         coordinator = next(iter(hass.data[DOMAIN][entry_id]["coordinators"].values()))
-        base_time = (hub._last_discovery_time or datetime.now(UTC)) + timedelta(
-            seconds=1
-        )
+        base_time = (hub._last_discovery_time or datetime.now(UTC)) + timedelta(seconds=1)
         for offset in range(ENTITY_REMOVAL_MIN_DISCOVERY_PASSES - 1):
             hub._last_discovery_time = base_time + timedelta(seconds=offset)
             await coordinator._async_cleanup_entity_registry()
@@ -313,8 +299,7 @@ class TestEntityCreationWithBuilders:
             still_present_entries = [
                 entry
                 for entry in entity_registry.entities.values()
-                if entry.config_entry_id == entry_id
-                and device_serial in (entry.unique_id or "")
+                if entry.config_entry_id == entry_id and device_serial in (entry.unique_id or "")
             ]
             assert still_present_entries
 
@@ -327,8 +312,7 @@ class TestEntityCreationWithBuilders:
         after_entries = [
             entry
             for entry in entity_registry.entities.values()
-            if entry.config_entry_id == entry_id
-            and device_serial in (entry.unique_id or "")
+            if entry.config_entry_id == entry_id and device_serial in (entry.unique_id or "")
         ]
         assert not after_entries
 
@@ -359,10 +343,7 @@ class TestDataFlowWithBuilders:
         # Create device with initial data
         device = MerakiDeviceBuilder().as_mt_device().build()
         initial_reading = (
-            SensorDataBuilder()
-            .as_temperature(20.0)
-            .with_serial(device["serial"])
-            .build()
+            SensorDataBuilder().as_temperature(20.0).with_serial(device["serial"]).build()
         )
 
         helper.add_sensor_data(device["serial"], [initial_reading])
@@ -422,9 +403,7 @@ class TestErrorHandlingWithBuilders:
 
         # Simulate connection loss
         mock_api = helper.get_mock_api()
-        mock_api.sensor.getOrganizationSensorReadingsLatest.side_effect = (
-            ConnectionError()
-        )
+        mock_api.sensor.getOrganizationSensorReadingsLatest.side_effect = ConnectionError()
 
         # Trigger update - should handle error gracefully
         await helper.trigger_coordinator_update()
@@ -451,9 +430,7 @@ class TestErrorHandlingWithBuilders:
         }
 
         mock_api = helper.get_mock_api()
-        mock_api.sensor.getOrganizationSensorReadingsLatest.return_value = [
-            malformed_data
-        ]
+        mock_api.sensor.getOrganizationSensorReadingsLatest.return_value = [malformed_data]
 
         # Should handle malformed data gracefully
         await helper.trigger_coordinator_update()

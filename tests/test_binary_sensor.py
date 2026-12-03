@@ -51,9 +51,7 @@ def mock_network_hub():
 class TestMerakiMTBinarySensor:
     """Test MerakiMTBinarySensor entity."""
 
-    def test_door_sensor_initialization(
-        self, mock_coordinator, mock_device_info, mock_network_hub
-    ):
+    def test_door_sensor_initialization(self, mock_coordinator, mock_device_info, mock_network_hub):
         """Test door sensor initialization."""
         sensor = MerakiMTBinarySensor(
             coordinator=mock_coordinator,
@@ -81,9 +79,7 @@ class TestMerakiMTBinarySensor:
         )
 
         assert sensor.entity_description.key == MT_SENSOR_WATER
-        assert (
-            sensor.entity_description.device_class == BinarySensorDeviceClass.MOISTURE
-        )
+        assert sensor.entity_description.device_class == BinarySensorDeviceClass.MOISTURE
         assert "water" in sensor.unique_id
 
     def test_downstream_power_sensor_initialization(
@@ -132,17 +128,13 @@ class TestMerakiMTBinarySensor:
 
         # Test with coordinator data containing boolean values
         mock_coordinator.data = {
-            "Q2YY-YYYY-YYYY": {
-                "door": {"value": True, "ts": "2024-01-01T12:00:00.000000Z"}
-            }
+            "Q2YY-YYYY-YYYY": {"door": {"value": True, "ts": "2024-01-01T12:00:00.000000Z"}}
         }
 
         # Verify sensor can access coordinator data
         assert mock_coordinator.data["Q2YY-YYYY-YYYY"]["door"]["value"] is True
 
-    def test_binary_sensor_no_data(
-        self, mock_coordinator, mock_device_info, mock_network_hub
-    ):
+    def test_binary_sensor_no_data(self, mock_coordinator, mock_device_info, mock_network_hub):
         """Test binary sensor with no data."""
         _sensor = MerakiMTBinarySensor(
             coordinator=mock_coordinator,
@@ -189,17 +181,13 @@ class TestMerakiMTBinarySensor:
 
         # Test with numeric 1 (should represent True)
         mock_coordinator.data = {
-            "Q2YY-YYYY-YYYY": {
-                "downstreamPower": {"value": 1, "ts": "2024-01-01T12:00:00.000000Z"}
-            }
+            "Q2YY-YYYY-YYYY": {"downstreamPower": {"value": 1, "ts": "2024-01-01T12:00:00.000000Z"}}
         }
         assert mock_coordinator.data["Q2YY-YYYY-YYYY"]["downstreamPower"]["value"] == 1
 
         # Test with numeric 0 (should represent False)
         mock_coordinator.data = {
-            "Q2YY-YYYY-YYYY": {
-                "downstreamPower": {"value": 0, "ts": "2024-01-01T12:00:00.000000Z"}
-            }
+            "Q2YY-YYYY-YYYY": {"downstreamPower": {"value": 0, "ts": "2024-01-01T12:00:00.000000Z"}}
         }
         assert mock_coordinator.data["Q2YY-YYYY-YYYY"]["downstreamPower"]["value"] == 0
 
@@ -293,9 +281,7 @@ class TestBinarySensorSetup:
         # Should not add any binary sensor entities
         add_entities_mock.assert_called_once_with([], True)
 
-    async def test_async_setup_entry_no_hubs(
-        self, hass: HomeAssistant, mock_config_entry
-    ):
+    async def test_async_setup_entry_no_hubs(self, hass: HomeAssistant, mock_config_entry):
         """Test binary sensor setup with no hubs available."""
 
         # Mock integration data with no hubs
@@ -430,9 +416,7 @@ class TestBinarySensorUtilities:
 
         # Verify unique IDs are unique
         unique_ids = [sensor.unique_id for sensor in sensors]
-        assert len(unique_ids) == len(
-            set(unique_ids)
-        )  # All unique IDs should be different
+        assert len(unique_ids) == len(set(unique_ids))  # All unique IDs should be different
 
         # Verify all have same device but different sensor types
         assert all(sensor._device == mock_device_info for sensor in sensors)

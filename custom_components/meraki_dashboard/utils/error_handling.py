@@ -13,12 +13,14 @@ from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 
 try:
     from meraki.exceptions import AsyncAPIError as MerakiAsyncAPIError
-except Exception:  # pragma: no cover - optional import
+# Optional SDK import must not prevent the integration's own error classes from loading.
+except Exception:  # noqa: BLE001  # pragma: no cover
     MerakiAsyncAPIError = None
 
 try:
     from meraki.exceptions import APIError as MerakiSdkApiError
-except Exception:  # pragma: no cover - optional import
+# Optional SDK import must not prevent the integration's own error classes from loading.
+except Exception:  # noqa: BLE001  # pragma: no cover
     MerakiSdkApiError = None
 
 from ..exceptions import (
@@ -60,9 +62,7 @@ def handle_api_errors(
         @wraps(func)
         async def async_wrapper(*args: Any, **kwargs: Any) -> Any:
             # Enhanced debug logging for function entry
-            _LOGGER.debug(
-                "Starting %s with args=%s, kwargs=%s", func.__name__, args, kwargs
-            )
+            _LOGGER.debug("Starting %s with args=%s, kwargs=%s", func.__name__, args, kwargs)
 
             try:
                 result = await func(*args, **kwargs)
@@ -101,9 +101,7 @@ def handle_api_errors(
                         convert_auth_errors,
                         convert_connection_errors,
                     )
-                elif isinstance(
-                    err, ClientError | ClientTimeout | asyncio.TimeoutError
-                ):
+                elif isinstance(err, ClientError | ClientTimeout | asyncio.TimeoutError):
                     return _handle_connection_error(
                         err,
                         func.__name__,
@@ -123,7 +121,7 @@ def handle_api_errors(
                 else:
                     # Wrap unexpected error with enhanced context
                     enhanced_error = APIError(
-                        f"Unexpected error in {func.__name__}: {str(err)}",
+                        f"Unexpected error in {func.__name__}: {err!s}",
                         function_name=func.__name__,
                         original_error_type=type(err).__name__,
                         args=str(args),
@@ -144,9 +142,7 @@ def handle_api_errors(
         @wraps(func)
         def sync_wrapper(*args: Any, **kwargs: Any) -> Any:
             # Enhanced debug logging for function entry
-            _LOGGER.debug(
-                "Starting %s with args=%s, kwargs=%s", func.__name__, args, kwargs
-            )
+            _LOGGER.debug("Starting %s with args=%s, kwargs=%s", func.__name__, args, kwargs)
 
             try:
                 result = func(*args, **kwargs)
@@ -194,7 +190,8 @@ def handle_api_errors(
                         extra={
                             "function_name": func.__name__,
                             "original_error_type": type(err).__name__,
-                            "args": str(args),
+                            # Preserve the existing logging payload; changing it is out of scope.
+                            "args": str(args),  # noqa: G101
                             "kwargs": str(kwargs),
                         },
                     )
@@ -230,9 +227,7 @@ def _handle_client_response_error(
     elif err.status == 403:
         # Authorization error
         if log_errors:
-            _LOGGER.error(
-                "Authorization failed in %s: Insufficient permissions", func_name
-            )
+            _LOGGER.error("Authorization failed in %s: Insufficient permissions", func_name)
         if convert_auth_errors:
             raise ConfigEntryAuthFailed("Insufficient API permissions") from err
         raise MerakiAuthenticationError("Insufficient API permissions") from err
@@ -257,21 +252,15 @@ def _handle_client_response_error(
     elif err.status >= 500:
         # Server error
         if log_errors:
-            _LOGGER.error(
-                "Server error in %s: %s (status %d)", func_name, err.message, err.status
-            )
+            _LOGGER.error("Server error in %s: %s (status %d)", func_name, err.message, err.status)
         if convert_connection_errors:
-            raise ConfigEntryNotReady(
-                f"Meraki API server error (HTTP {err.status})"
-            ) from err
+            raise ConfigEntryNotReady(f"Meraki API server error (HTTP {err.status})") from err
         raise MerakiApiError(f"Server error: {err.message}", err.status) from err
 
     else:
         # Other client error
         if log_errors:
-            _LOGGER.error(
-                "API error in %s: %s (status %d)", func_name, err.message, err.status
-            )
+            _LOGGER.error("API error in %s: %s (status %d)", func_name, err.message, err.status)
         raise MerakiApiError(f"API error: {err.message}", err.status) from err
 
 
@@ -306,19 +295,19 @@ def _handle_meraki_api_error(
             _LOGGER.error("Authentication error in %s: %s", func_name, err)
         if convert_auth_errors:
             raise ConfigEntryAuthFailed(str(err)) from err
-        raise
+        raise  # noqa: PLE0704 - The decorators call this helper inside their except blocks.
 
     elif isinstance(err, MerakiConnectionError):
         if log_errors:
             _LOGGER.error("Connection error in %s: %s", func_name, err)
         if convert_connection_errors:
             raise ConfigEntryNotReady(str(err)) from err
-        raise
+        raise  # noqa: PLE0704 - Preserve the active exception and traceback from the wrapper.
 
     elif isinstance(err, MerakiRateLimitError):
         if log_errors:
             _LOGGER.warning("Rate limit error in %s: %s", func_name, err)
-        raise
+        raise  # noqa: PLE0704 - Let the caller retry with the original exception.
 
     else:
         # Generic MerakiApiError
@@ -331,9 +320,7 @@ def _is_meraki_sdk_error(err: Exception) -> bool:
     """Return True if the error is from the Meraki SDK."""
     if MerakiAsyncAPIError is not None and isinstance(err, MerakiAsyncAPIError):
         return True
-    if MerakiSdkApiError is not None and isinstance(err, MerakiSdkApiError):
-        return True
-    return False
+    return bool(MerakiSdkApiError is not None and isinstance(err, MerakiSdkApiError))
 
 
 def _handle_meraki_sdk_error(
@@ -371,13 +358,9 @@ def _handle_meraki_sdk_error(
 
     if status and status >= 500:
         if log_errors:
-            _LOGGER.error(
-                "Server error in %s: %s (status %s)", func_name, message, status
-            )
+            _LOGGER.error("Server error in %s: %s (status %s)", func_name, message, status)
         if convert_connection_errors:
-            raise ConfigEntryNotReady(
-                f"Meraki API server error (HTTP {status})"
-            ) from err
+            raise ConfigEntryNotReady(f"Meraki API server error (HTTP {status})") from err
         raise MerakiApiError(message, status) from err
 
     if log_errors:

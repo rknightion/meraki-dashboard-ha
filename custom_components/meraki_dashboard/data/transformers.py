@@ -58,21 +58,20 @@ class DataTransformer(ABC):
         Returns:
             Transformed data ready for entity consumption
         """
-        pass
 
 
 class UnitConverter:
     """Utility class for consistent unit conversions."""
 
     @staticmethod
-    def deciwatts_to_watts(deciwatts: int | float) -> float:
+    def deciwatts_to_watts(deciwatts: float) -> float:
         """Convert deciwatts to watts (common in PoE power readings)."""
         if not isinstance(deciwatts, int | float):
             return 0.0
         return float(deciwatts) / 10.0
 
     @staticmethod
-    def bytes_to_mbps(bytes_value: int | float, timespan_seconds: int = 1) -> float:
+    def bytes_to_mbps(bytes_value: float, timespan_seconds: int = 1) -> float:
         """Convert bytes to Mbps."""
         if not isinstance(bytes_value, int | float) or bytes_value <= 0:
             return 0.0
@@ -82,14 +81,14 @@ class UnitConverter:
         return round(mbps, 3)
 
     @staticmethod
-    def kwh_to_wh(kwh_value: int | float) -> float:
+    def kwh_to_wh(kwh_value: float) -> float:
         """Convert kWh to Wh."""
         if not isinstance(kwh_value, int | float):
             return 0.0
         return float(kwh_value) * 1000.0
 
     @staticmethod
-    def kb_to_percentage(kb_value: int | float, port_speed_mbps: int = 1000) -> float:
+    def kb_to_percentage(kb_value: float, port_speed_mbps: int = 1000) -> float:
         """Convert Kb usage to percentage of port capacity."""
         if not isinstance(kb_value, int | float) or kb_value <= 0:
             return 0.0
@@ -99,7 +98,7 @@ class UnitConverter:
         return round(percentage, 2)
 
     @staticmethod
-    def calculate_percentage(used: int | float, total: int | float) -> float:
+    def calculate_percentage(used: float, total: float) -> float:
         """Calculate percentage with safe division."""
         if not isinstance(used, int | float) or not isinstance(total, int | float):
             return 0.0
@@ -148,9 +147,7 @@ class SafeExtractor:
             total = 0
             for item in value:
                 try:
-                    if isinstance(item, int | float):
-                        total += int(item)
-                    elif isinstance(item, str):
+                    if isinstance(item, int | float | str):
                         total += int(item)
                 except (ValueError, TypeError):
                     continue  # Skip invalid values
@@ -305,18 +302,14 @@ class MTSensorDataTransformer(DataTransformer):
             return None
         return SafeExtractor.safe_float(battery_data.get("percentage"))
 
-    def _extract_concentration_value(
-        self, reading: dict[str, Any], metric: str
-    ) -> float | None:
+    def _extract_concentration_value(self, reading: dict[str, Any], metric: str) -> float | None:
         """Extract concentration value for metrics like PM2.5, TVOC."""
         metric_data = reading.get(metric)
         if metric_data is None or not isinstance(metric_data, dict):
             return None
         return SafeExtractor.safe_float(metric_data.get("concentration"))
 
-    def _extract_noise_value(
-        self, reading: dict[str, Any], metric: str
-    ) -> float | None:
+    def _extract_noise_value(self, reading: dict[str, Any], metric: str) -> float | None:
         """Extract noise value from API format."""
         # API returns noise as nested structure: {"ambient": {"level": 48}}
         noise_data = reading.get("noise")
@@ -327,9 +320,7 @@ class MTSensorDataTransformer(DataTransformer):
             return None
         return SafeExtractor.safe_float(ambient_data.get("level"))
 
-    def _extract_power_value(
-        self, reading: dict[str, Any], metric: str
-    ) -> float | None:
+    def _extract_power_value(self, reading: dict[str, Any], metric: str) -> float | None:
         """Extract power value from API format."""
         # API returns power metrics with "draw" field in watts
         power_data = reading.get(metric)
@@ -337,9 +328,7 @@ class MTSensorDataTransformer(DataTransformer):
             return None
         return SafeExtractor.safe_float(power_data.get("draw"))
 
-    def _extract_electrical_value(
-        self, reading: dict[str, Any], metric: str
-    ) -> float | None:
+    def _extract_electrical_value(self, reading: dict[str, Any], metric: str) -> float | None:
         """Extract electrical metrics value from API format."""
         metric_data = reading.get(metric)
         if metric_data is None or not isinstance(metric_data, dict):
@@ -413,9 +402,7 @@ class OrganizationDataTransformer(DataTransformer):
 
         return transformed
 
-    def _transform_device_statuses(
-        self, devices: list[dict[str, Any]]
-    ) -> dict[str, Any]:
+    def _transform_device_statuses(self, devices: list[dict[str, Any]]) -> dict[str, Any]:
         """Transform device status data."""
         online_count = 0
         offline_count = 0
@@ -439,9 +426,7 @@ class OrganizationDataTransformer(DataTransformer):
             ),
         }
 
-    def _transform_license_inventory(
-        self, licenses: list[dict[str, Any]]
-    ) -> dict[str, Any]:
+    def _transform_license_inventory(self, licenses: list[dict[str, Any]]) -> dict[str, Any]:
         """Transform license inventory data."""
         total_licenses = 0
         used_licenses = 0
@@ -466,9 +451,7 @@ class OrganizationDataTransformer(DataTransformer):
             "used_licenses": used_licenses,
             "available_licenses": total_licenses - used_licenses,
             "expiring_soon": expiring_soon,
-            "usage_percentage": UnitConverter.calculate_percentage(
-                used_licenses, total_licenses
-            ),
+            "usage_percentage": UnitConverter.calculate_percentage(used_licenses, total_licenses),
         }
 
     def _transform_uplink_status(self, uplinks: list[dict[str, Any]]) -> dict[str, Any]:
@@ -490,9 +473,7 @@ class OrganizationDataTransformer(DataTransformer):
             ),
         }
 
-    def _transform_memory_usage(
-        self, memory_data: list[dict[str, Any]]
-    ) -> dict[str, Any]:
+    def _transform_memory_usage(self, memory_data: list[dict[str, Any]]) -> dict[str, Any]:
         """Transform memory usage data."""
         total_devices = len(memory_data)
         memory_usages = []
@@ -507,9 +488,7 @@ class OrganizationDataTransformer(DataTransformer):
             if used_kb > 0 or free_kb > 0:
                 total_memory = used_kb + free_kb
                 if total_memory > 0:
-                    usage_percentage = UnitConverter.calculate_percentage(
-                        used_kb, total_memory
-                    )
+                    usage_percentage = UnitConverter.calculate_percentage(used_kb, total_memory)
                     memory_usages.append(usage_percentage)
 
         avg_memory_usage = (
@@ -561,9 +540,7 @@ class TransformerRegistry:
 
         return decorator
 
-    def register_device_transformer(
-        self, device_type: str, transformer: DataTransformer
-    ):
+    def register_device_transformer(self, device_type: str, transformer: DataTransformer):
         """Register a transformer for a specific device type."""
         self._device_transformers[device_type] = transformer
 
@@ -571,18 +548,14 @@ class TransformerRegistry:
         """Get transformer for a specific device type."""
         return self._device_transformers.get(device_type)
 
-    def transform_device_data(
-        self, device_type: str, raw_data: dict[str, Any]
-    ) -> dict[str, Any]:
+    def transform_device_data(self, device_type: str, raw_data: dict[str, Any]) -> dict[str, Any]:
         """Transform complete device data using the appropriate transformer."""
         transformer = self.get_device_transformer(device_type)
         if transformer:
             try:
                 return transformer.transform(raw_data)
-            except Exception as e:
-                _LOGGER.error(
-                    "Error transforming data for device type %s: %s", device_type, e
-                )
+            except Exception as e:  # noqa: BLE001 - Registry transformers can fail; keep raw data.
+                _LOGGER.error("Error transforming data for device type %s: %s", device_type, e)
                 return raw_data
         else:
             _LOGGER.warning("No transformer found for device type: %s", device_type)
@@ -602,10 +575,8 @@ class TransformerRegistry:
         if transformer:
             try:
                 return transformer(raw_value)
-            except Exception as e:
-                _LOGGER.error(
-                    "Error transforming value for entity type %s: %s", entity_type, e
-                )
+            except Exception as e:  # noqa: BLE001 - Keep the raw reading if conversion fails.
+                _LOGGER.error("Error transforming value for entity type %s: %s", entity_type, e)
                 return raw_value
         return raw_value
 
@@ -728,9 +699,9 @@ def transform_real_power(value: Any) -> float | None:
 
     # Handle dict structure with unit conversion
     if isinstance(value, dict):
-        power_value = SafeExtractor.safe_float(
-            value.get("value")
-        ) or SafeExtractor.safe_float(value.get("draw"))
+        power_value = SafeExtractor.safe_float(value.get("value")) or SafeExtractor.safe_float(
+            value.get("draw")
+        )
         unit = value.get("unit", "W")
 
         if unit == "kW":

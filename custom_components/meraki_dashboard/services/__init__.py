@@ -14,6 +14,6 @@ __all__ = [
     "EventPublisher",
     "EventSubscriber",
     "EventThrottle",
-    "MerakiEventService",
     "MTRefreshService",
+    "MerakiEventService",
 ]

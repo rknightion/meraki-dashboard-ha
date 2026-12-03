@@ -12,13 +12,13 @@ from .organization import (
 )
 
 __all__ = [
-    "MerakiMTSensor",
-    "MerakiMTEnergySensor",
-    "MerakiHubApiCallsSensor",
     "MerakiHubApiCallsPerMinuteSensor",
+    "MerakiHubApiCallsSensor",
     "MerakiHubApiRateLimitQueueDepthSensor",
     "MerakiHubApiThrottleEventsSensor",
     "MerakiHubApiThrottleWaitSecondsTotalSensor",
     "MerakiHubFailedApiCallsSensor",
+    "MerakiMTEnergySensor",
+    "MerakiMTSensor",
     "MerakiNetworkDeviceCountSensor",
 ]

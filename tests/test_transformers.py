@@ -46,8 +46,7 @@ class TestSafeExtractor:
         data = {"level1": {"level2": {"value": 42}}}
         assert SafeExtractor.get_nested_value(data, "level1", "level2", "value") == 42
         assert (
-            SafeExtractor.get_nested_value(data, "missing", "key", default="default")
-            == "default"
+            SafeExtractor.get_nested_value(data, "missing", "key", default="default") == "default"
         )
         assert SafeExtractor.get_nested_value({}, "key", default=None) is None
 
@@ -179,9 +178,7 @@ class TestTransformerRegistry:
 
     def test_transform_with_registry(self):
         """Test transformation using registry."""
-        test_data = {
-            "readings": [{"metric": "temperature", "temperature": {"celsius": 22.0}}]
-        }
+        test_data = {"readings": [{"metric": "temperature", "temperature": {"celsius": 22.0}}]}
 
         result = transformer_registry.transform_device_data("MT", test_data)
         assert result["temperature"] == 22.0

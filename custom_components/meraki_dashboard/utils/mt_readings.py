@@ -14,7 +14,8 @@ def reading_timestamp(reading: dict[str, Any]) -> datetime.datetime | None:
     if not isinstance(raw, str):
         return None
     try:
-        timestamp = datetime.datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        # Keep the landed timestamp normalisation and accepted input shapes.
+        timestamp = datetime.datetime.fromisoformat(raw.replace("Z", "+00:00"))  # noqa: FURB162
     except ValueError:
         return None
     return timestamp if timestamp.tzinfo is not None else None

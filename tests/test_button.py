@@ -81,9 +81,7 @@ class TestMerakiUpdateSensorDataButton:
         # Press the button (should not raise an error)
         await button.async_press()
 
-    def test_availability(
-        self, mock_org_hub, mock_config_entry, mock_coordinator, hass
-    ):
+    def test_availability(self, mock_org_hub, mock_config_entry, mock_coordinator, hass):
         """Test button availability."""
         mock_org_hub.hass = hass
 
@@ -141,9 +139,7 @@ class TestMerakiDiscoverDevicesButton:
         # Press the button (should not raise an error)
         await button.async_press()
 
-    def test_availability(
-        self, mock_org_hub, mock_config_entry, mock_network_hub, hass
-    ):
+    def test_availability(self, mock_org_hub, mock_config_entry, mock_network_hub, hass):
         """Test button availability."""
         mock_org_hub.hass = hass
 
@@ -217,9 +213,7 @@ class TestButtonSetup:
         assert isinstance(entities[0], MerakiUpdateSensorDataButton)
         assert isinstance(entities[1], MerakiDiscoverDevicesButton)
 
-    async def test_async_setup_entry_error(
-        self, hass: HomeAssistant, mock_config_entry
-    ):
+    async def test_async_setup_entry_error(self, hass: HomeAssistant, mock_config_entry):
         """Test button platform setup with error."""
         # Don't set up domain data to trigger an error
         mock_add_entities = MagicMock()

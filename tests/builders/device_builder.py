@@ -68,9 +68,7 @@ class MerakiDeviceBuilder:
         self._data["firmware"] = firmware
         return self
 
-    def with_location(
-        self, lat: float, lng: float, address: str = ""
-    ) -> MerakiDeviceBuilder:
+    def with_location(self, lat: float, lng: float, address: str = "") -> MerakiDeviceBuilder:
         """Set the device location."""
         self._data["lat"] = lat
         self._data["lng"] = lng
@@ -106,9 +104,7 @@ class MerakiDeviceBuilder:
         """Build and return the device data."""
         return self._data.copy()
 
-    def build_many(
-        self, count: int, serial_prefix: str = "Q2XX-XXXX-"
-    ) -> list[dict[str, Any]]:
+    def build_many(self, count: int, serial_prefix: str = "Q2XX-XXXX-") -> list[dict[str, Any]]:
         """Build multiple devices with sequential serial numbers."""
         devices = []
         for i in range(count):

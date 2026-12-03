@@ -268,7 +268,7 @@ device_type = DeviceType.MT
 entity_type = EntityType.TEMPERATURE
 
 # String comparison (enums are StrEnum)
-if device_type == "MT":         # Valid due to StrEnum
+if device_type == "MT":  # Valid due to StrEnum
     ...
 
 # Registration/dictionary keys
@@ -279,34 +279,27 @@ key = f"{device_type}_{entity_type}"  # "MT_temperature"
 
 ```python
 # Always include type hints
-def get_device_name(device_data: dict[str, Any]) -> str:
-    ...
+def get_device_name(device_data: dict[str, Any]) -> str: ...
+
 
 # Use specific types where possible
 async def async_get_sensor_data(
-    coordinator: DataUpdateCoordinator[MTCoordinatorData],
-    device_serial: str
-) -> SensorReading | None:
-    ...
+    coordinator: DataUpdateCoordinator[MTCoordinatorData], device_serial: str
+) -> SensorReading | None: ...
+
 
 # Optional values
-def parse_value(raw_value: Any) -> float | None:
-    ...
+def parse_value(raw_value: Any) -> float | None: ...
+
 
 # Collections
-def get_devices(
-    network_id: str
-) -> list[DeviceInfo]:
-    ...
+def get_devices(network_id: str) -> list[DeviceInfo]: ...
 ```
 
 ## Docstring Format
 
 ```python
-def complex_function(
-    param1: str,
-    param2: int | None = None
-) -> dict[str, Any]:
+def complex_function(param1: str, param2: int | None = None) -> dict[str, Any]:
     """Short description of function purpose.
 
     Longer description if needed, explaining the function's

@@ -74,9 +74,7 @@ def _setup_logging():
             logger.setLevel(logging.ERROR)
             logger.propagate = False
 
-    _LOGGER.debug(
-        "Configured logging for %d third-party libraries", len(third_party_loggers)
-    )
+    _LOGGER.debug("Configured logging for %d third-party libraries", len(third_party_loggers))
 
 
 # Initialize logging configuration
@@ -116,23 +114,15 @@ def _build_startup_summary(
 
     scan_interval = options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
     auto_discovery_default = options.get(CONF_AUTO_DISCOVERY, True)
-    discovery_interval_default = options.get(
-        CONF_DISCOVERY_INTERVAL, DEFAULT_DISCOVERY_INTERVAL
-    )
+    discovery_interval_default = options.get(CONF_DISCOVERY_INTERVAL, DEFAULT_DISCOVERY_INTERVAL)
     mt_refresh_enabled = options.get(CONF_MT_REFRESH_ENABLED, True)
-    mt_refresh_interval = options.get(
-        CONF_MT_REFRESH_INTERVAL, MT_REFRESH_COMMAND_INTERVAL
-    )
+    mt_refresh_interval = options.get(CONF_MT_REFRESH_INTERVAL, MT_REFRESH_COMMAND_INTERVAL)
 
-    static_interval = options.get(
-        CONF_STATIC_DATA_INTERVAL, STATIC_DATA_REFRESH_INTERVAL
-    )
+    static_interval = options.get(CONF_STATIC_DATA_INTERVAL, STATIC_DATA_REFRESH_INTERVAL)
     semi_static_interval = options.get(
         CONF_SEMI_STATIC_DATA_INTERVAL, SEMI_STATIC_DATA_REFRESH_INTERVAL
     )
-    dynamic_interval = options.get(
-        CONF_DYNAMIC_DATA_INTERVAL, DYNAMIC_DATA_REFRESH_INTERVAL
-    )
+    dynamic_interval = options.get(CONF_DYNAMIC_DATA_INTERVAL, DYNAMIC_DATA_REFRESH_INTERVAL)
 
     lines = [
         "Meraki Dashboard startup summary",
@@ -166,21 +156,15 @@ def _build_startup_summary(
         hub_scan_interval = hub_scan_intervals.get(
             hub_id, DEVICE_TYPE_SCAN_INTERVALS.get(hub.device_type, scan_interval)
         )
-        hub_auto_discovery_enabled = hub_auto_discovery.get(
-            hub_id, auto_discovery_default
-        )
-        hub_discovery_interval = hub_discovery_intervals.get(
-            hub_id, discovery_interval_default
-        )
+        hub_auto_discovery_enabled = hub_auto_discovery.get(hub_id, auto_discovery_default)
+        hub_discovery_interval = hub_discovery_intervals.get(hub_id, discovery_interval_default)
         selected_count = (
             sum(1 for device in hub.devices if device.get("serial") in selected_devices)
             if selected_devices
             else 0
         )
 
-        discovery_label = (
-            f"on({hub_discovery_interval}s)" if hub_auto_discovery_enabled else "off"
-        )
+        discovery_label = f"on({hub_discovery_interval}s)" if hub_auto_discovery_enabled else "off"
         selected_label = "all" if not selected_devices else str(selected_count)
         coordinator_label = "yes" if hub_id in coordinator_ids else "no"
 
@@ -195,8 +179,7 @@ def _build_startup_summary(
 
         if hub.device_type == SENSOR_TYPE_MT:
             has_mt15_mt40 = any(
-                device.get("model", "").upper() in ("MT15", "MT40")
-                for device in hub.devices
+                device.get("model", "").upper() in ("MT15", "MT40") for device in hub.devices
             )
             if not mt_refresh_enabled:
                 mt_refresh_label = "off"
@@ -315,9 +298,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             f"{entry.title} - {ORG_HUB_SUFFIX}",
             org_hub.base_url,
         )
-        device_registry.async_get_or_create(
-            config_entry_id=entry.entry_id, **org_device_info
-        )
+        device_registry.async_get_or_create(config_entry_id=entry.entry_id, **org_device_info)
 
         # Create network hubs for each network and device type
         _LOGGER.debug("Creating network hubs...")
@@ -325,9 +306,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.data[DOMAIN][entry.entry_id]["network_hubs"] = network_hubs
 
         if not network_hubs:
-            _LOGGER.warning(
-                "No network hubs were created - no compatible devices found"
-            )
+            _LOGGER.warning("No network hubs were created - no compatible devices found")
             # Only raise ConfigEntryNotReady if we're not in a test environment
             # and this looks like a real configuration issue
             if "pytest" not in sys.modules and not org_hub.networks:
@@ -382,11 +361,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
                     def _refresh_coordinator(entry_id: str, hub_key: str) -> None:
                         """Refresh coordinator if it still exists."""
-                        if entry_id in hass.data.get(
-                            DOMAIN, {}
-                        ) and hub_key in hass.data[DOMAIN][entry_id].get(
-                            "coordinators", {}
-                        ):
+                        if entry_id in hass.data.get(DOMAIN, {}) and hub_key in hass.data[DOMAIN][
+                            entry_id
+                        ].get("coordinators", {}):
                             coord = hass.data[DOMAIN][entry_id]["coordinators"][hub_key]
                             hass.async_create_task(coord.async_request_refresh())
 
@@ -409,7 +386,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         try:
             await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
         except Exception as platform_err:
-            _LOGGER.error("Failed to set up platforms: %s", platform_err, exc_info=True)
+            _LOGGER.error("Failed to set up platforms: %s", platform_err, exc_info=platform_err)
             # Platform setup failure should not fail the entire integration
             # The integration can still work with just the hubs
 
@@ -435,9 +412,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         return True
 
     except Exception as err:
-        _LOGGER.error(
-            "Failed to set up Meraki Dashboard integration: %s", err, exc_info=True
-        )
+        _LOGGER.error("Failed to set up Meraki Dashboard integration: %s", err, exc_info=err)
         # Clean up any partial setup
         if DOMAIN in hass.data and entry.entry_id in hass.data[DOMAIN]:
             data = hass.data[DOMAIN].pop(entry.entry_id, {})
@@ -482,9 +457,7 @@ async def _async_cleanup_entry_registries(hass: HomeAssistant, entry_id: str) ->
             len(device_entries),
         )
     except Exception as err:
-        _LOGGER.error(
-            "Failed to clean registry entries for %s: %s", entry_id, err, exc_info=True
-        )
+        _LOGGER.error("Failed to clean registry entries for %s: %s", entry_id, err, exc_info=err)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

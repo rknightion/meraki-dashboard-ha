@@ -23,9 +23,7 @@ from custom_components.meraki_dashboard.sensor import async_setup_entry
 class TestSensorPlatformSetup:
     """Test sensor platform setup with various configurations."""
 
-    async def test_async_setup_entry_with_mt_devices(
-        self, hass: HomeAssistant, load_json_fixture
-    ):
+    async def test_async_setup_entry_with_mt_devices(self, hass: HomeAssistant, load_json_fixture):
         """Test sensor setup with MT devices."""
         mt_devices = load_json_fixture("mt_devices.json")
 
@@ -143,9 +141,7 @@ class TestSensorEntityStates:
         coordinator.data = {
             device["serial"]: {
                 MT_SENSOR_TEMPERATURE: 22.5,
-                "readings": [
-                    {"metric": "temperature", "temperature": {"celsius": 22.5}}
-                ],
+                "readings": [{"metric": "temperature", "temperature": {"celsius": 22.5}}],
             }
         }
         coordinator.last_update_success = True
@@ -280,9 +276,7 @@ class TestSensorEntityAttributes:
         assert device["serial"] in sensor.unique_id
         assert MT_SENSOR_TEMPERATURE in sensor.unique_id
 
-    async def test_sensor_extra_state_attributes(
-        self, hass: HomeAssistant, load_json_fixture
-    ):
+    async def test_sensor_extra_state_attributes(self, hass: HomeAssistant, load_json_fixture):
         """Test sensor extra state attributes."""
         from custom_components.meraki_dashboard.devices.mt import (
             MT_SENSOR_DESCRIPTIONS,
@@ -314,9 +308,7 @@ class TestSensorEntityAttributes:
 class TestSensorEdgeCases:
     """Test sensor edge cases and error conditions."""
 
-    async def test_sensor_with_missing_data(
-        self, hass: HomeAssistant, load_json_fixture
-    ):
+    async def test_sensor_with_missing_data(self, hass: HomeAssistant, load_json_fixture):
         """Test sensor when coordinator data is missing."""
         from custom_components.meraki_dashboard.devices.mt import (
             MT_SENSOR_DESCRIPTIONS,

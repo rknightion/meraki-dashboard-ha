@@ -28,11 +28,11 @@ class IntegrationTestHelper:
 
     async def setup_meraki_integration(
         self,
-        devices: list[dict[str, Any]] = None,
+        devices: list[dict[str, Any]] | None = None,
         organization_id: str = "123456",
         api_key: str = "a1b2c3d4e5f6789012345678901234567890abcd",
-        selected_networks: list[str] = None,
-        selected_device_types: list[str] = None,
+        selected_networks: list[str] | None = None,
+        selected_device_types: list[str] | None = None,
     ) -> ConfigEntry:
         """Set up a complete Meraki integration with minimal configuration."""
         from custom_components.meraki_dashboard.const import DOMAIN
@@ -64,9 +64,7 @@ class IntegrationTestHelper:
 
         # Create config entry and add to hass using internal registry
         self._config_entry = hub_builder.build_config_entry(self.hass)
-        self.hass.config_entries._entries[self._config_entry.entry_id] = (
-            self._config_entry
-        )
+        self.hass.config_entries._entries[self._config_entry.entry_id] = self._config_entry
         if not hasattr(self.hass.config_entries, "_domain_index"):
             self.hass.config_entries._domain_index = {}
         self.hass.config_entries._domain_index.setdefault(DOMAIN, []).append(
@@ -92,57 +90,41 @@ class IntegrationTestHelper:
                     .build()
                 )
                 statuses.append(status)
-            self._mock_api.organizations.getOrganizationDevicesAvailabilities.return_value = statuses
+            self._mock_api.organizations.getOrganizationDevicesAvailabilities.return_value = (
+                statuses
+            )
 
         # Set up the integration
         async_api_mock = AsyncMock()
         async_api_mock.__aenter__.return_value = self._mock_api
         async_api_mock.__aexit__.return_value = None
 
-        with patch(
-            "meraki.aio.AsyncDashboardAPI",
-            return_value=async_api_mock,
-        ):
-            # Mock the platform setup functions
-            with patch(
-                "custom_components.meraki_dashboard.sensor.async_setup_entry",
+        with (
+            patch("meraki.aio.AsyncDashboardAPI", return_value=async_api_mock),
+            patch("custom_components.meraki_dashboard.sensor.async_setup_entry", return_value=True),
+            patch(
+                "custom_components.meraki_dashboard.binary_sensor.async_setup_entry",
                 return_value=True,
-            ):
-                with patch(
-                    "custom_components.meraki_dashboard.binary_sensor.async_setup_entry",
-                    return_value=True,
-                ):
-                    with patch(
-                        "custom_components.meraki_dashboard.button.async_setup_entry",
-                        return_value=True,
-                    ):
-                        # Mark entry as being set up to satisfy HA lifecycle checks
-                        self._config_entry._async_set_state(
-                            self.hass, ConfigEntryState.SETUP_IN_PROGRESS, None
-                        )
+            ),
+            patch("custom_components.meraki_dashboard.button.async_setup_entry", return_value=True),
+        ):
+            # Mark entry as being set up to satisfy HA lifecycle checks
+            self._config_entry._async_set_state(self.hass, ConfigEntryState.SETUP_IN_PROGRESS, None)
 
-                        # Import and call async_setup_entry directly
-                        from custom_components.meraki_dashboard import async_setup_entry
+            # Import and call async_setup_entry directly
+            from custom_components.meraki_dashboard import async_setup_entry
 
-                        result = await async_setup_entry(self.hass, self._config_entry)
-                        await self.hass.async_block_till_done()
-                        if not result:
-                            raise RuntimeError(
-                                "Failed to set up integration - async_setup_entry returned False"
-                            )
+            result = await async_setup_entry(self.hass, self._config_entry)
+            await self.hass.async_block_till_done()
+            if not result:
+                raise RuntimeError(
+                    "Failed to set up integration - async_setup_entry returned False"
+                )
 
-                        self._config_entry._async_set_state(
-                            self.hass, ConfigEntryState.LOADED, None
-                        )
-
-            # The config entry state is managed internally by Home Assistant
-            # We don't need to set it manually
+            self._config_entry._async_set_state(self.hass, ConfigEntryState.LOADED, None)
 
         # Store references to hubs
-        if (
-            DOMAIN in self.hass.data
-            and self._config_entry.entry_id in self.hass.data[DOMAIN]
-        ):
+        if DOMAIN in self.hass.data and self._config_entry.entry_id in self.hass.data[DOMAIN]:
             entry_data = self.hass.data[DOMAIN][self._config_entry.entry_id]
             self._org_hub = entry_data.get("organization_hub")
             self._network_hubs = entry_data.get("network_hubs", {})
@@ -156,28 +138,20 @@ class IntegrationTestHelper:
 
         # Configure mock API to return this data
         if self._mock_api and hasattr(self._mock_api, "sensor"):
-            if not hasattr(
-                self._mock_api.sensor, "getOrganizationSensorReadingsLatest"
-            ):
+            if not hasattr(self._mock_api.sensor, "getOrganizationSensorReadingsLatest"):
                 self._mock_api.sensor.getOrganizationSensorReadingsLatest = MagicMock()
 
             current_data = (
-                self._mock_api.sensor.getOrganizationSensorReadingsLatest.return_value
-                or []
+                self._mock_api.sensor.getOrganizationSensorReadingsLatest.return_value or []
             )
             current_data.extend(readings)
-            self._mock_api.sensor.getOrganizationSensorReadingsLatest.return_value = (
-                current_data
-            )
+            self._mock_api.sensor.getOrganizationSensorReadingsLatest.return_value = current_data
 
-    async def trigger_coordinator_update(self, network_id: str = None) -> None:
+    async def trigger_coordinator_update(self, network_id: str | None = None) -> None:
         """Trigger a coordinator update for testing."""
         from custom_components.meraki_dashboard.const import DOMAIN
 
-        if (
-            DOMAIN in self.hass.data
-            and self._config_entry.entry_id in self.hass.data[DOMAIN]
-        ):
+        if DOMAIN in self.hass.data and self._config_entry.entry_id in self.hass.data[DOMAIN]:
             coordinators = self.hass.data[DOMAIN][self._config_entry.entry_id].get(
                 "coordinators", {}
             )
@@ -197,7 +171,7 @@ class IntegrationTestHelper:
         self,
         serial: str = "Q2XX-XXXX-0001",
         network_id: str = "N_123456789",
-        metrics: list[str] = None,
+        metrics: list[str] | None = None,
     ) -> dict[str, Any]:
         """Create an MT device with sensor readings."""
         # Ensure mock API exists
@@ -258,9 +232,7 @@ class IntegrationTestHelper:
     async def unload_integration(self) -> bool:
         """Unload the integration."""
         if self._config_entry:
-            result = await self.hass.config_entries.async_unload(
-                self._config_entry.entry_id
-            )
+            result = await self.hass.config_entries.async_unload(self._config_entry.entry_id)
             await self.hass.async_block_till_done()
 
             # Clear cached references to prevent issues on reload
@@ -291,8 +263,6 @@ class IntegrationTestHelper:
         from custom_components.meraki_dashboard import async_unload_entry
         from custom_components.meraki_dashboard.const import DOMAIN
 
-        if self._config_entry and self._config_entry.entry_id in self.hass.data.get(
-            DOMAIN, {}
-        ):
+        if self._config_entry and self._config_entry.entry_id in self.hass.data.get(DOMAIN, {}):
             await async_unload_entry(self.hass, self._config_entry)
             await self.hass.async_block_till_done()
