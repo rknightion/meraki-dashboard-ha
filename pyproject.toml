@@ -25,7 +25,7 @@ dev = [
     "homeassistant>=2026.6.4",
     "homeassistant-stubs>=2026.6.4",
     "ruff==0.17.6",
-    "ty==1.0.0",
+    "ty==1.1.0",
     "bandit",
     "types-requests",
     "types-PyYAML",
