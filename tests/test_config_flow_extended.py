@@ -1,4 +1,4 @@
-"""Extended config flow tests using pytest-homeassistant-custom-component features."""
+"""Extended config flow tests using pytest-homeassistant features."""
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -6,7 +6,7 @@ import pytest
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.meraki_dashboard.const import (
     CONF_API_KEY,
@@ -167,7 +167,7 @@ class TestConfigFlowDeviceSelection:
 
 @pytest.mark.usefixtures("enable_custom_integrations")
 class TestConfigFlowOptionsFlow:
-    """Test options flow with pytest-homeassistant-custom-component fixtures."""
+    """Test options flow with pytest-homeassistant fixtures."""
 
     async def test_options_flow_basic(self, hass: HomeAssistant):
         """Test basic options flow initialization."""

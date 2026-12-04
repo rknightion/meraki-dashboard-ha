@@ -36,8 +36,8 @@ Install through HACS, then add the integration:
    search for **Meraki Dashboard**, and enter the API key.
 4. Pick your organization, then optionally narrow to specific MT devices.
 
-Requires Home Assistant 2024.1.0 or newer. As of v0.38.0 this integration is
-MT-sensor-only.
+See the [supported Home Assistant minimum](https://github.com/rknightion/meraki-dashboard-ha#prerequisites).
+As of v0.38.0 this integration is MT-sensor-only.
 
 ## Key Features
 

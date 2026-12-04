@@ -1,10 +1,10 @@
-"""Extended binary sensor tests using pytest-homeassistant-custom-component."""
+"""Extended binary sensor tests using pytest-homeassistant."""
 
 from unittest.mock import MagicMock
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.meraki_dashboard.binary_sensor import (
     MT_BINARY_SENSOR_DESCRIPTIONS,

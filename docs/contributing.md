@@ -6,7 +6,7 @@ Thank you for your interest in contributing to the Meraki Dashboard Home Assista
 
 ### Prerequisites
 
-- Python 3.14.2 or newer
+- Python 3.14.2 or later in the 3.14 line
 - [uv](https://docs.astral.sh/uv/) - `just setup`, `just test` and `just lint` all run through it
 - [Just](https://just.systems/) command runner
 - Home Assistant development environment

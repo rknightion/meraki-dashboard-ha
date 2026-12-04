@@ -9,7 +9,7 @@ from freezegun import freeze_time
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import State
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
-from pytest_homeassistant_custom_component.common import (
+from pytest_homeassistant.common import (
     mock_restore_cache_with_extra_data,
 )
 

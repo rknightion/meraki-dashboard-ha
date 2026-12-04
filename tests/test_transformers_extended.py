@@ -1,4 +1,4 @@
-"""Extended data transformer tests using pytest-homeassistant-custom-component."""
+"""Extended data transformer tests using pytest-homeassistant."""
 
 from custom_components.meraki_dashboard.const import (
     MT_SENSOR_BATTERY,

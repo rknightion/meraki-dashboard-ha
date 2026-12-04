@@ -51,7 +51,7 @@ async def test_convert_intervals_to_seconds(hass: HomeAssistant, mock_config_ent
 
 
 async def test_async_migrate_to_version_2_adds_defaults(hass: HomeAssistant):
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     entry = MockConfigEntry(domain="meraki_dashboard", data={}, options={}, entry_id="test")
     migration = ConfigMigration(hass, entry)

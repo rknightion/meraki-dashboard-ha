@@ -107,11 +107,11 @@ Assistant validation workflows.
 
 ## Python floor
 
-Development and tests stay on Python 3.14 because current Home Assistant needs Python 3.14.2 or
-newer. Code under `custom_components/` runs inside the user's Home Assistant interpreter.
-`hacs.json` advertises a 2024.1.0 floor, which ships Python 3.11. Ruff uses that floor for shipped
-code only. Do not raise it with the development interpreter: the formatter could emit syntax that
-fails to import for users on the floor.
+Home Assistant 2026.12.0 is the supported minimum. Keep the HACS minimum and the locked Home
+Assistant and `pytest-homeassistant` versions aligned so CI exercises that floor. Code under
+`custom_components/` runs inside the user's Home Assistant interpreter. Development and tests
+stay on Python 3.14 (at least 3.14.2), an exception to the Python 3.15 standard. The existing Ruff
+syntax target for shipped code is unchanged.
 
 ## Development trust store
 

@@ -82,7 +82,7 @@ This integration follows Home Assistant best practices:
 
 ## Prerequisites
 
-- Home Assistant 2024.1.0 or newer
+- Home Assistant 2026.12.0 or newer. Upgrade Home Assistant before updating the integration.
 - Cisco Meraki Dashboard account with API access
 - At least one Meraki network with MT environmental sensors
 
