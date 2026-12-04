@@ -1,4 +1,4 @@
-"""Extended error handling tests using pytest-homeassistant-custom-component."""
+"""Extended error handling tests using pytest-homeassistant."""
 
 import asyncio
 

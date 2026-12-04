@@ -122,7 +122,7 @@ New tests added:
        # Test with realistic device data
    ```
 
-2. **Testing with pytest-homeassistant-custom-component**
+2. **Testing with pytest-homeassistant**
    ```python
    @pytest.mark.usefixtures("enable_custom_integrations")
    class TestConfigFlow:
@@ -233,6 +233,6 @@ To reach 90%+ overall coverage, we still need:
 
 - Some tests are templates and may need adjustment based on actual implementation
 - Fixtures use realistic data from Meraki API documentation
-- Tests follow pytest-homeassistant-custom-component patterns
+- Tests follow pytest-homeassistant patterns
 - All new tests are documented with clear docstrings
 - Edge cases and error conditions are thoroughly covered

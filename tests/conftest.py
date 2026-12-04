@@ -11,7 +11,7 @@ import pytest
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.meraki_dashboard.const import (
     CONF_API_KEY,
@@ -304,10 +304,10 @@ def load_json_fixture():
 
 @pytest.fixture
 def mock_aioclient():
-    """Provide aioclient_mock from pytest-homeassistant-custom-component.
+    """Provide aioclient_mock from pytest-homeassistant.
 
     This fixture can be used to mock HTTP requests made by aiohttp.
-    It's already provided by pytest-homeassistant-custom-component but
+    It's already provided by pytest-homeassistant but
     we document it here for convenience.
 
     Usage:
@@ -317,7 +317,7 @@ def mock_aioclient():
                 json={"data": "test"}
             )
     """
-    # Note: The actual fixture is provided by pytest-homeassistant-custom-component
+    # Note: The actual fixture is provided by pytest-homeassistant
     # This is just documentation
 
 

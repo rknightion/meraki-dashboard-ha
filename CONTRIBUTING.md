@@ -14,11 +14,10 @@ facts is edited here; changes to the rest go to that repository.
 meraki-dashboard-ha is a Home Assistant custom integration for Cisco Meraki MT environmental sensors.
 MT sensors are the whole scope: another device family needs an explicit maintainer decision first.
 
-Development needs `uv`, `just` and Python 3.14. `just setup` installs the locked dependencies and the
-pre-commit hooks, and the repository's `.devcontainer.json` gives a ready environment if you prefer a
-container. The shipped code under `custom_components/` runs inside Home Assistant, whose 2024.1.0 floor
-ships Python 3.11, so it must stay valid for 3.11 even though development runs on 3.14. Do not raise
-the Ruff target for `custom_components/` to match.
+Development needs `uv`, `just` and Python 3.14.2 or later in the 3.14 line. `just setup` installs
+the locked dependencies and pre-commit hooks. The repository's `.devcontainer.json` gives a ready
+environment if you prefer a container. Upgrade the locked `homeassistant` and `pytest-homeassistant`
+versions together when changing the supported minimum.
 
 Tests use the builders in `tests/builders/` and never a live Meraki organization, so `just check` needs
 no Meraki account or API key. No test organization holds every device model, so say in the pull

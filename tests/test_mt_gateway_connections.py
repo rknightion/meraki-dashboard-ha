@@ -119,7 +119,7 @@ async def test_sensor_data_survives_gateway_connections_failure(org_hub_factory)
 
 
 def _make_config_entry():
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     from custom_components.meraki_dashboard.const import (
         CONF_API_KEY,

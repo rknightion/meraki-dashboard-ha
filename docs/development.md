@@ -17,7 +17,7 @@ This guide covers the development environment, tooling, and coding standards for
 
 ### Prerequisites
 
-- Python 3.14.2+
+- Python 3.14.2 or later in the 3.14 line
 - [uv](https://docs.astral.sh/uv/) - the package manager every recipe uses; there is no Poetry path
 - [Just](https://just.systems/) command runner
 - Git

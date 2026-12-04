@@ -7,7 +7,7 @@ authors = [
 ]
 license = {text = "Apache-2.0"}
 readme = "README.md"
-requires-python = ">=3.14.2"
+requires-python = ">=3.14.2,<3.15"
 keywords = ["homeassistant", "meraki", "cisco", "iot", "sensors"]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -22,15 +22,15 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "homeassistant>=2026.6.4",
-    "homeassistant-stubs>=2026.6.4",
+    "homeassistant==2026.12.0",
     "ruff==0.17.6",
     "ty==1.1.0",
     "bandit",
     "types-requests",
     "types-PyYAML",
     "marshmallow",
-    "pytest-homeassistant-custom-component>=0.13.300",
+    "pytest-homeassistant==2026.12.0",
+    "pytest-cov",
     "pre-commit>=4.6.2",
 ]
 
@@ -73,6 +73,8 @@ norecursedirs = [".git", ".tox", "dist", "build", "*.egg", "venv"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 addopts = [
+    # Let Home Assistant install its httpx alias before respx loads. Its HTTP fixtures still use respx.
+    "-p", "no:respx",
     "--strict-markers",
     "--strict-config",
     "--cov=custom_components.meraki_dashboard",
@@ -118,7 +120,7 @@ skips = ["B101", "B601"]
 extend = ".github/python/ruff.toml"
 
 [tool.ruff.per-file-target-version]
-# Keep shipped code on the Python 3.11 floor set by Home Assistant 2024.1.
+# Keep the existing syntax target for shipped code to avoid unrelated reformatting.
 "custom_components/**/*.py" = "py311"
 
 [tool.ruff.lint]
