@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 from collections import defaultdict
@@ -292,10 +293,8 @@ class MTRefreshService:
                     self._failure_counts[serial] = 0
 
             batch_id = "unknown"
-            try:
+            with contextlib.suppress(json.JSONDecodeError, AttributeError):
                 batch_id = json.loads(response_text).get("id", "unknown")
-            except (json.JSONDecodeError, AttributeError):
-                pass
             _LOGGER.debug(
                 "Action batch successful: sensor refresh commands queued (batchId=%s)",
                 batch_id,

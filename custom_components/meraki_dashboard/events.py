@@ -29,6 +29,7 @@ class MerakiEventHandler:
         """Initialize the event handler."""
         self.hass = hass
         self._event_service = MerakiEventService(hass)
+        self._background_tasks: set[asyncio.Task[None]] = set()
         # Maintain references for backward compatibility
         self._previous_states = self._event_service._previous_states
         self._logged_missing_devices = self._event_service._logged_missing_devices
@@ -54,13 +55,15 @@ class MerakiEventHandler:
             loop = asyncio.get_event_loop()
             if loop.is_running():
                 # If we're already in an event loop, create a task
-                asyncio.create_task(
+                task = asyncio.create_task(
                     self._event_service.track_sensor_changes(
                         device_serial,
                         sensor_readings,
                         cast(MerakiDeviceData, device_info),
                     )
                 )
+                self._background_tasks.add(task)
+                task.add_done_callback(self._background_tasks.discard)
             else:
                 # Otherwise run it synchronously
                 loop.run_until_complete(

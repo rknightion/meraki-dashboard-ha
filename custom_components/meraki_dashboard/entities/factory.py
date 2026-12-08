@@ -204,10 +204,8 @@ class EntityFactory:
 
         for metric in potential_metrics:
             # Check if device reports this metric
-            if (
-                metric in sensor_data
-                or metric == MT_SENSOR_INDOOR_AIR_QUALITY
-                and "tvoc" in sensor_data
+            if metric in sensor_data or (
+                metric == MT_SENSOR_INDOOR_AIR_QUALITY and "tvoc" in sensor_data
             ):
                 available_metrics.append(metric)
             # Add more special cases as needed

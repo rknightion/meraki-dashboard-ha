@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 from collections.abc import Callable
 from functools import wraps
@@ -237,10 +238,8 @@ def _handle_client_response_error(
         # Rate limit error
         retry_after = None
         if err.headers and "Retry-After" in err.headers:
-            try:
+            with contextlib.suppress(ValueError, TypeError):
                 retry_after = int(err.headers["Retry-After"])
-            except (ValueError, TypeError):
-                pass
 
         if log_errors:
             _LOGGER.warning(

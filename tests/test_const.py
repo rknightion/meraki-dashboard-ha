@@ -279,7 +279,7 @@ class TestEventConstants:
 
     def test_event_type(self):
         """Test event type constant."""
-        assert EVENT_TYPE == f"{DOMAIN}_event"
+        assert f"{DOMAIN}_event" == EVENT_TYPE
         assert isinstance(EVENT_TYPE, str)
 
     def test_event_data_keys(self):

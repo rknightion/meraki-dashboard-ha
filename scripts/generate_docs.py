@@ -451,13 +451,9 @@ def has_device_entities(
 ) -> bool:
     """Return True if any description dicts exist for a device type."""
     prefix = f"{device_type.upper()}_"
-    for name in sensor_dicts:
-        if name.startswith(prefix):
-            return True
-    for name in binary_dicts:
-        if name.startswith(prefix):
-            return True
-    return False
+    return any(name.startswith(prefix) for name in sensor_dicts) or any(
+        name.startswith(prefix) for name in binary_dicts
+    )
 
 
 def main() -> int:

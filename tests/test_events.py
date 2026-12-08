@@ -262,7 +262,7 @@ class TestEventConstants:
 
     def test_event_type_format(self):
         """Test event type constant format."""
-        assert EVENT_TYPE == f"{DOMAIN}_event"
+        assert f"{DOMAIN}_event" == EVENT_TYPE
         assert "meraki_dashboard" in EVENT_TYPE
 
     def test_event_data_keys(self):
