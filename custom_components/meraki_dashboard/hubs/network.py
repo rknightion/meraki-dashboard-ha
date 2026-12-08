@@ -570,6 +570,9 @@ class MerakiNetworkHub:
             if isinstance(timestamp_str, str):
                 # Keep explicit UTC suffix normalisation before parsing SDK timestamps.
                 timestamp = datetime.fromisoformat(timestamp_str.replace("Z", "+00:00"))  # noqa: FURB162
+                if timestamp.tzinfo is None:
+                    # A naive timestamp cannot be compared with the aware current time.
+                    return False
             else:
                 timestamp = datetime.fromtimestamp(timestamp_str, tz=UTC)
 
