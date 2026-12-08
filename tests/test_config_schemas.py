@@ -276,7 +276,7 @@ class TestTieredRefreshConfig:
     def test_invalid_interval_relationship(self):
         """Test invalid interval relationships."""
         # Dynamic >= semi-static
-        with pytest.raises(ConfigurationError, match="Dynamic interval.*must be less than"):
+        with pytest.raises(ConfigurationError, match=r"Dynamic interval.*must be less than"):
             TieredRefreshConfig(
                 static_interval=7200,
                 semi_static_interval=3600,
@@ -284,7 +284,7 @@ class TestTieredRefreshConfig:
             )
 
         # Semi-static >= static
-        with pytest.raises(ConfigurationError, match="Semi-static interval.*must be less than"):
+        with pytest.raises(ConfigurationError, match=r"Semi-static interval.*must be less than"):
             TieredRefreshConfig(
                 static_interval=7200,
                 semi_static_interval=7200,

@@ -749,11 +749,7 @@ class MerakiOrganizationHub:
             )
 
             # Check if any devices match the type prefixes or productType mapping
-            for device in network_devices:
-                if device_matches_type(device, device_type):
-                    return True
-
-            return False
+            return any(device_matches_type(device, device_type) for device in network_devices)
 
         except Exception as err:  # noqa: BLE001 - A failed lookup leaves eligibility unconfirmed.
             _LOGGER.error("Error checking device types for network %s: %s", network_id, err)

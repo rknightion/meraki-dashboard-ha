@@ -392,6 +392,81 @@ def get_device_display_name(device: dict[str, Any] | MerakiDeviceData) -> str:
     return "Unknown Device"
 
 
+_MT_ALL_CAPABILITIES: frozenset[str] = frozenset(
+    {
+        "temperature",
+        "humidity",
+        "battery",
+        "water",
+        "indoorAirQuality",
+        "tvoc",
+        "noise",
+        "pm25",
+        "co2",
+        "door",
+        "button",
+        "realPower",
+        "apparentPower",
+        "voltage",
+        "current",
+        "frequency",
+        "powerFactor",
+        "downstreamPower",
+        "remoteLockoutSwitch",
+    }
+)
+
+_MT_MODEL_CAPABILITIES: dict[str, frozenset[str]] = {
+    # Temperature and humidity sensor
+    "MT10": frozenset({"temperature", "humidity", "battery"}),
+    # Temperature probe sensor (external probe)
+    "MT11": frozenset({"temperature", "battery"}),
+    # Water leak detection sensor
+    "MT12": frozenset({"water", "battery"}),
+    # Indoor air quality sensor
+    "MT14": frozenset(
+        {
+            "temperature",
+            "humidity",
+            "battery",
+            "indoorAirQuality",
+            "tvoc",
+            "noise",
+            "pm25",
+        }
+    ),
+    # Indoor air quality with CO2 sensor
+    "MT15": frozenset(
+        {
+            "temperature",
+            "humidity",
+            "indoorAirQuality",
+            "pm25",
+            "noise",
+            "tvoc",
+            "co2",
+        }
+    ),
+    # Door/open-close sensor
+    "MT20": frozenset({"door", "battery"}),
+    # Smart automation button
+    "MT30": frozenset({"button", "battery"}),
+    # Smart power controller (energy switch) with binary sensors
+    "MT40": frozenset(
+        {
+            "realPower",
+            "apparentPower",
+            "voltage",
+            "current",
+            "frequency",
+            "powerFactor",
+            "downstreamPower",
+            "remoteLockoutSwitch",
+        }
+    ),
+}
+
+
 def create_device_capability_filter(device_model: str, device_type: str) -> set[str]:
     """Create device capability filter based on model and type.
 
@@ -405,81 +480,7 @@ def create_device_capability_filter(device_model: str, device_type: str) -> set[
     if device_type == "MT":
         # MT (Environmental) sensors have model-specific capabilities
         # These keys must match the API metric names, not the sensor description keys
-        if device_model == "MT10":
-            # Temperature and humidity sensor
-            return {"temperature", "humidity", "battery"}
-        elif device_model == "MT11":
-            # Temperature probe sensor (external probe)
-            return {"temperature", "battery"}
-        elif device_model == "MT12":
-            # Water leak detection sensor
-            return {"water", "battery"}
-        elif device_model == "MT14":
-            # Indoor air quality sensor
-            return {
-                "temperature",
-                "humidity",
-                "battery",
-                "indoorAirQuality",
-                "tvoc",
-                "noise",
-                "pm25",
-            }
-        elif device_model == "MT15":
-            # Indoor air quality with CO2 sensor
-            return {
-                "temperature",
-                "humidity",
-                "indoorAirQuality",
-                "pm25",
-                "noise",
-                "tvoc",
-                "co2",
-            }
-        elif device_model == "MT20":
-            # Door/open-close sensor
-            return {
-                "door",
-                "battery",
-            }
-        elif device_model == "MT30":
-            # Smart automation button
-            return {"button", "battery"}
-        elif device_model == "MT40":
-            # Smart power controller (energy switch) with binary sensors
-            return {
-                "realPower",
-                "apparentPower",
-                "voltage",
-                "current",
-                "frequency",
-                "powerFactor",
-                "downstreamPower",
-                "remoteLockoutSwitch",
-            }
-        else:
-            # Return everything as a fallback
-            return {
-                "temperature",
-                "humidity",
-                "battery",
-                "water",
-                "indoorAirQuality",
-                "tvoc",
-                "noise",
-                "pm25",
-                "co2",
-                "door",
-                "button",
-                "realPower",
-                "apparentPower",
-                "voltage",
-                "current",
-                "frequency",
-                "powerFactor",
-                "downstreamPower",
-                "remoteLockoutSwitch",
-            }
+        return set(_MT_MODEL_CAPABILITIES.get(device_model, _MT_ALL_CAPABILITIES))
 
     return set()
 
