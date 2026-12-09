@@ -12,10 +12,13 @@ This guide covers installing, configuring, and verifying the Meraki Dashboard Ho
 
 Before you begin, ensure you have:
 
-- Home Assistant at or above the [supported minimum](https://github.com/rknightion/meraki-dashboard-ha#prerequisites)
+- Home Assistant 2026.12.0 or newer
 - A Cisco Meraki Dashboard account with API access
 - Your Meraki API key
 - At least one Meraki organization with MT environmental sensors
+
+Before updating the integration, upgrade Home Assistant to at least 2026.12.0. Earlier versions
+are unsupported and the integration may fail to load.
 
 ## Installation
 
