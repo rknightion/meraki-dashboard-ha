@@ -22,14 +22,14 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "homeassistant==2026.12.1",
+    "homeassistant==2026.12.2",
     "ruff==0.17.7",
     "ty==1.4.0",
     "bandit",
     "types-requests",
     "types-PyYAML",
     "marshmallow",
-    "pytest-homeassistant==2026.12.1",
+    "pytest-homeassistant==2026.12.2",
     "pytest-cov",
     "pre-commit>=4.6.2",
 ]
