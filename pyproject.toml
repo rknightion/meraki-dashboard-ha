@@ -29,7 +29,7 @@ dev = [
     "types-requests",
     "types-PyYAML",
     "marshmallow",
-    "pytest-homeassistant==2026.12.1",
+    "pytest-homeassistant==2026.12.2",
     "pytest-cov",
     "pre-commit>=4.6.2",
 ]
