@@ -11,6 +11,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.41.1](https://github.com/rknightion/meraki-dashboard-ha/compare/v0.41.0...v0.41.1) (2026-12-12)
+
+
+### Miscellaneous Chores
+
+* **deps:** update rknightion/.github action to v1.48.3 ([#683](https://github.com/rknightion/meraki-dashboard-ha/issues/683)) ([d9e5807](https://github.com/rknightion/meraki-dashboard-ha/commit/d9e580763fda422b6616187c6faf806c0a7f2c4e))
+* **deps:** update rknightion/.github action to v1.48.3 ([#684](https://github.com/rknightion/meraki-dashboard-ha/issues/684)) ([faff1bb](https://github.com/rknightion/meraki-dashboard-ha/commit/faff1bb124df71616e636d5501874a5e26e55e64))
+* **vended:** sync from rknightion/.github main ([#685](https://github.com/rknightion/meraki-dashboard-ha/issues/685)) ([46d64fe](https://github.com/rknightion/meraki-dashboard-ha/commit/46d64fea2fb962cec54068d0b3c87eb965c79b4b))
+
 ## [0.41.0](https://github.com/rknightion/meraki-dashboard-ha/compare/v0.40.1...v0.41.0) (2026-12-11)
 
 
