@@ -3,15 +3,36 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.sensor import (
+    SensorDeviceClass,
     SensorEntityDescription,
     SensorStateClass,
 )
+from homeassistant.const import UnitOfTime
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity import EntityCategory
 
+from ..const import (
+    ATTR_ASSURANCE_RECENT_ALERTS,
+    ORG_SENSOR_ASSURANCE_ACTIVE,
+    ORG_SENSOR_ASSURANCE_CONFIGURATION,
+    ORG_SENSOR_ASSURANCE_CONNECTIVITY,
+    ORG_SENSOR_ASSURANCE_CRITICAL,
+    ORG_SENSOR_ASSURANCE_DEVICE_HEALTH,
+    ORG_SENSOR_ASSURANCE_EXPERIENCE,
+    ORG_SENSOR_ASSURANCE_INFORMATIONAL,
+    ORG_SENSOR_ASSURANCE_INSIGHTS,
+    ORG_SENSOR_ASSURANCE_OTHER,
+    ORG_SENSOR_ASSURANCE_RESOLUTION_AGE,
+    ORG_SENSOR_ASSURANCE_WARNING,
+    SIGNAL_ASSURANCE_ALERTS_UPDATED,
+)
 from ..entities.base import MerakiHubSensorEntity
+
+if TYPE_CHECKING:
+    from ..hubs.organization import MerakiOrganizationHub
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -62,6 +83,74 @@ ORG_HUB_SENSOR_DESCRIPTIONS: dict[str, SensorEntityDescription] = {
         state_class=SensorStateClass.TOTAL_INCREASING,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement="s",
+    ),
+    ORG_SENSOR_ASSURANCE_ACTIVE: SensorEntityDescription(
+        key=ORG_SENSOR_ASSURANCE_ACTIVE,
+        name="Active assurance alerts",
+        translation_key=ORG_SENSOR_ASSURANCE_ACTIVE,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    ORG_SENSOR_ASSURANCE_CRITICAL: SensorEntityDescription(
+        key=ORG_SENSOR_ASSURANCE_CRITICAL,
+        name="Critical assurance alerts",
+        translation_key=ORG_SENSOR_ASSURANCE_CRITICAL,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    ORG_SENSOR_ASSURANCE_WARNING: SensorEntityDescription(
+        key=ORG_SENSOR_ASSURANCE_WARNING,
+        name="Warning assurance alerts",
+        translation_key=ORG_SENSOR_ASSURANCE_WARNING,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    ORG_SENSOR_ASSURANCE_INFORMATIONAL: SensorEntityDescription(
+        key=ORG_SENSOR_ASSURANCE_INFORMATIONAL,
+        name="Informational assurance alerts",
+        translation_key=ORG_SENSOR_ASSURANCE_INFORMATIONAL,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    ORG_SENSOR_ASSURANCE_CONFIGURATION: SensorEntityDescription(
+        key=ORG_SENSOR_ASSURANCE_CONFIGURATION,
+        name="Configuration assurance alerts",
+        translation_key=ORG_SENSOR_ASSURANCE_CONFIGURATION,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    ORG_SENSOR_ASSURANCE_CONNECTIVITY: SensorEntityDescription(
+        key=ORG_SENSOR_ASSURANCE_CONNECTIVITY,
+        name="Connectivity assurance alerts",
+        translation_key=ORG_SENSOR_ASSURANCE_CONNECTIVITY,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    ORG_SENSOR_ASSURANCE_DEVICE_HEALTH: SensorEntityDescription(
+        key=ORG_SENSOR_ASSURANCE_DEVICE_HEALTH,
+        name="Device health assurance alerts",
+        translation_key=ORG_SENSOR_ASSURANCE_DEVICE_HEALTH,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    ORG_SENSOR_ASSURANCE_EXPERIENCE: SensorEntityDescription(
+        key=ORG_SENSOR_ASSURANCE_EXPERIENCE,
+        name="Experience metrics assurance alerts",
+        translation_key=ORG_SENSOR_ASSURANCE_EXPERIENCE,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    ORG_SENSOR_ASSURANCE_INSIGHTS: SensorEntityDescription(
+        key=ORG_SENSOR_ASSURANCE_INSIGHTS,
+        name="Insights assurance alerts",
+        translation_key=ORG_SENSOR_ASSURANCE_INSIGHTS,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    ORG_SENSOR_ASSURANCE_OTHER: SensorEntityDescription(
+        key=ORG_SENSOR_ASSURANCE_OTHER,
+        name="Other assurance alerts",
+        translation_key=ORG_SENSOR_ASSURANCE_OTHER,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    ORG_SENSOR_ASSURANCE_RESOLUTION_AGE: SensorEntityDescription(
+        key=ORG_SENSOR_ASSURANCE_RESOLUTION_AGE,
+        name="Time since last assurance alert resolution",
+        translation_key=ORG_SENSOR_ASSURANCE_RESOLUTION_AGE,
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        suggested_display_precision=0,
     ),
 }
 
@@ -223,6 +312,54 @@ class MerakiHubApiThrottleWaitSecondsTotalSensor(MerakiHubSensorEntity):
     def native_value(self) -> float:  # ty: ignore[incompatible-property-override]
         """Return total throttle wait time in seconds."""
         return round(self._organization_hub.api_throttle_wait_seconds_total, 2)
+
+
+class MerakiAssuranceSensor(MerakiHubSensorEntity):
+    """One count or timing metric from the organisation's Assurance snapshot."""
+
+    _attr_should_poll = False
+
+    def __init__(
+        self,
+        organization_hub: MerakiOrganizationHub,
+        description: SensorEntityDescription,
+        config_entry_id: str,
+    ) -> None:
+        """Bind the description to one metric on the shared organisation hub."""
+        super().__init__(organization_hub, description, config_entry_id, "org")
+        self._organization_hub = organization_hub
+
+    async def async_added_to_hass(self) -> None:
+        """Write a new state after the hub completes each refresh."""
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass,
+                f"{SIGNAL_ASSURANCE_ALERTS_UPDATED}_{self._config_entry_id}",
+                self.async_write_ha_state,
+            )
+        )
+
+    @property
+    def available(self) -> bool:
+        """A missing result is unavailable; a measured zero remains valid."""
+        return self.native_value is not None
+
+    @property
+    def native_value(self) -> int | float | None:  # ty: ignore[incompatible-property-override]
+        """Read the latest value from the hub."""
+        return self._organization_hub.assurance_alerts.values.get(self.entity_description.key)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Only the total count carries the bounded recent alerts sample."""
+        if self.entity_description.key == ORG_SENSOR_ASSURANCE_ACTIVE and self.available:
+            return {
+                ATTR_ASSURANCE_RECENT_ALERTS: list(
+                    self._organization_hub.assurance_alerts.recent_alerts
+                )
+            }
+        return {}
 
 
 class MerakiNetworkDeviceCountSensor(MerakiHubSensorEntity):

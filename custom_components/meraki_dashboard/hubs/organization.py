@@ -7,13 +7,15 @@ import logging
 import threading
 from collections import deque
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, cast
 
 import meraki.aio
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.event import async_track_time_interval
 from meraki.exceptions import APIError, AsyncAPIError
 
 from ..const import (
@@ -23,18 +25,27 @@ from ..const import (
     API_RATE_LIMIT_PER_SECOND,
     API_THROTTLE_WINDOW_MINUTES,
     CONF_BASE_URL,
+    CONF_DYNAMIC_DATA_INTERVAL,
     DEFAULT_BASE_URL,
     DEVICE_TYPE_SCAN_INTERVALS,
+    DYNAMIC_DATA_REFRESH_INTERVAL,
     MIN_SCAN_INTERVAL,
+    ORG_SENSOR_ASSURANCE_ACTIVE,
+    SEMI_STATIC_DATA_REFRESH_INTERVAL,
     SENSOR_TYPE_MT,
+    SIGNAL_ASSURANCE_ALERTS_UPDATED,
     USER_AGENT,
 )
+from ..data.transformers import transformer_registry
+from ..exceptions import APIError as IntegrationAPIError
 from ..exceptions import MerakiApiError
 from ..types import (
+    AssuranceAlertsData,
     MerakiApiClient,
     NetworkData,
     OrganizationData,
 )
+from ..utils import cache_api_response, get_cached_api_response
 from ..utils.device_info import device_matches_type
 from ..utils.error_handling import handle_api_errors
 from ..utils.rate_limiter import MerakiRateLimiter
@@ -191,6 +202,8 @@ class MerakiOrganizationHub:
         self.licenses_expiring_count = 0
         self.recent_alerts: list[dict[str, str]] = []
         self.active_alerts_count = 0
+        self.assurance_alerts = AssuranceAlertsData()
+        self._assurance_refresh_task: asyncio.Task[None] | None = None
         self.device_statuses: list[dict[str, Any]] = []
         self.device_status_overview: dict[str, Any] = {}
 
@@ -602,12 +615,14 @@ class MerakiOrganizationHub:
             _LOGGER.debug("Found %d networks in organization", len(self.networks))
             self.last_api_call_error = None
 
-            # MT-only minimal-health: the org hub no longer runs tiered
-            # license/alert/clients/memory/device-status refresh timers. The
-            # only surviving org diagnostics are the API-status counters
-            # (backed by the rate limiter) and the per-network device count.
-            # MT readings/gateway-connections are pulled on demand by the
-            # coordinators via the short-TTL-cached org-wide fetchers.
+            # Assurance polling is optional telemetry, not a setup dependency.
+            interval = self.config_entry.options.get(
+                CONF_DYNAMIC_DATA_INTERVAL, DYNAMIC_DATA_REFRESH_INTERVAL
+            )
+            self._dynamic_data_unsub = async_track_time_interval(
+                self.hass, self._schedule_assurance_refresh, timedelta(seconds=interval)
+            )
+            self._schedule_assurance_refresh()
 
             # Track setup completion time
             self._last_setup_time = datetime.now(UTC)
@@ -734,15 +749,89 @@ class MerakiOrganizationHub:
 
         return network_hubs
 
+    @callback
+    def _schedule_assurance_refresh(self, _now: datetime | None = None) -> None:
+        """Start a refresh unless the previous tick is still running."""
+        if self._assurance_refresh_task is None or self._assurance_refresh_task.done():
+            self._assurance_refresh_task = self.hass.async_create_task(
+                self.async_refresh_assurance_alerts()
+            )
+
+    @handle_api_errors(convert_auth_errors=False, convert_connection_errors=False)
+    @with_standard_retries()
+    async def _async_fetch_assurance_rows(
+        self, method: Callable[..., Any], **kwargs: Any
+    ) -> list[Any] | None:
+        """Read one optional Assurance endpoint, accepting both SDK shapes."""
+        response = await self.async_api_call(
+            method, self.organization_id, priority=API_PRIORITY_LOW, **kwargs
+        )
+        rows = response.get("items") if isinstance(response, dict) else response
+        return rows if isinstance(rows, list) else None
+
+    async def async_refresh_assurance_alerts(self) -> None:
+        """Refresh organisation alert entities independently of MT polling."""
+        if self.dashboard is None:
+            return
+
+        async def fetch_optional(method: Callable[..., Any], **kwargs: Any) -> list[Any] | None:
+            try:
+                return await self._async_fetch_assurance_rows(method, **kwargs)
+            except IntegrationAPIError as err:
+                _LOGGER.debug("Assurance read unavailable (%s)", type(err).__name__)
+                return None
+
+        api = self.dashboard.organizations
+        cache_key = f"assurance_taxonomy_{self.config_entry.entry_id}"
+        taxonomy = get_cached_api_response(cache_key)
+        if taxonomy is None:
+            taxonomy = await fetch_optional(api.getOrganizationAssuranceAlertsTaxonomyTypes)
+            if taxonomy is not None:
+                cache_api_response(cache_key, taxonomy, ttl=SEMI_STATIC_DATA_REFRESH_INTERVAL)
+
+        active, resolved = await asyncio.gather(
+            fetch_optional(
+                api.getOrganizationAssuranceAlerts,
+                active=True,
+                resolved=False,
+                dismissed=False,
+                sortBy="startedAt",
+                sortOrder="descending",
+                perPage=1000,
+                total_pages="all",
+            ),
+            fetch_optional(
+                api.getOrganizationAssuranceAlertsOverviewByType,
+                active=False,
+                resolved=True,
+                perPage=1000,
+                total_pages="all",
+            ),
+        )
+        # No tsStart: that may exclude alerts that started before the window
+        # but resolved inside it. Compare the latest resolution locally.
+        data = transformer_registry.transform_device_data(
+            "organization",
+            {
+                "type": ORG_SENSOR_ASSURANCE_ACTIVE,
+                "taxonomy": taxonomy,
+                "active": active,
+                "resolved": resolved,
+                "now": datetime.now(UTC),
+            },
+        ).get(ORG_SENSOR_ASSURANCE_ACTIVE)
+        self.assurance_alerts = (
+            data if isinstance(data, AssuranceAlertsData) else AssuranceAlertsData()
+        )
+        async_dispatcher_send(
+            self.hass, f"{SIGNAL_ASSURANCE_ALERTS_UPDATED}_{self.config_entry.entry_id}"
+        )
+
     @handle_api_errors(log_errors=True, convert_connection_errors=False)
     async def async_update_organization_data(self) -> OrganizationData:
         """Return organization identity metadata.
 
-        Under the MT-only minimal-health set there is no license/alert/clients/
-        memory/device-status data to refresh here; the surviving org
-        diagnostics are the API-status counters (updated inline on every API
-        call) and the per-network device count. Retained as a stable no-op so
-        the "update data" button and diagnostics keep a valid entry point.
+        Assurance telemetry refreshes separately on the dynamic tier.
         """
         return OrganizationData(id=self.organization_id, name=self.organization_name or "Unknown")
 
@@ -794,6 +883,12 @@ class MerakiOrganizationHub:
         if self._dynamic_data_unsub:
             self._dynamic_data_unsub()
             self._dynamic_data_unsub = None
+
+        if self._assurance_refresh_task is not None:
+            if not self._assurance_refresh_task.done():
+                self._assurance_refresh_task.cancel()
+                await asyncio.gather(self._assurance_refresh_task, return_exceptions=True)
+            self._assurance_refresh_task = None
 
         # Cancel legacy organization data timer if it exists
         if self._organization_data_unsub:

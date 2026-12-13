@@ -95,6 +95,35 @@ ORG_SENSOR_BLUETOOTH_CLIENTS_TOTAL_COUNT: Final = "bluetooth_clients_total_count
 ORG_SENSOR_DEVICE_STATUS: Final = "device_status"
 ORG_SENSOR_LICENSE_INVENTORY: Final = "license_inventory"
 ORG_SENSOR_RECENT_ALERTS: Final = "recent_alerts"
+ORG_SENSOR_ASSURANCE_ACTIVE: Final = "assurance_active_alerts"
+ORG_SENSOR_ASSURANCE_CRITICAL: Final = "assurance_alerts_critical"
+ORG_SENSOR_ASSURANCE_WARNING: Final = "assurance_alerts_warning"
+ORG_SENSOR_ASSURANCE_INFORMATIONAL: Final = "assurance_alerts_informational"
+ORG_SENSOR_ASSURANCE_CONFIGURATION: Final = "assurance_alerts_configuration"
+ORG_SENSOR_ASSURANCE_CONNECTIVITY: Final = "assurance_alerts_connectivity"
+ORG_SENSOR_ASSURANCE_DEVICE_HEALTH: Final = "assurance_alerts_device_health"
+ORG_SENSOR_ASSURANCE_EXPERIENCE: Final = "assurance_alerts_experience_metrics"
+ORG_SENSOR_ASSURANCE_INSIGHTS: Final = "assurance_alerts_insights"
+ORG_SENSOR_ASSURANCE_OTHER: Final = "assurance_alerts_other"
+ORG_SENSOR_ASSURANCE_RESOLUTION_AGE: Final = "assurance_alert_resolution_age"
+ASSURANCE_SEVERITY_METRICS: Final = {
+    "critical": ORG_SENSOR_ASSURANCE_CRITICAL,
+    "warning": ORG_SENSOR_ASSURANCE_WARNING,
+    "informational": ORG_SENSOR_ASSURANCE_INFORMATIONAL,
+}
+ASSURANCE_CATEGORY_METRICS: Final = {
+    "configuration": ORG_SENSOR_ASSURANCE_CONFIGURATION,
+    "connectivity": ORG_SENSOR_ASSURANCE_CONNECTIVITY,
+    "device_health": ORG_SENSOR_ASSURANCE_DEVICE_HEALTH,
+    "experience_metrics": ORG_SENSOR_ASSURANCE_EXPERIENCE,
+    "insights": ORG_SENSOR_ASSURANCE_INSIGHTS,
+    "other": ORG_SENSOR_ASSURANCE_OTHER,
+}
+ASSURANCE_OTHER: Final = "other"
+ASSURANCE_RECENT_LIMIT: Final = 10
+ASSURANCE_RESOLUTION_WINDOW_HOURS: Final = 24
+SIGNAL_ASSURANCE_ALERTS_UPDATED: Final = f"{DOMAIN}_assurance_alerts_updated"
+ATTR_ASSURANCE_RECENT_ALERTS: Final = "recent_alerts"
 ORG_SENSOR_UPLINK_STATUS: Final = "uplink_status"
 
 # Hub types

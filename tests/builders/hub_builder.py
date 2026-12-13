@@ -165,6 +165,13 @@ class HubBuilder:
         mock_api.organizations.getOrganizationAssuranceAlertsOverviewByNetwork = AsyncMock(
             return_value={"items": []}
         )
+        mock_api.organizations.getOrganizationAssuranceAlertsTaxonomyTypes = AsyncMock(
+            return_value=[]
+        )
+        mock_api.organizations.getOrganizationAssuranceAlerts = AsyncMock(return_value=[])
+        mock_api.organizations.getOrganizationAssuranceAlertsOverviewByType = AsyncMock(
+            return_value={"items": []}
+        )
         mock_api.organizations.getOrganizationClientsOverview = AsyncMock(
             return_value={
                 "counts": {"total": 0},

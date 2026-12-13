@@ -172,7 +172,32 @@
   },
   "entity": {
     "sensor": {
-      "alert_thresholds": { "name": "Umbrales de alerta" }
+      "alert_thresholds": { "name": "Umbrales de alerta" },
+      "assurance_active_alerts": { "name": "Alertas de Assurance activas" },
+      "assurance_alerts_critical": { "name": "Alertas de Assurance críticas" },
+      "assurance_alerts_warning": { "name": "Advertencias de Assurance" },
+      "assurance_alerts_informational": {
+        "name": "Alertas de Assurance informativas"
+      },
+      "assurance_alerts_configuration": {
+        "name": "Alertas de Assurance de configuración"
+      },
+      "assurance_alerts_connectivity": {
+        "name": "Alertas de Assurance de conectividad"
+      },
+      "assurance_alerts_device_health": {
+        "name": "Alertas de Assurance del estado de los dispositivos"
+      },
+      "assurance_alerts_experience_metrics": {
+        "name": "Alertas de Assurance de métricas de experiencia"
+      },
+      "assurance_alerts_insights": {
+        "name": "Alertas de Assurance de Insights"
+      },
+      "assurance_alerts_other": { "name": "Otras alertas de Assurance" },
+      "assurance_alert_resolution_age": {
+        "name": "Tiempo desde la última resolución de una alerta de Assurance"
+      }
     },
     "binary_sensor": {
       "threshold_exceeded": { "name": "Umbral superado" }

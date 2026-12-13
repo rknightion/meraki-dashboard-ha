@@ -22,6 +22,7 @@ UNIT_ATTR_MAP: dict[str, str] = {
     "HERTZ": "Hz",
     "DECIBEL": "dB",
     "CELSIUS": "°C",
+    "SECONDS": "s",
 }
 
 SENSOR_SECTION_ORDER = [
@@ -67,7 +68,7 @@ SENSOR_SECTION_DETAILS: dict[str, dict[str, str]] = {
     },
     "ORG_HUB_SENSOR_DESCRIPTIONS": {
         "title": "Organization-Level Sensors",
-        "intro": "These sensors provide organization-wide diagnostic information:",
+        "intro": "These sensors provide organisation-wide alert and diagnostic information:",
     },
     "NETWORK_HUB_SENSOR_DESCRIPTIONS": {
         "title": "Network Hub Sensors",

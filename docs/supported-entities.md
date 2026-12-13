@@ -64,16 +64,27 @@ For details, see [MT alert profiles](device-support.md#mt-alert-profiles).
 
 ### Organization-Level Sensors
 
-These sensors provide organization-wide diagnostic information:
+These sensors provide organisation-wide alert and diagnostic information:
 
-| Name | Key | Unit | State Class | Category | Icon |
-|----------|----------|----------|----------|----------|----------|
-| API Calls | api_calls | - | TOTAL_INCREASING | DIAGNOSTIC | mdi:api |
-| API Calls per Minute | api_calls_per_minute | calls/min | MEASUREMENT | DIAGNOSTIC | mdi:timer-outline |
-| API Rate Limit Queue Depth | api_rate_limit_queue_depth | requests | MEASUREMENT | DIAGNOSTIC | mdi:format-list-numbered |
-| API Throttle Events (1h) | api_throttle_events | events | MEASUREMENT | DIAGNOSTIC | mdi:clock-alert-outline |
-| API Throttle Wait Time | api_throttle_wait_seconds_total | s | TOTAL_INCREASING | DIAGNOSTIC | mdi:timer-sand |
-| Failed API Calls | failed_api_calls | - | TOTAL_INCREASING | DIAGNOSTIC | mdi:api-off |
+| Name | Key | Device Class | Unit | State Class | Category | Icon | Precision |
+|----------|----------|----------|----------|----------|----------|----------|----------|
+| API Calls | api_calls | - | - | TOTAL_INCREASING | DIAGNOSTIC | mdi:api | - |
+| API Calls per Minute | api_calls_per_minute | - | calls/min | MEASUREMENT | DIAGNOSTIC | mdi:timer-outline | - |
+| API Rate Limit Queue Depth | api_rate_limit_queue_depth | - | requests | MEASUREMENT | DIAGNOSTIC | mdi:format-list-numbered | - |
+| API Throttle Events (1h) | api_throttle_events | - | events | MEASUREMENT | DIAGNOSTIC | mdi:clock-alert-outline | - |
+| API Throttle Wait Time | api_throttle_wait_seconds_total | - | s | TOTAL_INCREASING | DIAGNOSTIC | mdi:timer-sand | - |
+| Active assurance alerts | assurance_active_alerts | - | - | MEASUREMENT | - | - | - |
+| Configuration assurance alerts | assurance_alerts_configuration | - | - | MEASUREMENT | - | - | - |
+| Connectivity assurance alerts | assurance_alerts_connectivity | - | - | MEASUREMENT | - | - | - |
+| Critical assurance alerts | assurance_alerts_critical | - | - | MEASUREMENT | - | - | - |
+| Device health assurance alerts | assurance_alerts_device_health | - | - | MEASUREMENT | - | - | - |
+| Experience metrics assurance alerts | assurance_alerts_experience_metrics | - | - | MEASUREMENT | - | - | - |
+| Failed API Calls | failed_api_calls | - | - | TOTAL_INCREASING | DIAGNOSTIC | mdi:api-off | - |
+| Informational assurance alerts | assurance_alerts_informational | - | - | MEASUREMENT | - | - | - |
+| Insights assurance alerts | assurance_alerts_insights | - | - | MEASUREMENT | - | - | - |
+| Other assurance alerts | assurance_alerts_other | - | - | MEASUREMENT | - | - | - |
+| Time since last assurance alert resolution | assurance_alert_resolution_age | DURATION | s | - | - | - | 0 |
+| Warning assurance alerts | assurance_alerts_warning | - | - | MEASUREMENT | - | - | - |
 
 
 ### Network Hub Sensors
@@ -118,7 +129,7 @@ Totals by platform:
 
 | Platform | Count |
 |----------|----------|
-| Sensors | 29 |
+| Sensors | 40 |
 | Binary Sensors | 5 |
 | Buttons | 2 |
 
@@ -145,7 +156,7 @@ Breakdown by description dictionary:
 | MT_ENERGY_SENSOR_DESCRIPTIONS | 1 |
 | MT_SENSOR_DESCRIPTIONS | 20 |
 | NETWORK_HUB_SENSOR_DESCRIPTIONS | 1 |
-| ORG_HUB_SENSOR_DESCRIPTIONS | 6 |
+| ORG_HUB_SENSOR_DESCRIPTIONS | 17 |
 | MT_ALERT_PROFILE_BINARY_SENSOR_DESCRIPTIONS | 1 |
 | MT_BINARY_SENSOR_DESCRIPTIONS | 4 |
 
