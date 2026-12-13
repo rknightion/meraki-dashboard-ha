@@ -136,6 +136,7 @@ async def test_active_counts_and_bounded_recent_alerts(
     query = api.getOrganizationAssuranceAlerts.await_args.kwargs
     assert query["active"] is True
     assert query["dismissed"] is False
+    assert 4 <= query["perPage"] <= 300  # The active-alert endpoint rejects larger pages.
     assert query["total_pages"] == "all"
 
 

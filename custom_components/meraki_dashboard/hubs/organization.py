@@ -797,7 +797,7 @@ class MerakiOrganizationHub:
                 dismissed=False,
                 sortBy="startedAt",
                 sortOrder="descending",
-                perPage=1000,
+                perPage=300,
                 total_pages="all",
             ),
             fetch_optional(
