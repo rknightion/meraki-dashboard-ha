@@ -155,9 +155,26 @@ jobs:
     with:
       enforce: true
 
-  # Single required status check from this workflow (the branch ruleset requires this + validate.yml's
-  # validate-success). if: always() + explicit failure check so a failed/cancelled leg fails the gate.
-  # Renovate automerge waits for this to go green.
+  # Validation is required only for main. A skipped dev job must not publish the required name,
+  # even if the same commit is also being checked against main.
+  validate:
+    if: github.base_ref == 'main' || github.ref == 'refs/heads/main'
+    name: ${{ (github.base_ref == 'main' || github.ref == 'refs/heads/main') && 'validate-success' || 'Home Assistant validation (main only)' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: {}
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run Home Assistant validators
+        uses: ./.github/actions/validate-home-assistant
+
+  # Required alongside validate-success on main. Keep the verdicts independent so neither gate
+  # needs to wait for the other. Renovate automerge waits for ci-success to go green.
+  # if: always() + explicit failure checks keep failed/cancelled dependencies from passing.
   ci-success:
     runs-on: ubuntu-latest
     timeout-minutes: 5
