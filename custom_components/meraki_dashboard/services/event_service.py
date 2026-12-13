@@ -33,6 +33,22 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 
+# Field holding each event metric's value in a readings/latest reading.
+_EVENT_VALUE_FIELDS: dict[str, str] = {
+    MT_SENSOR_BUTTON: "pressType",
+    MT_SENSOR_DOOR: "open",
+    MT_SENSOR_WATER: "present",
+}
+
+
+def _reading_value(reading: dict[str, Any], metric: str) -> Any:
+    """Return an event metric's value from a reading, or None when null."""
+    payload = reading.get(metric)
+    if not isinstance(payload, dict):
+        return None
+    return payload.get(_EVENT_VALUE_FIELDS[metric])
+
+
 class EventPublisher(ABC):
     """Abstract base class for event publishers."""
 
@@ -226,14 +242,18 @@ class MerakiEventService(EventPublisher):
             if metric not in MT_EVENT_SENSOR_METRICS:
                 continue
 
-            current_value = reading.get("value")
+            current_value = _reading_value(reading, metric)
             timestamp = reading.get("ts")
+            if current_value is None:
+                # Null (unknown) reading: no event, keep the last known state.
+                continue
 
             # Create unique key for this sensor
             sensor_key = f"{device_serial}_{metric}"
 
-            # Get previous value if exists
-            previous_value = self._previous_states.get(sensor_key, {}).get("value")
+            # Get previous state if it exists
+            previous = self._previous_states.get(sensor_key, {})
+            previous_value = previous.get("value")
 
             _LOGGER.debug(
                 "Checking event for %s: current=%s, previous=%s",
@@ -242,9 +262,19 @@ class MerakiEventService(EventPublisher):
                 previous_value,
             )
 
-            # Publish event if this is a state change (and we have a previous state)
-            if previous_value is not None and current_value != previous_value:
-                event_type = self._determine_event_type(metric, current_value)
+            # A button reading is a press, so a new reading is the event. Door and
+            # water fire on a change of state. Both need a previous state.
+            if metric == MT_SENSOR_BUTTON:
+                changed = previous_value is not None and timestamp != previous.get("timestamp")
+            else:
+                changed = previous_value is not None and current_value != previous_value
+
+            if changed:
+                event_type = (
+                    "button_pressed"
+                    if metric == MT_SENSOR_BUTTON
+                    else self._determine_event_type(metric, current_value)
+                )
                 event_data: dict[str, Any] = {
                     EVENT_DEVICE_ID: device_id,
                     EVENT_DEVICE_SERIAL: device_serial,
