@@ -55,7 +55,7 @@ class TestBinarySensorPlatformSetup:
             mt_devices[0]["serial"]: {
                 "readings": [
                     {"metric": "door", "door": {"open": True}},
-                    {"metric": "water", "water": {"wet": False}},
+                    {"metric": "water", "water": {"present": False}},
                 ]
             },
             mt_devices[2]["serial"]: {
@@ -255,7 +255,7 @@ class TestBinarySensorStates:
         coordinator.data = {
             device["serial"]: {
                 "readings": [
-                    {"metric": "water", "water": {"wet": True}},
+                    {"metric": "water", "water": {"present": True}},
                 ],
                 "water": True,  # Add the transformed value
             }
@@ -285,7 +285,7 @@ class TestBinarySensorStates:
         coordinator.data = {
             device["serial"]: {
                 "readings": [
-                    {"metric": "water", "water": {"wet": False}},
+                    {"metric": "water", "water": {"present": False}},
                 ]
             }
         }
@@ -384,7 +384,7 @@ class TestBinarySensorStateTransitions:
         coordinator.data = {
             device["serial"]: {
                 "readings": [
-                    {"metric": "water", "water": {"wet": False}},
+                    {"metric": "water", "water": {"present": False}},
                 ],
                 "water": False,  # Add the transformed value
             }
@@ -407,7 +407,7 @@ class TestBinarySensorStateTransitions:
         # Water detected
         coordinator.data[device["serial"]] = {
             "readings": [
-                {"metric": "water", "water": {"wet": True}},
+                {"metric": "water", "water": {"present": True}},
             ],
             "water": True,  # Add the transformed value
         }

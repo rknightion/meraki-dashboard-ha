@@ -98,6 +98,16 @@ def _configure_third_party_logging() -> None:
         _LOGGING_CONFIGURED_FOR_LEVELS[component_level] = True
 
 
+def _parse_api_time(value: Any) -> datetime | None:
+    """Parse an ISO 8601 API timestamp, or return None."""
+    if not isinstance(value, str):
+        return None
+    try:
+        return datetime.fromisoformat(value)
+    except ValueError:
+        return None
+
+
 class MerakiOrganizationHub:
     """Organization-level hub for managing metadata and shared resources.
 
@@ -455,6 +465,7 @@ class MerakiOrganizationHub:
         One org-wide ``getOrganizationSensorGatewaysConnectionsLatest(org_id,
         total_pages="all")`` call, returning
         ``{serial: {"rssi": int | None, "last_connected_at": str | None}}``.
+        A sensor heard by several gateways uses its most recently reported row.
         Short-TTL cached like the readings call.
         """
         if self.dashboard is None:
@@ -485,22 +496,34 @@ class MerakiOrganizationHub:
 
         self.last_api_call_error = None
         result: dict[str, GatewayConnectionData] = {}
+        latest_report: dict[str, datetime | None] = {}
         for row in rows:
             if not isinstance(row, dict):
                 continue
-            # Confirmed shape (getOrganizationSensorGatewaysConnectionsLatest):
+            # Shape (getOrganizationSensorGatewaysConnectionsLatest):
             # {"sensor": {"serial": ...}, "gateway": {"serial": ...},
-            #  "network": {...}, "rssi": int, "lastConnectedAt": ISO8601}.
+            #  "network": {...}, "rssi": int, "lastReportedAt": ISO8601,
+            #  "lastConnectedAt": ISO8601 (optional)}.
             # The MT serial is nested under ``sensor`` — NOT a top-level key.
             sensor = row.get("sensor")
             serial = sensor.get("serial") if isinstance(sensor, dict) else None
             if not serial:
                 continue
+            # One row per sensor and gateway pair: keep the most recently
+            # reported one. A row without lastReportedAt never replaces one with it.
+            reported_at = _parse_api_time(row.get("lastReportedAt"))
+            if serial in latest_report:
+                previous = latest_report[serial]
+                if reported_at is None or (previous is not None and reported_at <= previous):
+                    continue
+            latest_report[serial] = reported_at
             # RSSI + last-seen sit at the top level of each row. Absent values
-            # stay None (never 0).
+            # stay None (never 0). lastConnectedAt is optional in the API, so
+            # fall back to the required lastReportedAt (when the pair last
+            # reported RSSI).
             result[serial] = {
                 "rssi": row.get("rssi"),
-                "last_connected_at": row.get("lastConnectedAt"),
+                "last_connected_at": row.get("lastConnectedAt") or row.get("lastReportedAt"),
             }
         self._gateway_connections_cache = (now, result)
         return result

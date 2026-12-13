@@ -281,7 +281,7 @@ def test_periodic_timestamp_availability(timestamp, expected):
     ("metric", "payload"),
     [
         (MT_SENSOR_DOOR, {"open": True}),
-        (MT_SENSOR_WATER, {"wet": True}),
+        (MT_SENSOR_WATER, {"present": True}),
         (MT_SENSOR_REMOTE_LOCKOUT_SWITCH, {"locked": True}),
     ],
 )
