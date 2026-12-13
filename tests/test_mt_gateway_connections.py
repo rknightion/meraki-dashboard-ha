@@ -47,6 +47,65 @@ async def test_gateway_connections_parse(org_hub_factory):
 
 
 @pytest.mark.asyncio
+async def test_gateway_connections_last_seen_falls_back_to_last_reported_at(org_hub_factory):
+    """The API marks lastConnectedAt optional and lastReportedAt required (#694)."""
+    hub = await org_hub_factory()
+    hub.dashboard.sensor.getOrganizationSensorGatewaysConnectionsLatest = AsyncMock(
+        return_value=[
+            {
+                "sensor": {"serial": "Q2XX-AAAA-0001", "name": "One"},
+                "gateway": {"serial": "Q3AB-GGGG-0001", "name": "ap-mt"},
+                "network": {"id": "N1", "name": "Net 1"},
+                "rssi": -60,
+                "lastReportedAt": "2026-07-03T00:05:00Z",
+            },
+        ]
+    )
+
+    result = await hub.async_get_all_gateway_connections()
+
+    assert result["Q2XX-AAAA-0001"]["rssi"] == -60
+    assert result["Q2XX-AAAA-0001"]["last_connected_at"] == "2026-07-03T00:05:00Z"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("reverse", [False, True])
+async def test_gateway_connections_uses_most_recent_gateway_row(org_hub_factory, reverse):
+    """A sensor heard by several gateways uses the most recently reported row."""
+    hub = await org_hub_factory()
+    rows = [
+        {
+            "sensor": {"serial": "Q2XX-AAAA-0001", "name": "One"},
+            "gateway": {"serial": "Q3AB-GGGG-0001", "name": "old-gw"},
+            "network": {"id": "N1", "name": "Net 1"},
+            "rssi": -80,
+            "lastReportedAt": "2026-07-01T00:00:00Z",
+            "lastConnectedAt": "2026-07-01T00:00:00Z",
+        },
+        {
+            "sensor": {"serial": "Q2XX-AAAA-0001", "name": "One"},
+            "gateway": {"serial": "Q3AB-GGGG-0002", "name": "new-gw"},
+            "network": {"id": "N1", "name": "Net 1"},
+            "rssi": -50,
+            "lastReportedAt": "2026-07-03T00:00:00Z",
+            "lastConnectedAt": "2026-07-02T23:00:00Z",
+        },
+    ]
+    if reverse:
+        rows.reverse()
+    hub.dashboard.sensor.getOrganizationSensorGatewaysConnectionsLatest = AsyncMock(
+        return_value=rows
+    )
+
+    result = await hub.async_get_all_gateway_connections()
+
+    assert result["Q2XX-AAAA-0001"] == {
+        "rssi": -50,
+        "last_connected_at": "2026-07-02T23:00:00Z",
+    }
+
+
+@pytest.mark.asyncio
 async def test_gateway_connections_items_envelope(org_hub_factory):
     """Real API returns the paginated ``{"items": [...], "meta": {...}}`` envelope.
 
