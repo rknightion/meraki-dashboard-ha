@@ -11,6 +11,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.42.0](https://github.com/rknightion/meraki-dashboard-ha/compare/v0.41.2...v0.42.0) (2026-12-13)
+
+
+### Features
+
+* **mt:** add a Button press event and deprecate the Button sensor ([#707](https://github.com/rknightion/meraki-dashboard-ha/issues/707)) ([8af2949](https://github.com/rknightion/meraki-dashboard-ha/commit/8af294941d21dbd39a0dd4cb20ef2b8df81c4631))
+* **mt:** expose alert profile thresholds and current exceedance ([#703](https://github.com/rknightion/meraki-dashboard-ha/issues/703)) ([833427f](https://github.com/rknightion/meraki-dashboard-ha/commit/833427f9a226253eb7b78266a498d00847c82472))
+* **mt:** surface assurance alert counts and resolution age ([#706](https://github.com/rknightion/meraki-dashboard-ha/issues/706)) ([b61d03a](https://github.com/rknightion/meraki-dashboard-ha/commit/b61d03ad999076c87eb902e6807d835c24f3a278))
+
+
+### Bug Fixes
+
+* **dev:** point the cloud setup message at just check ([#699](https://github.com/rknightion/meraki-dashboard-ha/issues/699)) ([a5cdec8](https://github.com/rknightion/meraki-dashboard-ha/commit/a5cdec84ae899d48da16ca7e349a0e4cab8ae01f))
+
+
+### Miscellaneous Chores
+
+* **ci:** record the measured required-check budget ([#708](https://github.com/rknightion/meraki-dashboard-ha/issues/708)) ([557dc83](https://github.com/rknightion/meraki-dashboard-ha/commit/557dc831a2b45ecf4f750a40cc105fc9c40773e9))
+
 ## [0.41.2](https://github.com/rknightion/meraki-dashboard-ha/compare/v0.41.1...v0.41.2) (2026-12-13)
 
 
