@@ -107,6 +107,16 @@ class UnitConverter:
         return round((used / total) * 100, 1)
 
 
+def _optional_float(value: Any) -> float | None:
+    """Convert an MT reading value to float, keeping null as None (unknown)."""
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        return float(value)
+    except (ValueError, TypeError):
+        return None
+
+
 class SafeExtractor:
     """Utility class for safe data extraction from API responses."""
 
@@ -254,7 +264,9 @@ class MTSensorDataTransformer(DataTransformer):
                 "downstreamPower",
             ]:
                 # Binary sensors
-                transformed[metric] = self._extract_binary_value(reading, metric)
+                binary_value = self._extract_binary_value(reading, metric)
+                if binary_value is not None:
+                    transformed[metric] = binary_value
 
         # Surface gateway-connection values that the network hub merged onto the
         # raw reading (RSSI + last-seen). Kept as literals here to mirror
@@ -279,35 +291,35 @@ class MTSensorDataTransformer(DataTransformer):
         temp_data = reading.get("temperature")
         if temp_data is None or not isinstance(temp_data, dict):
             return None
-        return SafeExtractor.safe_float(temp_data.get("celsius"))
+        return _optional_float(temp_data.get("celsius"))
 
     def _extract_humidity_value(self, reading: dict[str, Any]) -> float | None:
         """Extract humidity value from API format."""
         humidity_data = reading.get("humidity")
         if humidity_data is None or not isinstance(humidity_data, dict):
             return None
-        return SafeExtractor.safe_float(humidity_data.get("relativePercentage"))
+        return _optional_float(humidity_data.get("relativePercentage"))
 
     def _extract_co2_value(self, reading: dict[str, Any]) -> float | None:
         """Extract CO2 value from API format."""
         co2_data = reading.get("co2")
         if co2_data is None or not isinstance(co2_data, dict):
             return None
-        return SafeExtractor.safe_float(co2_data.get("concentration"))
+        return _optional_float(co2_data.get("concentration"))
 
     def _extract_battery_value(self, reading: dict[str, Any]) -> float | None:
         """Extract battery value from API format."""
         battery_data = reading.get("battery")
         if battery_data is None or not isinstance(battery_data, dict):
             return None
-        return SafeExtractor.safe_float(battery_data.get("percentage"))
+        return _optional_float(battery_data.get("percentage"))
 
     def _extract_concentration_value(self, reading: dict[str, Any], metric: str) -> float | None:
         """Extract concentration value for metrics like PM2.5, TVOC."""
         metric_data = reading.get(metric)
         if metric_data is None or not isinstance(metric_data, dict):
             return None
-        return SafeExtractor.safe_float(metric_data.get("concentration"))
+        return _optional_float(metric_data.get("concentration"))
 
     def _extract_noise_value(self, reading: dict[str, Any], metric: str) -> float | None:
         """Extract noise value from API format."""
@@ -318,7 +330,7 @@ class MTSensorDataTransformer(DataTransformer):
         ambient_data = noise_data.get("ambient")
         if ambient_data is None or not isinstance(ambient_data, dict):
             return None
-        return SafeExtractor.safe_float(ambient_data.get("level"))
+        return _optional_float(ambient_data.get("level"))
 
     def _extract_power_value(self, reading: dict[str, Any], metric: str) -> float | None:
         """Extract power value from API format."""
@@ -326,7 +338,7 @@ class MTSensorDataTransformer(DataTransformer):
         power_data = reading.get(metric)
         if power_data is None or not isinstance(power_data, dict):
             return None
-        return SafeExtractor.safe_float(power_data.get("draw"))
+        return _optional_float(power_data.get("draw"))
 
     def _extract_electrical_value(self, reading: dict[str, Any], metric: str) -> float | None:
         """Extract electrical metrics value from API format."""
@@ -337,13 +349,13 @@ class MTSensorDataTransformer(DataTransformer):
         # Different metrics use different field names
         if metric in ["voltage", "frequency"]:
             # These use "level" field
-            return SafeExtractor.safe_float(metric_data.get("level"))
+            return _optional_float(metric_data.get("level"))
         elif metric == "current":
             # Current uses "draw" field
-            return SafeExtractor.safe_float(metric_data.get("draw"))
+            return _optional_float(metric_data.get("draw"))
         elif metric == "powerFactor":
             # Power factor uses "percentage" field
-            return SafeExtractor.safe_float(metric_data.get("percentage"))
+            return _optional_float(metric_data.get("percentage"))
 
         return None
 
@@ -352,7 +364,7 @@ class MTSensorDataTransformer(DataTransformer):
         iaq_data = reading.get("indoorAirQuality")
         if iaq_data is None or not isinstance(iaq_data, dict):
             return None
-        return SafeExtractor.safe_float(iaq_data.get("score"))
+        return _optional_float(iaq_data.get("score"))
 
     def _extract_motion_value(self, reading: dict[str, Any]) -> bool:
         """Extract motion sensor value from API format."""
@@ -361,25 +373,29 @@ class MTSensorDataTransformer(DataTransformer):
             return False
         return bool(motion_data.get("detected", False))
 
-    def _extract_binary_value(self, reading: dict[str, Any], metric: str) -> bool:
-        """Extract binary sensor values from API format."""
+    def _extract_binary_value(self, reading: dict[str, Any], metric: str) -> bool | None:
+        """Extract binary sensor values from API format.
+
+        A null reading (nullable since API 1.76) is unknown (None), not off.
+        """
         metric_data = reading.get(metric)
         if metric_data is None or not isinstance(metric_data, dict):
-            return False
+            return None
 
         # Each binary sensor has specific field names
         if metric == "downstreamPower":
-            return bool(metric_data.get("enabled", False))
+            value = metric_data.get("enabled")
         elif metric == "remoteLockoutSwitch":
-            return bool(metric_data.get("locked", False))
+            value = metric_data.get("locked")
         elif metric == "water":
-            # Water sensors use "wet" field
-            return bool(metric_data.get("wet", False))
+            value = metric_data.get("present")
         elif metric in ["door", "button"]:
             # These use either "open" or "detected" fields
-            return bool(metric_data.get("open", metric_data.get("detected", False)))
+            value = metric_data.get("open", metric_data.get("detected"))
+        else:
+            return None
 
-        return False
+        return None if value is None else bool(value)
 
 
 class OrganizationDataTransformer(DataTransformer):
