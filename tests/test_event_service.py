@@ -357,7 +357,13 @@ class TestMerakiEventService:
             ):
                 await event_service.track_sensor_changes(
                     "ABC123",
-                    [{"ts": ts, "metric": MT_SENSOR_BUTTON, MT_SENSOR_BUTTON: {"pressType": press}}],
+                    [
+                        {
+                            "ts": ts,
+                            "metric": MT_SENSOR_BUTTON,
+                            MT_SENSOR_BUTTON: {"pressType": press},
+                        }
+                    ],
                     {"domain": "meraki_dashboard"},
                 )
 
