@@ -66,7 +66,9 @@ async def test_mt_with_no_supported_metrics_registers_diagnostics_only(hass: Hom
             await hass.async_block_till_done()
 
         device_uid = f"{entry.entry_id}_{serial}"
-        registered_device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, device_uid)})
+        registered_device = dr.async_get(hass).async_get_device_by_identifier(
+            (DOMAIN, device_uid), entry.entry_id
+        )
         assert registered_device is not None
         entities = er.async_entries_for_device(
             er.async_get(hass), registered_device.id, include_disabled_entities=True
