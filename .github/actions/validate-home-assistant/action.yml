@@ -6,18 +6,14 @@ runs:
   steps:
     - name: Run Hassfest validation
       id: hassfest
-      shell: bash
-      run: exit 1 # Intentional failure on this never-merge test branch.
+      uses: home-assistant/actions/hassfest@f6f29a7ee3fa0eccadf3620a7b9ee00ab54ec03b # master # zizmor: ignore[ref-version-mismatch] no semver tags; master branch only
 
     # Report HACS's result even when Hassfest fails.
     - name: Run HACS validation
       id: hacs
       if: ${{ !cancelled() }}
-      uses: hacs/action@d556e736723344f83838d08488c983a15381059a # 22.5.0
-      with:
-        category: integration
-        # Remove this 'ignore' key when you have added brand images for your integration to https://github.com/home-assistant/brands
-        ignore: brands
+      shell: bash
+      run: exit 1 # Intentional failure on this never-merge test branch.
 
     - name: Require both validations to pass
       if: always()
