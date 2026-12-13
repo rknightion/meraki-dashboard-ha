@@ -12,6 +12,7 @@ from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import MockConfigEntry, async_capture_events
 
+from custom_components.meraki_dashboard.config_flow import MerakiDashboardConfigFlow
 from custom_components.meraki_dashboard.const import (
     CONF_API_KEY,
     CONF_ORGANIZATION_ID,
@@ -53,7 +54,7 @@ async def test_mt30_button_press_entity(
         .build()
     )
     serial = button["serial"]
-    org_id = "test_org"
+    org_id = "test-org"
     sdk = HubBuilder().with_organization(org_id).add_network(button["networkId"]).build_mock_api()
     sdk.organizations.getOrganizationDevices.return_value = [button, other]
     sdk.organizations.getOrganizationDevicesAvailabilities.return_value = [
@@ -90,7 +91,8 @@ async def test_mt30_button_press_entity(
 
     config_entry = MockConfigEntry(
         domain=DOMAIN,
-        version=2,
+        version=MerakiDashboardConfigFlow.VERSION,
+        minor_version=MerakiDashboardConfigFlow.MINOR_VERSION,
         data={CONF_API_KEY: "a" * 40, CONF_ORGANIZATION_ID: org_id},
     )
     config_entry.add_to_hass(hass)
