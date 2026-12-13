@@ -11,6 +11,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.41.1](https://github.com/rknightion/meraki-dashboard-ha/compare/v0.41.0...v0.41.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **mt:** allow 18-hour freshness window for MT battery readings ([#693](https://github.com/rknightion/meraki-dashboard-ha/issues/693)) ([2308781](https://github.com/rknightion/meraki-dashboard-ha/commit/2308781bb18e96b949fadd525bd4aa89f5d07e58))
+
+
+### Miscellaneous Chores
+
+* **deps:** update rknightion/.github action to v1.48.3 ([#683](https://github.com/rknightion/meraki-dashboard-ha/issues/683)) ([d9e5807](https://github.com/rknightion/meraki-dashboard-ha/commit/d9e580763fda422b6616187c6faf806c0a7f2c4e))
+* **deps:** update rknightion/.github action to v1.48.3 ([#684](https://github.com/rknightion/meraki-dashboard-ha/issues/684)) ([faff1bb](https://github.com/rknightion/meraki-dashboard-ha/commit/faff1bb124df71616e636d5501874a5e26e55e64))
+* **deps:** update rknightion/.github action to v1.49.0 ([#687](https://github.com/rknightion/meraki-dashboard-ha/issues/687)) ([1b84fd5](https://github.com/rknightion/meraki-dashboard-ha/commit/1b84fd5e8dc111bb61506bd3cbf11602e75324cc))
+* **deps:** update rknightion/.github action to v1.49.0 ([#688](https://github.com/rknightion/meraki-dashboard-ha/issues/688)) ([174b2cf](https://github.com/rknightion/meraki-dashboard-ha/commit/174b2cf8bff9fc97d1e8fd4d874157c12cee1616))
+* **deps:** update rknightion/.github action to v1.49.1 ([#689](https://github.com/rknightion/meraki-dashboard-ha/issues/689)) ([6f6bdbd](https://github.com/rknightion/meraki-dashboard-ha/commit/6f6bdbd9c34835d317cc46ccfe81530507227612))
+* **deps:** update rknightion/.github action to v1.49.1 ([#690](https://github.com/rknightion/meraki-dashboard-ha/issues/690)) ([41b6c96](https://github.com/rknightion/meraki-dashboard-ha/commit/41b6c96314c02513985ff292a48ed237ccf24292))
+* **deps:** update rknightion/.github action to v1.50.0 ([#691](https://github.com/rknightion/meraki-dashboard-ha/issues/691)) ([ba70acb](https://github.com/rknightion/meraki-dashboard-ha/commit/ba70acb5f8f3ec2436d39d916069e84a88ed7bd6))
+* **deps:** update rknightion/.github action to v1.50.0 ([#692](https://github.com/rknightion/meraki-dashboard-ha/issues/692)) ([6a95aa5](https://github.com/rknightion/meraki-dashboard-ha/commit/6a95aa5f85156a8c58483d67d805b81732829c38))
+* **vended:** sync from rknightion/.github main ([#685](https://github.com/rknightion/meraki-dashboard-ha/issues/685)) ([46d64fe](https://github.com/rknightion/meraki-dashboard-ha/commit/46d64fea2fb962cec54068d0b3c87eb965c79b4b))
+
 ## [0.41.0](https://github.com/rknightion/meraki-dashboard-ha/compare/v0.40.1...v0.41.0) (2026-12-11)
 
 
