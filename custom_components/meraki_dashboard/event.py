@@ -80,6 +80,11 @@ class MerakiMTButtonPressEvent(EventEntity, MerakiCoordinatorEntity, EventSubscr
         """Keep the last observed event visible even if a poll fails."""
         return True
 
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Do not change event state when only polling diagnostics change."""
+        return {}
+
     async def async_added_to_hass(self) -> None:
         """Keep the coordinator polling and listen for this device's presses."""
         await super().async_added_to_hass()

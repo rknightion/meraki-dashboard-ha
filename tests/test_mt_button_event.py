@@ -121,16 +121,15 @@ async def test_mt30_button_press_entity(
             )
             initial_state = hass.states.get(entity_id)
             assert initial_state is not None and initial_state.state == STATE_UNKNOWN
-            if has_initial_press:
-                legacy_id = registry.async_get_entity_id(
-                    Platform.SENSOR, DOMAIN, f"{unique_id}_{MT_SENSOR_BUTTON}"
-                )
-                assert legacy_id is not None and hass.states.get(legacy_id) is not None
-                legacy_entry = registry.async_get(legacy_id)
-                event_entry = registry.async_get(entity_id)
-                assert legacy_entry and event_entry and event_entry.device_id
-                assert legacy_entry.device_id == event_entry.device_id
-                assert "The MT Button sensor is deprecated" in caplog.text
+            legacy_id = registry.async_get_entity_id(
+                Platform.SENSOR, DOMAIN, f"{unique_id}_{MT_SENSOR_BUTTON}"
+            )
+            assert legacy_id is not None and hass.states.get(legacy_id) is not None
+            legacy_entry = registry.async_get(legacy_id)
+            event_entry = registry.async_get(entity_id)
+            assert legacy_entry and event_entry and event_entry.device_id
+            assert legacy_entry.device_id == event_entry.device_id
+            assert "The MT Button sensor is deprecated" in caplog.text
 
             states: list[State] = []
 

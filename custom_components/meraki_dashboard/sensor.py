@@ -168,7 +168,10 @@ async def _setup_mt_sensors(
                 MT_SENSOR_SIGNAL_STRENGTH,
                 MT_SENSOR_LAST_SEEN,
             )
-            if always_create or should_create_entity(device, description.key, coordinator.data):
+            # Retain the deprecated sensor for button-capable models even when
+            # the latest-readings payload cannot expose a legacy button state.
+            capability_data = None if description.key == MT_SENSOR_BUTTON else coordinator.data
+            if always_create or should_create_entity(device, description.key, capability_data):
                 try:
                     entity = create_device_entity(
                         "mt_sensor",
