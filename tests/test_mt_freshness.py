@@ -18,6 +18,7 @@ from custom_components.meraki_dashboard.binary_sensor import (
     MerakiMTBinarySensor,
 )
 from custom_components.meraki_dashboard.const import (
+    MT_SENSOR_BATTERY,
     MT_SENSOR_BUTTON,
     MT_SENSOR_CURRENT,
     MT_SENSOR_DOOR,
@@ -436,6 +437,43 @@ def test_old_button_event_remains_available():
         # Button value parsing is independent of the freshness contract.
         coordinator.last_update_success = False
         assert sensor.available is False
+
+
+@pytest.mark.parametrize(
+    ("age", "expected"),
+    [
+        (timedelta(hours=5, minutes=59), True),
+        (timedelta(hours=18), True),
+        (timedelta(hours=18, seconds=1), False),
+    ],
+)
+def test_battery_reading_uses_six_hour_reporting_grace_period(age, expected):
+    """MT battery telemetry reports every 6 hours and stays available up to 18 hours."""
+    device = MerakiDeviceBuilder().as_mt_device().with_model("MT10").build()
+    serial = device["serial"]
+    coordinator = MagicMock()
+    coordinator.last_update_success = True
+    with freeze_time("2026-01-01T18:00:00Z"):
+        reading = (
+            SensorDataBuilder()
+            .with_serial(serial)
+            .with_metric(MT_SENSOR_BATTERY)
+            .with_timestamp(datetime.now(UTC) - age)
+            .build()
+        )
+        reading.pop("value", None)
+        reading[MT_SENSOR_BATTERY] = {"percentage": 97}
+        coordinator.data = {serial: {"readings": [reading]}}
+        sensor = MerakiMTSensor(
+            coordinator,
+            device,
+            MT_SENSOR_DESCRIPTIONS[MT_SENSOR_BATTERY],
+            "test_entry",
+            MagicMock(),
+        )
+        assert sensor.available is expected
+        if expected:
+            assert sensor.native_value == 97
 
 
 @pytest.mark.parametrize("replay_offset", [-20, 0])
