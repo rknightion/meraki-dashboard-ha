@@ -235,7 +235,7 @@ class TestMerakiEventService:
 
             await event_service.track_sensor_changes(
                 "ABC123",
-                [{"metric": MT_SENSOR_BUTTON, "value": True}],
+                [{"metric": MT_SENSOR_BUTTON, MT_SENSOR_BUTTON: {"pressType": "short"}}],
                 {"domain": "meraki_dashboard"},
             )
 
@@ -259,7 +259,7 @@ class TestMerakiEventService:
                 [
                     {
                         "metric": MT_SENSOR_BUTTON,
-                        "value": True,
+                        MT_SENSOR_BUTTON: {"pressType": "short"},
                         "ts": "2024-01-01T00:00:00",
                     }
                 ],
@@ -275,7 +275,7 @@ class TestMerakiEventService:
                 [
                     {
                         "metric": MT_SENSOR_BUTTON,
-                        "value": False,
+                        MT_SENSOR_BUTTON: {"pressType": "long"},
                         "ts": "2024-01-01T00:01:00",
                     }
                 ],
@@ -286,9 +286,91 @@ class TestMerakiEventService:
             assert hass.bus.async_fire.call_count == 1
             call_args = hass.bus.async_fire.call_args[0]
             assert call_args[0] == EVENT_TYPE
-            assert call_args[1][EVENT_TYPE] == "button_released"
+            assert call_args[1][EVENT_TYPE] == "button_pressed"
             assert call_args[1][EVENT_DEVICE_ID] == "device_123"
-            assert not call_args[1][EVENT_VALUE]
+            assert call_args[1][EVENT_VALUE] == "long"
+
+    @pytest.mark.parametrize(
+        ("metric", "before", "after", "event_type"),
+        [
+            (MT_SENSOR_DOOR, {"open": False}, {"open": True}, "door_opened"),
+            (MT_SENSOR_DOOR, {"open": True}, {"open": False}, "door_closed"),
+            (MT_SENSOR_WATER, {"present": False}, {"present": True}, "water_detected"),
+            (MT_SENSOR_WATER, {"present": True}, {"present": False}, "water_cleared"),
+        ],
+    )
+    async def test_track_sensor_changes_reads_api_shape(
+        self, event_service, hass, metric, before, after, event_type
+    ):
+        """Door and water events come from the readings API's own fields."""
+        with patch("custom_components.meraki_dashboard.services.event_service.dr") as mock_dr:
+            mock_device = MagicMock()
+            mock_device.id = "device_123"
+            mock_device.identifiers = {("meraki_dashboard", "ABC123")}
+            mock_dr.async_get.return_value.devices = [mock_device]
+
+            for ts, payload in (("2024-01-01T00:00:00Z", before), ("2024-01-01T00:01:00Z", after)):
+                await event_service.track_sensor_changes(
+                    "ABC123",
+                    [{"ts": ts, "metric": metric, metric: payload}],
+                    {"domain": "meraki_dashboard"},
+                )
+
+            assert hass.bus.async_fire.call_count == 1
+            data = hass.bus.async_fire.call_args[0][1]
+            assert data[EVENT_TYPE] == event_type
+            assert data[EVENT_VALUE] is next(iter(after.values()))
+
+    async def test_null_door_reading_fires_no_event(self, event_service, hass):
+        """A null reading is unknown: no event, and the last known state is kept."""
+        with patch("custom_components.meraki_dashboard.services.event_service.dr") as mock_dr:
+            mock_device = MagicMock()
+            mock_device.id = "device_123"
+            mock_device.identifiers = {("meraki_dashboard", "ABC123")}
+            mock_dr.async_get.return_value.devices = [mock_device]
+
+            for ts, payload in (
+                ("2024-01-01T00:00:00Z", {"open": False}),
+                ("2024-01-01T00:01:00Z", None),
+                ("2024-01-01T00:02:00Z", {"open": False}),
+            ):
+                await event_service.track_sensor_changes(
+                    "ABC123",
+                    [{"ts": ts, "metric": MT_SENSOR_DOOR, MT_SENSOR_DOOR: payload}],
+                    {"domain": "meraki_dashboard"},
+                )
+
+            assert hass.bus.async_fire.call_count == 0
+
+    async def test_button_press_fires_on_new_reading(self, event_service, hass):
+        """Each new button reading is a press; the same reading polled again is not."""
+        with patch("custom_components.meraki_dashboard.services.event_service.dr") as mock_dr:
+            mock_device = MagicMock()
+            mock_device.id = "device_123"
+            mock_device.identifiers = {("meraki_dashboard", "ABC123")}
+            mock_dr.async_get.return_value.devices = [mock_device]
+
+            for ts, press in (
+                ("2024-01-01T00:00:00Z", "short"),
+                ("2024-01-01T00:00:00Z", "short"),
+                ("2024-01-01T00:05:00Z", "short"),
+            ):
+                await event_service.track_sensor_changes(
+                    "ABC123",
+                    [
+                        {
+                            "ts": ts,
+                            "metric": MT_SENSOR_BUTTON,
+                            MT_SENSOR_BUTTON: {"pressType": press},
+                        }
+                    ],
+                    {"domain": "meraki_dashboard"},
+                )
+
+            assert hass.bus.async_fire.call_count == 1
+            data = hass.bus.async_fire.call_args[0][1]
+            assert data[EVENT_TYPE] == "button_pressed"
+            assert data[EVENT_VALUE] == "short"
 
     def test_determine_event_type(self, event_service):
         """Test event type determination."""

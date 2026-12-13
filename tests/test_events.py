@@ -71,7 +71,7 @@ class TestMerakiEventHandler:
             {
                 "ts": "2024-01-01T12:00:00.000000Z",
                 "metric": "door",
-                "value": True,
+                "door": {"open": True},
             },
             {
                 "ts": "2024-01-01T12:00:00.000000Z",
@@ -131,7 +131,7 @@ class TestMerakiEventHandler:
             {
                 "ts": "2024-01-01T12:00:00.000000Z",
                 "metric": "door",
-                "value": True,
+                "door": {"open": True},
             }
         ]
 
@@ -140,7 +140,7 @@ class TestMerakiEventHandler:
             {
                 "ts": "2024-01-01T12:00:00.000000Z",
                 "metric": "water",
-                "value": False,
+                "water": {"present": False},
             }
         ]
 
@@ -226,7 +226,7 @@ class TestMerakiEventHandler:
             {
                 "ts": "2024-01-01T12:00:00.000000Z",
                 "metric": "door",
-                "value": False,
+                "door": {"open": False},
             }
         ]
 
@@ -335,7 +335,7 @@ class TestEventHandlerMethods:
             {
                 "ts": "2024-01-01T12:00:00.000000Z",
                 "metric": "door",
-                "value": True,
+                "door": {"open": True},
             },
             {
                 "ts": "2024-01-01T12:00:00.000000Z",
@@ -370,7 +370,7 @@ class TestEventHandlerEdgeCases:
             {
                 "ts": "2024-01-01T12:00:00.000000Z",
                 "metric": "door",
-                "value": None,
+                "door": None,
             }
         ]
 
@@ -391,12 +391,12 @@ class TestEventHandlerEdgeCases:
             {
                 "ts": "2024-01-01T12:00:00.000000Z",
                 "metric": "door",
-                "value": True,
+                "door": {"open": True},
             },
             {
                 "ts": "2024-01-01T12:00:00.000000Z",
                 "metric": "door",
-                "value": False,
+                "door": {"open": False},
             },
         ]
 
