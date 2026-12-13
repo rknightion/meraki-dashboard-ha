@@ -20,6 +20,7 @@ from ..const import (
     MT_SENSOR_ALERT_THRESHOLDS,
     MT_SENSOR_APPARENT_POWER,
     MT_SENSOR_BATTERY,
+    MT_SENSOR_BUTTON,
     MT_SENSOR_CO2,
     MT_SENSOR_CURRENT,
     MT_SENSOR_DOOR,
@@ -264,6 +265,19 @@ def _register_mt_entities():
             coordinator,
             device,
             MT_ALERT_PROFILE_BINARY_SENSOR_DESCRIPTIONS[MT_SENSOR_THRESHOLD_EXCEEDED],
+            config_entry_id,
+            network_hub,
+        )
+
+    # Keep the legacy sensor available during the deprecation release.
+    @EntityFactory.register(SENSOR_TYPE_MT, MT_SENSOR_BUTTON)
+    def create_legacy_mt_button(coordinator, device, config_entry_id, network_hub=None):
+        from ..devices.mt import MT_SENSOR_DESCRIPTIONS, MerakiMTSensor
+
+        return MerakiMTSensor(
+            coordinator,
+            device,
+            MT_SENSOR_DESCRIPTIONS[MT_SENSOR_BUTTON],
             config_entry_id,
             network_hub,
         )
