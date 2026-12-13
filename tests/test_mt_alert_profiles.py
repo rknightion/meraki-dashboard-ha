@@ -43,20 +43,25 @@ async def profile_device(hass, org_hub_factory):
     entry = HubBuilder().build_config_entry(hass)
     org_hub = await org_hub_factory(config_entry=entry)
     network_hub = MerakiNetworkHub(org_hub, NETWORK, "Test Network", SENSOR_TYPE_MT, entry)
-    network_hub.devices = [
-        MerakiDeviceBuilder().as_mt_device().with_serial(SERIAL).with_network_id(NETWORK).build()
-    ]
-    coordinator = MerakiSensorCoordinator(hass, network_hub, network_hub.devices, 60, entry)
     org_hub.dashboard.sensor.getOrganizationSensorGatewaysConnectionsLatest.return_value = []
-    hass.data[DOMAIN] = {
-        entry.entry_id: {
-            "organization_hub": org_hub,
-            "network_hubs": {NETWORK: network_hub},
-            "coordinators": {NETWORK: coordinator},
-        }
-    }
 
-    async def setup(profiles, *readings):
+    async def setup(profiles, *readings, model="MT10"):
+        network_hub.devices = [
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_model(model)
+            .with_serial(SERIAL)
+            .with_network_id(NETWORK)
+            .build()
+        ]
+        coordinator = MerakiSensorCoordinator(hass, network_hub, network_hub.devices, 60, entry)
+        hass.data[DOMAIN] = {
+            entry.entry_id: {
+                "organization_hub": org_hub,
+                "network_hubs": {NETWORK: network_hub},
+                "coordinators": {NETWORK: coordinator},
+            }
+        }
         endpoint = org_hub.dashboard.sensor.getNetworkSensorAlertsProfiles
         if isinstance(profiles, Exception):
             endpoint.side_effect = profiles
@@ -171,7 +176,9 @@ async def test_stale_reading_leaves_comparison_unavailable(profile_device):
 async def test_door_condition_uses_boolean_equality(profile_device, opened):
     """A door event has no numeric comparison direction in the profile."""
     profile = AlertProfileBuilder(SERIAL).with_condition(MT_SENSOR_DOOR, open=True).build()
-    entities, _, _ = await profile_device([profile], reading(MT_SENSOR_DOOR, open=opened))
+    entities, _, _ = await profile_device(
+        [profile], reading(MT_SENSOR_DOOR, open=opened), model="MT20"
+    )
     threshold = entities[MT_SENSOR_THRESHOLD_EXCEEDED]
     assert threshold.available
     assert threshold.is_on is opened
