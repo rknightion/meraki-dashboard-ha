@@ -21,6 +21,22 @@ A single org-wide sensor-readings call (and a single org-wide gateway-connection
 per refresh cycle and shared across all MT network hubs via a short-TTL cache, rather than one
 call per network hub.
 
+### Organisation assurance alerts
+
+The [organisation sensors](supported-entities.md#organization-level-sensors) report active,
+non-dismissed Dashboard Assurance alerts across the organisation. A successful empty response
+reports zero. If the API cannot supply active alerts, the counts are unavailable instead. Alert
+categories use the Dashboard taxonomy, with unrecognised categories counted as Other.
+
+The active total includes at most ten recent alerts, newest first. Only the alert type, category,
+severity and start time are recorded in the `recent_alerts` attribute. All active alerts contribute
+to the counts, even when they do not appear in that attribute.
+
+Time since last assurance alert resolution measures how long ago the newest resolution occurred.
+It is not the time an alert took to resolve. It is unavailable if the API reports no resolution in
+the last 24 hours. The alert sensors refresh on the organisation's dynamic interval, separate from
+MT sensor readings.
+
 ### MT Fast Refresh Mode
 For MT15 and MT40 devices, the integration provides ultra-fast sensor updates:
 - **Data Updates:** Every 30 seconds via standard API polling

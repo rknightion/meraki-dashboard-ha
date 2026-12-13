@@ -15,6 +15,8 @@ from homeassistant.components.sensor import SensorEntity, SensorEntityDescriptio
 from homeassistant.helpers.entity import Entity
 
 from ..const import (
+    ASSURANCE_CATEGORY_METRICS,
+    ASSURANCE_SEVERITY_METRICS,
     MT_SENSOR_ALERT_THRESHOLDS,
     MT_SENSOR_APPARENT_POWER,
     MT_SENSOR_BATTERY,
@@ -38,6 +40,8 @@ from ..const import (
     MT_SENSOR_TVOC,
     MT_SENSOR_VOLTAGE,
     MT_SENSOR_WATER,
+    ORG_SENSOR_ASSURANCE_ACTIVE,
+    ORG_SENSOR_ASSURANCE_RESOLUTION_AGE,
     SENSOR_TYPE_MT,
 )
 from ..coordinator import MerakiSensorCoordinator
@@ -558,6 +562,10 @@ def _register_mt_entities():
         )
 
 
+def _create_assurance_alert_entity(hub: Any, description: Any, entry_id: str) -> Entity:
+    return _create_org_entity("MerakiAssuranceSensor", hub, description, entry_id)
+
+
 def _register_organization_entities():
     """Register organization-level entities.
 
@@ -590,6 +598,14 @@ def _register_organization_entities():
     EntityFactory._registry["network_device_count"] = lambda hub, description, entry_id: (
         _create_org_entity("MerakiNetworkDeviceCountSensor", hub, description, entry_id)
     )
+
+    for metric in (
+        ORG_SENSOR_ASSURANCE_ACTIVE,
+        *ASSURANCE_SEVERITY_METRICS.values(),
+        *ASSURANCE_CATEGORY_METRICS.values(),
+        ORG_SENSOR_ASSURANCE_RESOLUTION_AGE,
+    ):
+        EntityFactory._registry[metric] = _create_assurance_alert_entity
 
     # Also register the legacy entity types for backward compatibility
     EntityFactory._registry["mt_sensor"] = (

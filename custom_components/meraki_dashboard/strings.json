@@ -172,7 +172,30 @@
   },
   "entity": {
     "sensor": {
-      "alert_thresholds": { "name": "Alert thresholds" }
+      "alert_thresholds": { "name": "Alert thresholds" },
+      "assurance_active_alerts": { "name": "Active assurance alerts" },
+      "assurance_alerts_critical": { "name": "Critical assurance alerts" },
+      "assurance_alerts_warning": { "name": "Warning assurance alerts" },
+      "assurance_alerts_informational": {
+        "name": "Informational assurance alerts"
+      },
+      "assurance_alerts_configuration": {
+        "name": "Configuration assurance alerts"
+      },
+      "assurance_alerts_connectivity": {
+        "name": "Connectivity assurance alerts"
+      },
+      "assurance_alerts_device_health": {
+        "name": "Device health assurance alerts"
+      },
+      "assurance_alerts_experience_metrics": {
+        "name": "Experience metrics assurance alerts"
+      },
+      "assurance_alerts_insights": { "name": "Insights assurance alerts" },
+      "assurance_alerts_other": { "name": "Other assurance alerts" },
+      "assurance_alert_resolution_age": {
+        "name": "Time since last assurance alert resolution"
+      }
     },
     "binary_sensor": {
       "threshold_exceeded": { "name": "Threshold exceeded" }

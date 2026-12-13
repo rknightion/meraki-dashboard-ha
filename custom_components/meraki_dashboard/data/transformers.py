@@ -5,11 +5,17 @@ from __future__ import annotations
 import logging
 from abc import ABC, abstractmethod
 from collections.abc import Callable
+from datetime import datetime
 from typing import Any
 
 from homeassistant.util import dt as dt_util
 
 from ..const import (
+    ASSURANCE_CATEGORY_METRICS,
+    ASSURANCE_OTHER,
+    ASSURANCE_RECENT_LIMIT,
+    ASSURANCE_RESOLUTION_WINDOW_HOURS,
+    ASSURANCE_SEVERITY_METRICS,
     MT_SENSOR_APPARENT_POWER,
     MT_SENSOR_BATTERY,
     MT_SENSOR_BUTTON,
@@ -35,12 +41,15 @@ from ..const import (
     ORG_SENSOR_API_RATE_LIMIT_QUEUE_DEPTH,
     ORG_SENSOR_API_THROTTLE_EVENTS,
     ORG_SENSOR_API_THROTTLE_WAIT_SECONDS_TOTAL,
+    ORG_SENSOR_ASSURANCE_ACTIVE,
+    ORG_SENSOR_ASSURANCE_RESOLUTION_AGE,
     ORG_SENSOR_DEVICE_COUNT,
     ORG_SENSOR_FAILED_API_CALLS,
     ORG_SENSOR_LICENSE_EXPIRING,
     ORG_SENSOR_NETWORK_COUNT,
     ORG_SENSOR_OFFLINE_DEVICES,
 )
+from ..types import AssuranceAlertsData, AssuranceAlertSummary
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -415,6 +424,8 @@ class OrganizationDataTransformer(DataTransformer):
             transformed = self._transform_uplink_status(raw_data.get("data", []))
         elif data_type == "memory_usage":
             transformed = self._transform_memory_usage(raw_data.get("data", []))
+        elif data_type == ORG_SENSOR_ASSURANCE_ACTIVE:
+            transformed = {data_type: transformer_registry.transform(data_type, raw_data)}
 
         return transformed
 
@@ -848,6 +859,83 @@ def transform_downstream_power(value: Any) -> bool:
 
 
 # Organization level transformers
+
+
+def _assurance_timestamp(value: object) -> datetime | None:
+    """Read a timezone-aware timestamp, ignoring malformed values."""
+    if not isinstance(value, str):
+        return None
+    try:
+        result = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return result if result.tzinfo is not None else None
+
+
+@TransformerRegistry.register(ORG_SENSOR_ASSURANCE_ACTIVE)
+def transform_assurance_alerts(payload: dict[str, Any]) -> AssuranceAlertsData:
+    """Count complete active results but retain only a bounded alert sample."""
+    taxonomy = {
+        row["type"]: row["categoryType"]
+        for row in payload["taxonomy"] or []
+        if isinstance(row, dict)
+        and isinstance(row.get("type"), str)
+        and isinstance(row.get("categoryType"), str)
+    }
+    values: dict[str, int | float] = {}
+    recent: list[AssuranceAlertSummary] = []
+    if (active := payload["active"]) is not None:
+        values = dict.fromkeys(
+            (*ASSURANCE_SEVERITY_METRICS.values(), *ASSURANCE_CATEGORY_METRICS.values()), 0
+        )
+        values[ORG_SENSOR_ASSURANCE_ACTIVE] = 0
+        for row in active:
+            if not isinstance(row, dict) or not isinstance(alert_type := row.get("type"), str):
+                continue
+            category = taxonomy.get(alert_type, row.get("categoryType"))
+            if not isinstance(category, str) or category not in ASSURANCE_CATEGORY_METRICS:
+                category = ASSURANCE_OTHER
+            severity = row.get("severity")
+            if isinstance(severity, str) and severity in ASSURANCE_SEVERITY_METRICS:
+                values[ASSURANCE_SEVERITY_METRICS[severity]] += 1
+            else:
+                severity = ASSURANCE_OTHER
+            values[ASSURANCE_CATEGORY_METRICS[category]] += 1
+            values[ORG_SENSOR_ASSURANCE_ACTIVE] += 1
+
+            # The active query is sorted newest first by startedAt.
+            if (
+                len(recent) < ASSURANCE_RECENT_LIMIT
+                and (started_at := _assurance_timestamp(row.get("startedAt"))) is not None
+            ):
+                recent.append(
+                    AssuranceAlertSummary(
+                        type=alert_type[:80],
+                        category=category,
+                        severity=severity,
+                        started_at=started_at.isoformat(),
+                    )
+                )
+
+    now = payload["now"]
+    latest = max(
+        (
+            stamp
+            for row in payload["resolved"] or []
+            if isinstance(row, dict)
+            and (stamp := _assurance_timestamp(row.get("lastResolvedAt"))) is not None
+            and stamp <= now
+        ),
+        default=None,
+    )
+    if latest is not None:
+        age = (now - latest).total_seconds()
+        if age <= ASSURANCE_RESOLUTION_WINDOW_HOURS * 3600:
+            values[ORG_SENSOR_ASSURANCE_RESOLUTION_AGE] = age
+
+    return AssuranceAlertsData(values, tuple(recent))
+
+
 @TransformerRegistry.register(ORG_SENSOR_API_CALLS)
 def transform_api_calls(value: Any) -> int:
     """Transform API calls count."""

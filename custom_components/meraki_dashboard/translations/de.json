@@ -172,7 +172,32 @@
   },
   "entity": {
     "sensor": {
-      "alert_thresholds": { "name": "Alarmschwellen" }
+      "alert_thresholds": { "name": "Alarmschwellen" },
+      "assurance_active_alerts": { "name": "Aktive Assurance-Meldungen" },
+      "assurance_alerts_critical": { "name": "Kritische Assurance-Meldungen" },
+      "assurance_alerts_warning": { "name": "Assurance-Warnmeldungen" },
+      "assurance_alerts_informational": {
+        "name": "Assurance-Informationsmeldungen"
+      },
+      "assurance_alerts_configuration": {
+        "name": "Assurance-Meldungen zur Konfiguration"
+      },
+      "assurance_alerts_connectivity": {
+        "name": "Assurance-Meldungen zur Konnektivität"
+      },
+      "assurance_alerts_device_health": {
+        "name": "Assurance-Meldungen zum Gerätezustand"
+      },
+      "assurance_alerts_experience_metrics": {
+        "name": "Assurance-Meldungen zur Nutzererfahrung"
+      },
+      "assurance_alerts_insights": {
+        "name": "Assurance-Meldungen zu Insights"
+      },
+      "assurance_alerts_other": { "name": "Sonstige Assurance-Meldungen" },
+      "assurance_alert_resolution_age": {
+        "name": "Zeit seit der letzten Behebung einer Assurance-Meldung"
+      }
     },
     "binary_sensor": {
       "threshold_exceeded": { "name": "Schwellenwert überschritten" }

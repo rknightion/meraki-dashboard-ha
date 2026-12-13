@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from typing import Any, ParamSpec, Protocol, TypedDict, TypeVar
 
 P = ParamSpec("P")
@@ -169,6 +170,23 @@ class NetworkData(TypedDict, total=False):
     enrollmentString: str | None
     url: str | None
     notes: str | None
+
+
+class AssuranceAlertSummary(TypedDict):
+    """Small recorder-safe projection of an active alert."""
+
+    type: str
+    category: str
+    severity: str
+    started_at: str
+
+
+@dataclass(frozen=True, slots=True)
+class AssuranceAlertsData:
+    """Latest organisation alert counts, timing and bounded recent alerts."""
+
+    values: dict[str, int | float] = field(default_factory=dict)
+    recent_alerts: tuple[AssuranceAlertSummary, ...] = ()
 
 
 class OrganizationData(TypedDict, total=False):
