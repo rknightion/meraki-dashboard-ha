@@ -105,10 +105,11 @@ Not all MT models support all metrics:
 
 Periodic MT measurement entities (including MT40 downstream power) become unavailable
 when their own reading timestamp is missing, invalid, more than one minute in the future,
-or more than 60 minutes old. The grace period is based on the normal 20-minute cloud
-reporting interval; it is independent of the integration's polling interval and gateway
-connectivity status. A small future-clock tolerance avoids treating minor clock differences
-as an outage. See the [Cisco MT40 reporting FAQ](https://documentation.meraki.com/IoT/MT_-_Sensors/Product_Information/MT_Overviews_and_Datasheets/MT40_Smart_Power_Controller_FAQ).
+or too old. Battery level is reported about every 6 hours, so it expires after 18 hours.
+Every other periodic measurement expires after 60 minutes, based on the normal 20-minute
+cloud reporting interval. Both limits are independent of the integration's polling
+interval and gateway connectivity status. A small future-clock tolerance avoids treating
+minor clock differences as an outage. See the [Cisco MT40 reporting FAQ](https://documentation.meraki.com/IoT/MT_-_Sensors/Product_Information/MT_Overviews_and_Datasheets/MT40_Smart_Power_Controller_FAQ).
 
 Event-driven button, door and water readings, persistent remote lockout state,
 and gateway diagnostics keep their existing availability rules.
