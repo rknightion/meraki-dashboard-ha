@@ -146,6 +146,9 @@ EVENT_SENSOR_TYPE: Final = "sensor_type"
 EVENT_VALUE: Final = "value"
 EVENT_PREVIOUS_VALUE: Final = "previous_value"
 EVENT_TIMESTAMP: Final = "timestamp"
+EVENT_BUTTON_PRESSED: Final = "button_pressed"
+EVENT_PRESS_TYPE: Final = "press_type"
+MT_EVENT_BUTTON_PRESS: Final = "button_press"
 
 # API Configuration
 USER_AGENT: Final = "MerakiDashboardHomeAssistant rknightion"

@@ -10,7 +10,9 @@ from homeassistant.core import HomeAssistant
 from custom_components.meraki_dashboard.const import (
     EVENT_DEVICE_ID,
     EVENT_DEVICE_SERIAL,
+    EVENT_PREVIOUS_VALUE,
     EVENT_SENSOR_TYPE,
+    EVENT_TIMESTAMP,
     EVENT_TYPE,
     EVENT_VALUE,
     MT_SENSOR_BUTTON,
@@ -23,6 +25,7 @@ from custom_components.meraki_dashboard.services import (
     EventThrottle,
     MerakiEventService,
 )
+from tests.builders import SensorDataBuilder
 
 
 class TestEventSubscriber(EventSubscriber):
@@ -371,6 +374,44 @@ class TestMerakiEventService:
             data = hass.bus.async_fire.call_args[0][1]
             assert data[EVENT_TYPE] == "button_pressed"
             assert data[EVENT_VALUE] == "short"
+
+    async def test_button_bus_delivers_batch_without_replay(self, event_service, hass):
+        """Legacy bus consumers receive both presses in order, only once."""
+        serial = "MT-BUTTON-TEST"
+        baseline_ts = "2024-01-01T00:00:00Z"
+        short_ts = "2024-01-01T00:01:00Z"
+        long_ts = "2024-01-01T00:01:01Z"
+        short = SensorDataBuilder().as_button_press("short").with_timestamp(short_ts).build()
+        long = SensorDataBuilder().as_button_press("long").with_timestamp(long_ts).build()
+        baseline = SensorDataBuilder().as_button_press("long").with_timestamp(baseline_ts).build()
+        with patch("custom_components.meraki_dashboard.services.event_service.dr") as mock_dr:
+            mock_device = MagicMock()
+            mock_device.id = "button_device"
+            mock_device.identifiers = {("meraki_dashboard", serial)}
+            mock_dr.async_get.return_value.devices = [mock_device]
+
+            await event_service.track_sensor_changes(serial, [baseline], {})
+            await event_service.track_sensor_changes(serial, [long, short], {})
+            await event_service.track_sensor_changes(serial, [short, long], {})
+
+        assert [(call.args[0], call.args[1]) for call in hass.bus.async_fire.call_args_list] == [
+            (
+                EVENT_TYPE,
+                {
+                    EVENT_TYPE: "button_pressed",
+                    EVENT_DEVICE_ID: "button_device",
+                    EVENT_DEVICE_SERIAL: serial,
+                    EVENT_SENSOR_TYPE: MT_SENSOR_BUTTON,
+                    EVENT_VALUE: press,
+                    EVENT_PREVIOUS_VALUE: previous,
+                    EVENT_TIMESTAMP: timestamp,
+                },
+            )
+            for press, previous, timestamp in (
+                ("short", "long", short_ts),
+                ("long", "short", long_ts),
+            )
+        ]
 
     def test_determine_event_type(self, event_service):
         """Test event type determination."""

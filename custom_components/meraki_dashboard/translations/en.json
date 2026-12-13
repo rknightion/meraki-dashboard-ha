@@ -171,6 +171,18 @@
     }
   },
   "entity": {
+    "event": {
+      "button_press": {
+        "name": "Button press",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "button_pressed": "Button pressed"
+            }
+          }
+        }
+      }
+    },
     "sensor": {
       "alert_thresholds": { "name": "Alert thresholds" },
       "assurance_active_alerts": { "name": "Active assurance alerts" },
