@@ -11,6 +11,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.41.2](https://github.com/rknightion/meraki-dashboard-ha/compare/v0.41.1...v0.41.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* **mt:** fill last_seen from lastReportedAt and keep null readings unknown ([#695](https://github.com/rknightion/meraki-dashboard-ha/issues/695)) ([0e29129](https://github.com/rknightion/meraki-dashboard-ha/commit/0e2912997117e6faf0683a167174dd423263787a))
+* **mt:** fire door, water and button events from real readings ([#697](https://github.com/rknightion/meraki-dashboard-ha/issues/697)) ([023679f](https://github.com/rknightion/meraki-dashboard-ha/commit/023679fa6676ae6379a5d8167c7774bddeaa7e01))
+
 ## [0.41.1](https://github.com/rknightion/meraki-dashboard-ha/compare/v0.41.0...v0.41.1) (2026-12-13)
 
 
