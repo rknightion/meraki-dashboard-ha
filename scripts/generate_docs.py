@@ -27,6 +27,7 @@ UNIT_ATTR_MAP: dict[str, str] = {
 SENSOR_SECTION_ORDER = [
     "MT_SENSOR_DESCRIPTIONS",
     "MT_ENERGY_SENSOR_DESCRIPTIONS",
+    "MT_ALERT_PROFILE_SENSOR_DESCRIPTIONS",
     "MR_SENSOR_DESCRIPTIONS",
     "MR_NETWORK_SENSOR_DESCRIPTIONS",
     "MS_DEVICE_SENSOR_DESCRIPTIONS",
@@ -43,6 +44,10 @@ SENSOR_SECTION_DETAILS: dict[str, dict[str, str]] = {
     "MT_ENERGY_SENSOR_DESCRIPTIONS": {
         "title": "MT Energy Sensors",
         "intro": "Energy sensors are calculated from power readings when available:",
+    },
+    "MT_ALERT_PROFILE_SENSOR_DESCRIPTIONS": {
+        "title": "MT alert profile sensors",
+        "intro": "For details, see [MT alert profiles](device-support.md#mt-alert-profiles).",
     },
     "MR_SENSOR_DESCRIPTIONS": {
         "title": "MR Wireless Access Point Sensors",
@@ -575,6 +580,8 @@ def main() -> int:
             title = section.replace("_", " ").title()
             if section == "MT_BINARY_SENSOR_DESCRIPTIONS":
                 title = "MT Binary Sensors"
+            elif section == "MT_ALERT_PROFILE_BINARY_SENSOR_DESCRIPTIONS":
+                title = "MT alert profile binary sensors"
             docs_lines.append(f"### {title}")
             docs_lines.append("")
             docs_lines.append(generate_table(sort_entries(entries), BINARY_SENSOR_TABLE_COLUMNS))

@@ -170,6 +170,14 @@
       "description": "Cette mise à jour majeure ne prend en charge que les capteurs environnementaux Meraki MT. La prise en charge des appareils MR, MS et MV a été supprimée et leurs entités ont été supprimées. Seuls vos capteurs MT subsistent."
     }
   },
+  "entity": {
+    "sensor": {
+      "alert_thresholds": { "name": "Seuils d’alerte" }
+    },
+    "binary_sensor": {
+      "threshold_exceeded": { "name": "Seuil dépassé" }
+    }
+  },
   "services": {
     "update_hub_data": {
       "name": "Mettre à jour les données du hub",

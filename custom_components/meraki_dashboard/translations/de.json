@@ -170,6 +170,14 @@
       "description": "Dieses Major-Update unterstützt nur noch Meraki MT-Umweltsensoren. Die Unterstützung für MR-, MS- und MV-Geräte wurde entfernt und ihre Entitäten wurden gelöscht. Nur deine MT-Sensoren bleiben erhalten."
     }
   },
+  "entity": {
+    "sensor": {
+      "alert_thresholds": { "name": "Alarmschwellen" }
+    },
+    "binary_sensor": {
+      "threshold_exceeded": { "name": "Schwellenwert überschritten" }
+    }
+  },
   "services": {
     "update_hub_data": {
       "name": "Hub-Daten aktualisieren",

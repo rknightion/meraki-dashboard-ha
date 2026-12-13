@@ -134,11 +134,27 @@ class SensorReading(TypedDict, total=False):
     downstreamPower: BinarySensorReading | None
 
 
+class MTAlertThreshold(TypedDict):
+    """A profile limit with the field used to interpret its value."""
+
+    field: str
+    value: float | bool | str
+    direction: str | None
+
+
+class MTAlertProfileData(TypedDict):
+    """Thresholds for reported metrics and the result of comparing current readings."""
+
+    thresholds: dict[str, list[MTAlertThreshold] | None]
+    threshold_exceeded: bool | None
+
+
 class MTDeviceData(TypedDict, total=False):
     """Type definition for MT device sensor data."""
 
     serial: str
     readings: list[SensorReading]
+    alert_profile: MTAlertProfileData
 
 
 class NetworkData(TypedDict, total=False):

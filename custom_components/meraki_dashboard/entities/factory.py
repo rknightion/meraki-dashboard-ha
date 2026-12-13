@@ -15,6 +15,7 @@ from homeassistant.components.sensor import SensorEntity, SensorEntityDescriptio
 from homeassistant.helpers.entity import Entity
 
 from ..const import (
+    MT_SENSOR_ALERT_THRESHOLDS,
     MT_SENSOR_APPARENT_POWER,
     MT_SENSOR_BATTERY,
     MT_SENSOR_CO2,
@@ -33,6 +34,7 @@ from ..const import (
     MT_SENSOR_REAL_POWER,
     MT_SENSOR_SIGNAL_STRENGTH,
     MT_SENSOR_TEMPERATURE,
+    MT_SENSOR_THRESHOLD_EXCEEDED,
     MT_SENSOR_TVOC,
     MT_SENSOR_VOLTAGE,
     MT_SENSOR_WATER,
@@ -231,6 +233,36 @@ class EntityFactory:
 # Import and register all entity types (using lazy imports to avoid circular imports)
 def _register_mt_entities():
     """Register MT (Environmental) sensor entities."""
+
+    @EntityFactory.register(SENSOR_TYPE_MT, MT_SENSOR_ALERT_THRESHOLDS)
+    def create_mt_alert_thresholds(coordinator, device, config_entry_id, network_hub=None):
+        from ..devices.alert_profiles import (
+            MT_ALERT_PROFILE_SENSOR_DESCRIPTIONS,
+            MerakiMTAlertThresholds,
+        )
+
+        return MerakiMTAlertThresholds(
+            coordinator,
+            device,
+            MT_ALERT_PROFILE_SENSOR_DESCRIPTIONS[MT_SENSOR_ALERT_THRESHOLDS],
+            config_entry_id,
+            network_hub,
+        )
+
+    @EntityFactory.register(SENSOR_TYPE_MT, MT_SENSOR_THRESHOLD_EXCEEDED)
+    def create_mt_threshold_exceeded(coordinator, device, config_entry_id, network_hub=None):
+        from ..devices.alert_profiles import (
+            MT_ALERT_PROFILE_BINARY_SENSOR_DESCRIPTIONS,
+            MerakiMTThresholdExceeded,
+        )
+
+        return MerakiMTThresholdExceeded(
+            coordinator,
+            device,
+            MT_ALERT_PROFILE_BINARY_SENSOR_DESCRIPTIONS[MT_SENSOR_THRESHOLD_EXCEEDED],
+            config_entry_id,
+            network_hub,
+        )
 
     # Temperature sensor
     @EntityFactory.register(SENSOR_TYPE_MT, MT_SENSOR_TEMPERATURE)

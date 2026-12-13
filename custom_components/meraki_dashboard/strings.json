@@ -170,6 +170,14 @@
       "description": "This major update supports only Meraki MT environmental sensors. Support for MR, MS, and MV devices has been removed and their entities have been deleted. Only your MT sensors remain."
     }
   },
+  "entity": {
+    "sensor": {
+      "alert_thresholds": { "name": "Alert thresholds" }
+    },
+    "binary_sensor": {
+      "threshold_exceeded": { "name": "Threshold exceeded" }
+    }
+  },
   "services": {
     "update_hub_data": {
       "name": "Update Hub Data",

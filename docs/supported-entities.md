@@ -53,6 +53,15 @@ Energy sensors are calculated from power readings when available:
 | Energy | realPower_energy | ENERGY | Wh | TOTAL_INCREASING | 1 |
 
 
+### MT alert profile sensors
+
+For details, see [MT alert profiles](device-support.md#mt-alert-profiles).
+
+| Name | Key | Category |
+|----------|----------|----------|
+| Alert thresholds | alert_thresholds | DIAGNOSTIC |
+
+
 ### Organization-Level Sensors
 
 These sensors provide organization-wide diagnostic information:
@@ -78,6 +87,13 @@ These sensors provide per-network hub diagnostic information:
 
 ## Binary Sensors
 
+### MT alert profile binary sensors
+
+| Name | Key | Device Class |
+|----------|----------|----------|
+| Threshold exceeded | threshold_exceeded | PROBLEM |
+
+
 ### MT Binary Sensors
 
 | Name | Key | Device Class | Icon |
@@ -102,15 +118,15 @@ Totals by platform:
 
 | Platform | Count |
 |----------|----------|
-| Sensors | 28 |
-| Binary Sensors | 4 |
+| Sensors | 29 |
+| Binary Sensors | 5 |
 | Buttons | 2 |
 
 Totals by device type:
 
 | Device Type | Sensors | Binary Sensors | Total |
 |----------|----------|----------|----------|
-| MT | 21 | 4 | 25 |
+| MT | 22 | 5 | 27 |
 | MR | 0 | 0 | 0 |
 | MS | 0 | 0 | 0 |
 | MV | 0 | 0 | 0 |
@@ -125,10 +141,12 @@ Breakdown by description dictionary:
 
 | Dictionary | Count |
 |----------|----------|
+| MT_ALERT_PROFILE_SENSOR_DESCRIPTIONS | 1 |
 | MT_ENERGY_SENSOR_DESCRIPTIONS | 1 |
 | MT_SENSOR_DESCRIPTIONS | 20 |
 | NETWORK_HUB_SENSOR_DESCRIPTIONS | 1 |
 | ORG_HUB_SENSOR_DESCRIPTIONS | 6 |
+| MT_ALERT_PROFILE_BINARY_SENSOR_DESCRIPTIONS | 1 |
 | MT_BINARY_SENSOR_DESCRIPTIONS | 4 |
 
 ## Entity Attributes

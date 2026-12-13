@@ -130,6 +130,25 @@ Certain MT metrics create binary sensors:
 - Button pressed/not pressed
 - Downstream power / remote lockout switch (MT40)
 
+### MT alert profiles
+
+Set thresholds and assign your sensors to a profile in Meraki Dashboard. Home Assistant
+reads the profiles for each MT network and caches them using the extended cache duration.
+
+The **Alert thresholds** sensor counts the configured conditions for metrics your device
+reports. Its `thresholds` attribute lists the limits with their original units or field
+names, including separate upper and lower limits when configured. A reported metric with
+no threshold has a `null` entry, not zero.
+
+**Threshold exceeded** turns on when the latest reading matches any applicable condition
+across your assigned profiles. Numeric limits use strict comparisons, so a reading equal
+to the limit does not trigger the sensor. This is an instantaneous comparison, not Meraki's
+alert status. It does not apply alert schedules or wait for a condition's configured duration.
+No assigned profile, inaccessible profile data or a condition that cannot be evaluated can
+make the sensor unavailable rather than off. For example, a qualitative limit is visible in
+`thresholds` but cannot be compared to a numeric reading. An indoor air quality score limit
+is not compared if Meraki does not supply a direction.
+
 ## Device Attributes
 
 Each device entity includes attributes:

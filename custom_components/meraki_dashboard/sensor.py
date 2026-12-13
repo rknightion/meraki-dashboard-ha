@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import Any, cast
 
 from homeassistant.components.sensor import PLATFORM_SCHEMA, SensorEntity
 from homeassistant.config_entries import ConfigEntry
@@ -12,6 +12,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
     DOMAIN,
+    MT_SENSOR_ALERT_THRESHOLDS,
     MT_SENSOR_LAST_SEEN,
     MT_SENSOR_SIGNAL_STRENGTH,
     SENSOR_TYPE_MT,
@@ -22,6 +23,7 @@ from .devices.organization import (
     ORG_HUB_SENSOR_DESCRIPTIONS,
 )
 from .entities.factory import (
+    EntityFactory,
     create_device_entity,
     create_network_entity,
     create_organization_entity,
@@ -129,6 +131,21 @@ async def _setup_mt_sensors(
             "Creating sensors for MT device: %s (model: %s)",
             device_serial,
             device.get("model", "MISSING"),
+        )
+
+        # Keep the profile entity ID stable even if an assignment changes while polling.
+        entities.append(
+            cast(
+                SensorEntity,
+                EntityFactory.create_entity(
+                    SENSOR_TYPE_MT,
+                    MT_SENSOR_ALERT_THRESHOLDS,
+                    coordinator,
+                    device,
+                    config_entry.entry_id,
+                    network_hub,
+                ),
+            )
         )
 
         # Create regular sensors for each metric that the device supports.
