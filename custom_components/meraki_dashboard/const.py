@@ -207,6 +207,9 @@ PRODUCT_TYPE_TO_DEVICE_TYPE: Final = {
 # Normal periodic MT cloud uploads are 20 minutes apart.
 # Allow three reporting intervals before declaring a reading stale.
 MT_READING_MAX_AGE_SECONDS: Final = 60 * 60
+# Battery telemetry is reported every 6 hours by Meraki MT sensors.
+# Allow three reporting intervals before declaring battery stale.
+MT_BATTERY_READING_MAX_AGE_SECONDS: Final = 18 * 60 * 60
 # Allow a bounded difference between cloud and Home Assistant clocks.
 MT_READING_FUTURE_SKEW_SECONDS: Final = 60
 

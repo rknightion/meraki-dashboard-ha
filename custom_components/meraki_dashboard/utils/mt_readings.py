@@ -5,7 +5,12 @@ from __future__ import annotations
 import datetime
 from typing import Any
 
-from ..const import MT_READING_FUTURE_SKEW_SECONDS, MT_READING_MAX_AGE_SECONDS
+from ..const import (
+    MT_BATTERY_READING_MAX_AGE_SECONDS,
+    MT_READING_FUTURE_SKEW_SECONDS,
+    MT_READING_MAX_AGE_SECONDS,
+    MT_SENSOR_BATTERY,
+)
 
 
 def reading_timestamp(reading: dict[str, Any]) -> datetime.datetime | None:
@@ -26,5 +31,10 @@ def is_fresh_reading(reading: dict[str, Any]) -> bool:
     timestamp = reading_timestamp(reading)
     if timestamp is None:
         return False
+    max_age = (
+        MT_BATTERY_READING_MAX_AGE_SECONDS
+        if reading.get("metric") == MT_SENSOR_BATTERY
+        else MT_READING_MAX_AGE_SECONDS
+    )
     age = (datetime.datetime.now(datetime.UTC) - timestamp).total_seconds()
-    return -MT_READING_FUTURE_SKEW_SECONDS <= age <= MT_READING_MAX_AGE_SECONDS
+    return -MT_READING_FUTURE_SKEW_SECONDS <= age <= max_age
