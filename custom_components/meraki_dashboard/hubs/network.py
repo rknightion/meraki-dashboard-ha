@@ -28,12 +28,17 @@ from ..const import (
     DEFAULT_STANDARD_CACHE_TTL,
     DOMAIN,
     MT_REFRESH_COMMAND_INTERVAL,
+    MT_SENSOR_THRESHOLD_EXCEEDED,
     SENSOR_TYPE_MT,
 )
+from ..data.alert_profiles import evaluate_alert_profile
+from ..data.transformers import transformer_registry
+from ..exceptions import APIError, MerakiApiError
 from ..services import MerakiEventService
 from ..services.mt_refresh_service import MTRefreshService
 from ..types import (
     MerakiDeviceData,
+    MTAlertThreshold,
     MTDeviceData,
 )
 from ..utils import (
@@ -484,6 +489,26 @@ class MerakiNetworkHub:
         finally:
             self._discovery_in_progress = False
 
+    @with_standard_retries("realtime")
+    @handle_api_errors(convert_auth_errors=False, convert_connection_errors=False)
+    async def _async_fetch_alert_profiles(
+        self,
+    ) -> dict[str, dict[str, list[MTAlertThreshold]]] | None:
+        """Fetch optional MT profile data without making readings depend on it."""
+        if self.dashboard is None:
+            return None
+        rows = await self.organization_hub.async_api_call(
+            self.dashboard.sensor.getNetworkSensorAlertsProfiles,
+            self.network_id,
+            priority=API_PRIORITY_LOW,
+        )
+        if isinstance(rows, dict):
+            rows = rows.get("items")
+        if not isinstance(rows, list):
+            raise MerakiApiError("Unexpected MT alert profiles response")
+        profiles = transformer_registry.transform(MT_SENSOR_THRESHOLD_EXCEEDED, rows)
+        return profiles if isinstance(profiles, dict) else None
+
     @performance_monitor("sensor_data_fetch")
     @with_standard_retries("realtime")
     @handle_api_errors(default_return={}, log_errors=True, convert_connection_errors=False)
@@ -517,12 +542,33 @@ class MerakiNetworkHub:
             _LOGGER.debug("Gateway connections fetch failed: %s", gw_err)
             gateway_connections = {}
 
+        cache_key = self._cache_key("alert_profiles", self.config_entry.entry_id)
+        profiles = get_cached_api_response(cache_key)
+        if profiles is None:
+            try:
+                fetched_profiles = await self._async_fetch_alert_profiles()
+            except APIError as err:
+                _LOGGER.debug("MT alert profiles fetch failed (%s)", type(err).__name__)
+                fetched_profiles = None
+            profiles = fetched_profiles if fetched_profiles is not None else {}
+            ttl = (
+                self._get_extended_cache_ttl()
+                if fetched_profiles is not None
+                else self._get_standard_cache_ttl()
+            )
+            cache_api_response(cache_key, profiles, ttl=ttl)
+
         result: dict[str, MTDeviceData] = {}
         for serial, reading in all_readings.items():
             if serial not in serials:
                 continue
 
-            reading_dict = cast("dict[str, Any]", reading)
+            # Copy the org-wide cached row before adding per-hub data.
+            reading_dict: dict[str, Any] = dict(reading)
+            if serial in profiles:
+                reading_dict["alert_profile"] = evaluate_alert_profile(
+                    reading.get("readings") or [], profiles[serial]
+                )
             # Merge gateway connectivity; absent rows leave None (never 0).
             gateway: dict[str, Any] = dict(gateway_connections.get(serial) or {})
             reading_dict["rssi"] = gateway.get("rssi")

@@ -170,6 +170,14 @@
       "description": "Esta actualización mayor solo admite sensores ambientales Meraki MT. Se ha eliminado la compatibilidad con los dispositivos MR, MS y MV, y sus entidades han sido eliminadas. Solo permanecen tus sensores MT."
     }
   },
+  "entity": {
+    "sensor": {
+      "alert_thresholds": { "name": "Umbrales de alerta" }
+    },
+    "binary_sensor": {
+      "threshold_exceeded": { "name": "Umbral superado" }
+    }
+  },
   "services": {
     "update_hub_data": {
       "name": "Actualizar datos del hub",

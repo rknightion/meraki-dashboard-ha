@@ -162,6 +162,16 @@ class SensorDataBuilder:
         """Build and return the sensor data."""
         return self._data.copy()
 
+    def build_api_reading(self, **fields: Any) -> dict[str, Any]:
+        """Build a nested metric reading for the latest-readings endpoint."""
+        metric = self._data["metric"]
+        assert isinstance(metric, str)
+        return {"ts": self._data["ts"], "metric": metric, metric: fields}
+
+    def build_api_device(self, *readings: dict[str, Any]) -> dict[str, Any]:
+        """Group the supplied metric readings for this device."""
+        return {"serial": self._data["serial"], "readings": list(readings)}
+
     def build_many(self, metrics: list[str], base_value: float = 20.0) -> list[dict[str, Any]]:
         """Build multiple sensor readings for different metrics."""
         readings = []

@@ -18,10 +18,12 @@ from .const import (
     DOMAIN,
     MT_BINARY_SENSOR_METRICS,
     MT_SENSOR_DOWNSTREAM_POWER,
+    MT_SENSOR_THRESHOLD_EXCEEDED,
     SENSOR_TYPE_MT,
 )
 from .coordinator import MerakiSensorCoordinator
 from .entities.base import MerakiBinarySensorEntity
+from .entities.factory import EntityFactory
 from .utils import should_create_entity
 from .utils.mt_readings import is_fresh_reading
 
@@ -203,6 +205,21 @@ def _setup_mt_binary_sensors(
             "Creating binary sensors for MT device: %s (model: %s)",
             device_serial,
             device.get("model", "MISSING"),
+        )
+
+        # Create even without a profile so later assignments do not require a reload.
+        entities.append(
+            cast(
+                BinarySensorEntity,
+                EntityFactory.create_entity(
+                    SENSOR_TYPE_MT,
+                    MT_SENSOR_THRESHOLD_EXCEEDED,
+                    coordinator,
+                    device,
+                    config_entry_id,
+                    network_hub,
+                ),
+            )
         )
 
         entities_created_for_device = 0

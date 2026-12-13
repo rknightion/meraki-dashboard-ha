@@ -67,6 +67,12 @@ MT_SENSOR_VOLTAGE: Final = "voltage"
 MT_SENSOR_WATER: Final = "water"
 MT_SENSOR_SIGNAL_STRENGTH: Final = "signalStrength"
 MT_SENSOR_LAST_SEEN: Final = "lastSeen"
+MT_SENSOR_UPSTREAM_POWER: Final = "upstreamPower"
+MT_SENSOR_ALERT_THRESHOLDS: Final = "alert_thresholds"
+MT_SENSOR_THRESHOLD_EXCEEDED: Final = "threshold_exceeded"
+MT_ALERT_ABOVE: Final = "above"
+MT_ALERT_BELOW: Final = "below"
+MT_ALERT_MATCH: Final = "match"
 
 # Organization-level metrics
 ORG_SENSOR_API_CALLS: Final = "api_calls"
@@ -101,6 +107,7 @@ ATTR_NETWORK_NAME: Final = "network_name"
 ATTR_SERIAL: Final = "serial"
 ATTR_MODEL: Final = "model"
 ATTR_LAST_REPORTED_AT: Final = "last_reported_at"
+ATTR_THRESHOLDS: Final = "thresholds"
 
 # Event configuration
 EVENT_TYPE: Final = "meraki_dashboard_event"

@@ -192,6 +192,7 @@ class HubBuilder:
         # Mock sensor API
         mock_api.sensor = MagicMock()
         mock_api.sensor.getOrganizationSensorReadingsLatest = AsyncMock(return_value=[])
+        mock_api.sensor.getNetworkSensorAlertsProfiles = AsyncMock(return_value=[])
 
         # Mock wireless API
         mock_api.wireless = MagicMock()
