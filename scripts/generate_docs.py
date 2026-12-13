@@ -262,6 +262,10 @@ def parse_description_call(call: ast.Call, values: dict[str, Any]) -> dict[str, 
             info["icon"] = render_value(keyword.value, values, "icon")
         elif keyword.arg == "entity_category":
             info["entity_category"] = render_value(keyword.value, values, "entity_category")
+        elif keyword.arg == "event_types" and isinstance(keyword.value, ast.List):
+            info["event_types"] = ", ".join(
+                str(safe_eval(item, values)) for item in keyword.value.elts
+            )
         elif keyword.arg == "suggested_display_precision":
             info["precision"] = render_value(keyword.value, values, "precision")
 
@@ -480,6 +484,13 @@ def main() -> int:
         integration_path, "BinarySensorEntityDescription", const_values
     )
 
+    event_description_dicts = gather_description_dicts(
+        integration_path, "EventEntityDescription", const_values
+    )
+    event_descriptions = [
+        entry for entries in event_description_dicts.values() for entry in entries
+    ]
+
     button_file = integration_path / "button.py"
     button_descriptions: list[dict[str, Any]] = []
     if button_file.exists():
@@ -597,6 +608,25 @@ def main() -> int:
         docs_lines.append(generate_table(sort_entries(button_descriptions), BUTTON_TABLE_COLUMNS))
         docs_lines.append("")
 
+    if event_descriptions:
+        docs_lines.extend(
+            [
+                "## Events",
+                "",
+                "See [MT30 button press automations](device-support.md#mt30-button-press-automations) for how to use these events.",
+                "",
+                generate_table(
+                    sort_entries(event_descriptions),
+                    [
+                        ("Key", "key"),
+                        ("Device Class", "device_class"),
+                        ("Event Types", "event_types"),
+                    ],
+                ),
+                "",
+            ]
+        )
+
     docs_lines.append("## Coverage Summary")
     docs_lines.append("")
     total_sensors = sum(len(entries) for entries in sensor_description_dicts.values())
@@ -609,12 +639,13 @@ def main() -> int:
     docs_lines.append(f"| Sensors | {total_sensors} |")
     docs_lines.append(f"| Binary Sensors | {total_binary_sensors} |")
     docs_lines.append(f"| Buttons | {total_buttons} |")
+    docs_lines.append(f"| Events | {len(event_descriptions)} |")
     docs_lines.append("")
 
     docs_lines.append("Totals by device type:")
     docs_lines.append("")
-    docs_lines.append("| Device Type | Sensors | Binary Sensors | Total |")
-    docs_lines.append("|----------|----------|----------|----------|")
+    docs_lines.append("| Device Type | Sensors | Binary Sensors | Events | Total |")
+    docs_lines.append("|----------|----------|----------|----------|----------|")
     for device_type in device_type_order:
         sensor_total = sum(
             len(entries)
@@ -626,8 +657,14 @@ def main() -> int:
             for name, entries in binary_description_dicts.items()
             if name.startswith(f"{device_type}_")
         )
+        event_total = sum(
+            len(entries)
+            for name, entries in event_description_dicts.items()
+            if name.startswith(f"{device_type}_")
+        )
+        total = sensor_total + binary_total + event_total
         docs_lines.append(
-            f"| {device_type} | {sensor_total} | {binary_total} | {sensor_total + binary_total} |"
+            f"| {device_type} | {sensor_total} | {binary_total} | {event_total} | {total} |"
         )
     docs_lines.append("")
 
