@@ -106,10 +106,11 @@ class SensorDataBuilder:
         self._data["value"] = 1 if open else 0
         return self
 
-    def as_button_press(self) -> SensorDataBuilder:
-        """Configure as a button press event."""
+    def as_button_press(self, press_type: str = "short") -> SensorDataBuilder:
+        """Configure an MT30 reading in the readings API's shape."""
         self._data["metric"] = "button"
-        self._data["value"] = 1
+        self._data.pop("value", None)
+        self._data["button"] = {"pressType": press_type}
         return self
 
     def as_battery(self, percentage: float = 85.0) -> SensorDataBuilder:
