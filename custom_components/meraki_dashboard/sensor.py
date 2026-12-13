@@ -13,6 +13,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .const import (
     DOMAIN,
     MT_SENSOR_ALERT_THRESHOLDS,
+    MT_SENSOR_BUTTON,
     MT_SENSOR_LAST_SEEN,
     MT_SENSOR_SIGNAL_STRENGTH,
     SENSOR_TYPE_MT,
@@ -92,6 +93,12 @@ async def async_setup_entry(
         # Create MT device sensors
         if network_hub.device_type == SENSOR_TYPE_MT:
             await _setup_mt_sensors(hass, network_hub, config_entry, entities)
+
+    if any(entity.entity_description.key == MT_SENSOR_BUTTON for entity in entities):
+        _LOGGER.warning(
+            "The MT Button sensor is deprecated and will be removed in a later release. "
+            "Use the Button press event entity in your automations instead"
+        )
 
     _LOGGER.debug("Created %d sensor entities", len(entities))
     async_add_entities(entities, True)

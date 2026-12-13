@@ -123,6 +123,15 @@ These sensors provide per-network hub diagnostic information:
 | Update sensor data | update_sensor_data | Button to manually trigger sensor data update across all coordinators. | mdi:refresh |
 
 
+## Events
+
+See [MT30 button press automations](device-support.md#mt30-button-press-automations) for how to use these events.
+
+| Key | Device Class | Event Types |
+|----------|----------|----------|
+| button_press | BUTTON | button_pressed |
+
+
 ## Coverage Summary
 
 Totals by platform:
@@ -132,15 +141,16 @@ Totals by platform:
 | Sensors | 40 |
 | Binary Sensors | 5 |
 | Buttons | 2 |
+| Events | 1 |
 
 Totals by device type:
 
-| Device Type | Sensors | Binary Sensors | Total |
-|----------|----------|----------|----------|
-| MT | 22 | 5 | 27 |
-| MR | 0 | 0 | 0 |
-| MS | 0 | 0 | 0 |
-| MV | 0 | 0 | 0 |
+| Device Type | Sensors | Binary Sensors | Events | Total |
+|----------|----------|----------|----------|----------|
+| MT | 22 | 5 | 1 | 28 |
+| MR | 0 | 0 | 0 | 0 |
+| MS | 0 | 0 | 0 | 0 |
+| MV | 0 | 0 | 0 | 0 |
 
 Device types without entity descriptions yet (device type exists but no entity descriptions are defined):
 

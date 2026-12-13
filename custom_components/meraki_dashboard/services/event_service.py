@@ -6,13 +6,15 @@ import logging
 from abc import ABC, abstractmethod
 from collections import defaultdict
 from collections.abc import Callable
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 
 from ..const import (
+    EVENT_BUTTON_PRESSED,
     EVENT_DEVICE_ID,
     EVENT_DEVICE_SERIAL,
     EVENT_PREVIOUS_VALUE,
@@ -47,6 +49,15 @@ def _reading_value(reading: dict[str, Any], metric: str) -> Any:
     if not isinstance(payload, dict):
         return None
     return payload.get(_EVENT_VALUE_FIELDS[metric])
+
+
+@dataclass
+class _ButtonPressCursor:
+    """Latest press timestamp and the types already delivered at that instant."""
+
+    timestamp: datetime
+    types_at_timestamp: set[str]
+    last_press_type: str
 
 
 class EventPublisher(ABC):
@@ -154,6 +165,7 @@ class MerakiEventService(EventPublisher):
             defaultdict(list)
         )
         self._previous_states: dict[str, dict[str, Any]] = {}
+        self._button_cursors: dict[str, _ButtonPressCursor] = {}
         self._logged_missing_devices: set[str] = set()
         self._throttle = EventThrottle(min_interval_seconds=0.5)  # Prevent event flooding
 
@@ -199,11 +211,19 @@ class MerakiEventService(EventPublisher):
             _LOGGER.debug("Throttled event %s for %s", event_type, throttle_key)
             return
 
-        # Publish to Home Assistant event bus
+        self._fire_bus_event(event_type, data)
+        await self._notify_subscribers(event_type, data)
+
+        if len(self._throttle._last_event_times) > 1000:
+            self._throttle.clear_old_entries()
+
+    def _fire_bus_event(self, event_type: str, data: dict[str, Any]) -> None:
+        """Keep the integration's public bus event and its payload intact."""
         self.hass.bus.async_fire(EVENT_TYPE, {**data, EVENT_TYPE: event_type})
 
-        # Notify internal subscribers
-        for subscriber, event_filter in self._subscribers.get(event_type, []):
+    async def _notify_subscribers(self, event_type: str, data: dict[str, Any]) -> None:
+        """Deliver an event to matching internal subscribers."""
+        for subscriber, event_filter in self._subscribers.get(event_type, ()):
             if event_filter is None or event_filter.matches(event_type, data):
                 try:
                     await subscriber.handle_event(event_type, data)
@@ -214,9 +234,71 @@ class MerakiEventService(EventPublisher):
                         event_type,
                     )
 
-        # Clean up old throttle entries periodically
-        if len(self._throttle._last_event_times) > 1000:
-            self._throttle.clear_old_entries()
+    async def _track_button_presses(
+        self,
+        device_serial: str,
+        sensor_readings: list[dict[str, Any]],
+        device_id: str | None,
+    ) -> None:
+        """Deliver new presses chronologically, without a wall-clock throttle."""
+        presses: list[tuple[datetime, str, str]] = []
+        for reading in sensor_readings:
+            if not isinstance(reading, dict) or reading.get("metric") != MT_SENSOR_BUTTON:
+                continue
+            press_type = _reading_value(reading, MT_SENSOR_BUTTON)
+            raw_timestamp = reading.get("ts")
+            if (
+                not isinstance(press_type, str)
+                or not press_type
+                or not isinstance(raw_timestamp, str)
+            ):
+                continue
+            try:
+                timestamp = datetime.fromisoformat(raw_timestamp)
+            except ValueError:
+                continue
+            # Older integrations accepted stamps without an offset. Use UTC
+            # to keep them comparable without changing the bus payload.
+            if timestamp.tzinfo is None:
+                timestamp = timestamp.replace(tzinfo=UTC)
+            presses.append((timestamp, raw_timestamp, press_type))
+
+        cursor = self._button_cursors.get(device_serial)
+        # First refresh happens before the platform subscribes. Seed the cursor
+        # even if HA has not yet registered the device, and don't replay history.
+        baseline = cursor is None and not self._subscribers.get(EVENT_BUTTON_PRESSED)
+        for timestamp, raw_timestamp, press_type in sorted(presses, key=lambda press: press[0]):
+            if cursor and (
+                timestamp < cursor.timestamp
+                or (timestamp == cursor.timestamp and press_type in cursor.types_at_timestamp)
+            ):
+                continue
+
+            previous_type = cursor.last_press_type if cursor else None
+            types_at_timestamp = (
+                cursor.types_at_timestamp if cursor and timestamp == cursor.timestamp else set()
+            )
+            types_at_timestamp.add(press_type)
+            cursor = self._button_cursors[device_serial] = _ButtonPressCursor(
+                timestamp, types_at_timestamp, press_type
+            )
+            if baseline or not device_id:
+                continue
+
+            data = {
+                EVENT_DEVICE_ID: device_id,
+                EVENT_DEVICE_SERIAL: device_serial,
+                EVENT_SENSOR_TYPE: MT_SENSOR_BUTTON,
+                EVENT_VALUE: press_type,
+                EVENT_PREVIOUS_VALUE: previous_type,
+                EVENT_TIMESTAMP: raw_timestamp,
+            }
+            # The legacy bus needs a previous reading. A loaded event entity
+            # can also fire for the first press if setup found no button reading.
+            if previous_type is not None:
+                self._fire_bus_event(EVENT_BUTTON_PRESSED, data)
+                _LOGGER.info("Button pressed on device %s", device_serial)
+            await self._notify_subscribers(EVENT_BUTTON_PRESSED, data)
 
     async def track_sensor_changes(
         self,
@@ -233,13 +315,16 @@ class MerakiEventService(EventPublisher):
         """
         # Get device ID from device registry
         device_id = await self._get_device_id(device_serial, device_info)
+        await self._track_button_presses(device_serial, sensor_readings, device_id)
         if not device_id:
             return
 
         # Process each reading for event-worthy changes
         for reading in sensor_readings:
+            if not isinstance(reading, dict):
+                continue
             metric = reading.get("metric")
-            if metric not in MT_EVENT_SENSOR_METRICS:
+            if metric not in MT_EVENT_SENSOR_METRICS or metric == MT_SENSOR_BUTTON:
                 continue
 
             current_value = _reading_value(reading, metric)
@@ -262,19 +347,9 @@ class MerakiEventService(EventPublisher):
                 previous_value,
             )
 
-            # A button reading is a press, so a new reading is the event. Door and
-            # water fire on a change of state. Both need a previous state.
-            if metric == MT_SENSOR_BUTTON:
-                changed = previous_value is not None and timestamp != previous.get("timestamp")
-            else:
-                changed = previous_value is not None and current_value != previous_value
-
-            if changed:
-                event_type = (
-                    "button_pressed"
-                    if metric == MT_SENSOR_BUTTON
-                    else self._determine_event_type(metric, current_value)
-                )
+            # Door and water only fire when a known state changes.
+            if previous_value is not None and current_value != previous_value:
+                event_type = self._determine_event_type(metric, current_value)
                 event_data: dict[str, Any] = {
                     EVENT_DEVICE_ID: device_id,
                     EVENT_DEVICE_SERIAL: device_serial,
@@ -287,9 +362,7 @@ class MerakiEventService(EventPublisher):
                 await self.publish_event(event_type, event_data)
 
                 # Log important state changes
-                if metric == MT_SENSOR_BUTTON and event_type == "button_pressed":
-                    _LOGGER.info("Button pressed on device %s", device_serial)
-                elif metric == MT_SENSOR_WATER and event_type == "water_detected":
+                if metric == MT_SENSOR_WATER and event_type == "water_detected":
                     _LOGGER.info("Water detected on device %s", device_serial)
 
             # Update stored state
@@ -368,4 +441,5 @@ class MerakiEventService(EventPublisher):
         for key in keys_to_remove:
             del self._previous_states[key]
 
+        self._button_cursors.pop(device_serial, None)
         self._logged_missing_devices.discard(device_serial)

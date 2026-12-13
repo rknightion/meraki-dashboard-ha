@@ -44,6 +44,19 @@ Environmental monitoring sensors providing real-time data about physical spaces.
     event-driven devices, but wiring up a webhook receiver is out of scope for this integration
     today.
 
+#### MT30 button press automations
+
+Use the MT30 **Button press** event entity as a trigger in Home Assistant. It updates once
+for each new press returned by Meraki. The `event_type` attribute is `button_pressed` and
+`press_type` is `short` or `long`. If your automation uses a state trigger, watch the entity's
+state, not the `press_type` attribute. That way, two successive presses of the same type can
+both trigger it. The state records when Home Assistant received the event, not when you pressed
+the button.
+
+The **Button** sensor is deprecated and will be removed in a later release. It does not show
+presses. Move automations that use it to the event entity. Automations that use `button_pressed`
+on the `meraki_dashboard_event` bus event can continue to do so.
+
 #### MT Fast Refresh Mode (MT15 & MT40 Only)
 
 MT15 and MT40 devices support ultra-fast sensor updates through a special refresh API:
@@ -127,7 +140,6 @@ Certain MT metrics create binary sensors:
 
 - Door open/closed
 - Water detected/not detected
-- Button pressed/not pressed
 - Downstream power / remote lockout switch (MT40)
 
 ### MT alert profiles
