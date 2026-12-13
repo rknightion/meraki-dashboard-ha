@@ -74,4 +74,4 @@ uv run --locked ty --version
 uv run --locked pytest --version
 uv run --locked pre-commit --version
 
-echo "Cloud environment setup complete. Run 'just lint' and 'just test' to validate changes."
+echo "Cloud environment setup complete. Run 'just check' to validate changes."
