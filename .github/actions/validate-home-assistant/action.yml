@@ -1,0 +1,31 @@
+name: Validate Home Assistant integration
+description: Run Hassfest and HACS and require both to succeed.
+
+runs:
+  using: composite
+  steps:
+    - name: Run Hassfest validation
+      id: hassfest
+      uses: home-assistant/actions/hassfest@f6f29a7ee3fa0eccadf3620a7b9ee00ab54ec03b # master # zizmor: ignore[ref-version-mismatch] no semver tags; master branch only
+
+    # Report HACS's result even when Hassfest fails.
+    - name: Run HACS validation
+      id: hacs
+      if: ${{ !cancelled() }}
+      uses: hacs/action@d556e736723344f83838d08488c983a15381059a # 22.5.0
+      with:
+        category: integration
+        # Remove this 'ignore' key when you have added brand images for your integration to https://github.com/home-assistant/brands
+        ignore: brands
+
+    - name: Require both validations to pass
+      if: always()
+      shell: bash
+      env:
+        HASSFEST: ${{ steps.hassfest.outcome }}
+        HACS: ${{ steps.hacs.outcome }}
+      run: |
+        echo "Hassfest: ${HASSFEST}, HACS: ${HACS}"
+        if [[ "$HASSFEST" != success || "$HACS" != success ]]; then
+          exit 1
+        fi
