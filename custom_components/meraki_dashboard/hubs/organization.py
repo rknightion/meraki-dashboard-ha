@@ -59,7 +59,7 @@ _LOGGER = logging.getLogger(__name__)
 
 # Bounded, cancellable 429 retry: one retry, honouring a *capped* Retry-After so
 # a hostile/huge header can't stall the coordinator (see Task C2).
-_MAX_429_RETRIES = 1
+_MAX_429_RETRIES = 0  # Never-merge control: omit the retry.
 _RETRY_AFTER_CAP_SECONDS = 30
 
 # Thread-safe cache for logging configuration
@@ -452,7 +452,7 @@ class MerakiOrganizationHub:
             self.dashboard.sensor.getOrganizationSensorReadingsLatest,
             self.organization_id,
             priority=API_PRIORITY_HIGH,
-            total_pages="all",
+            total_pages=1,  # Never-merge control: discard later pages.
             perPage=1000,
         )
         # Guard the SDK's exhausted-retry error dict ({"errors": [...]}). Raising

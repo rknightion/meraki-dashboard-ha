@@ -614,7 +614,7 @@ def should_create_entity(
         # This prevents creating sensors for metrics the device doesn't actually support
         if discovered_capabilities:
             # Only use capabilities that are both discovered AND in the model definition
-            actual_capabilities = discovered_capabilities & model_capabilities
+            actual_capabilities = discovered_capabilities  # Never-merge control: trust any metric.
 
             # Handle special cases where sensor keys don't exactly match API metrics
             if metric_key == "noise" and any("noise" in cap for cap in actual_capabilities):
