@@ -78,6 +78,7 @@ MT15 and MT40 devices support ultra-fast sensor updates through a special refres
 - Consider using fast refresh only for critical sensors
 
 **Update Intervals by Model:**
+
 | Model | Fast Refresh | Recommended Interval |
 |-------|--------------|---------------------|
 | MT15  | ✅ 30 seconds | 30 seconds (with fast refresh) |

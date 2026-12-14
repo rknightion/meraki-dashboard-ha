@@ -1966,11 +1966,9 @@ For releases prior to v0.22.0, see the [GitHub Releases page](https://github.com
 
 ## Support
 
-- **Questions**: Check our [FAQ](faq) or see the troubleshooting section on the [main page](/)
-- **Issues**: Report bugs on [GitHub Issues]({{ site.repository }}/issues)
-- **Discussions**: Join the conversation on [GitHub Discussions]({{ site.repository }}/discussions)
+- Check the [FAQ](faq.md) or the [troubleshooting guide](troubleshooting.md).
+- [Ask a question or report a bug on GitHub](https://github.com/rknightion/meraki-dashboard-ha/issues).
 
 ## Links
 
-- **[Releases]({{ site.repository }}/releases)** - Download specific versions
-- **[Release Notes]({{ site.repository }}/releases)** - Detailed release information
+- [Download a release or read its notes](https://github.com/rknightion/meraki-dashboard-ha/releases).
