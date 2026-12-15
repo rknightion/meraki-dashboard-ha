@@ -2,6 +2,11 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "packageRules": [
     {
+      "description": "Home Assistant still caps Python below 3.15, so hold the devcontainer image there. Lift this when Home Assistant allows 3.15.",
+      "matchPackageNames": ["mcr.microsoft.com/devcontainers/python"],
+      "allowedVersions": "<3.15"
+    },
+    {
       "description": "Hassfest rejects exact pins in manifest.json, so it carries a minimum version (meraki>=X). Bump the floor when a new SDK release lands; pyproject.toml and uv.lock keep the exact pin.",
       "matchManagers": ["homeassistant-manifest"],
       "rangeStrategy": "bump"
