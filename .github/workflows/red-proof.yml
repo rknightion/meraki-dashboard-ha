@@ -1,0 +1,32 @@
+name: Focused proof
+run-name: Proof of ${{ inputs.package }} on ${{ inputs.ref }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Pushed branch or commit SHA to test
+        required: true
+        type: string
+      package:
+        description: Repository-relative test file or directory
+        required: true
+        type: string
+      run_pattern:
+        description: Pytest -k expression
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  proof:
+    uses: rknightion/.github/.github/workflows/red-proof.yml@0000000000000000000000000000000000000000 # v0.0.0
+    with:
+      runtime: pytest
+      ref: ${{ inputs.ref }}
+      package: ${{ inputs.package }}
+      run_pattern: ${{ inputs.run_pattern }}
+      # Suite coverage still runs in CI. A single test cannot measure it.
+      pytest-no-cov: true

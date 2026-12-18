@@ -13,6 +13,16 @@ API call. Run `just` with stdin from `/dev/null`.
 
 The tracker working model is `~/repos/agent-docs/docs/github-tracker.md` (maintainers only).
 
+## Focused proof
+
+Dispatch once for the pushed test-only comparator and once for the fix, with the same
+selector. `run_pattern` takes a pytest `-k` expression. Check that the comparator
+failed for the expected reason and the fix passed.
+
+```sh
+gh workflow run red-proof.yml -f ref="$sha" -f package=tests/test_const.py -f run_pattern=test_user_agent_format
+```
+
 ## Queue
 
 - A charter selects among ready issues by kind, area, repo-local labels and priority (`p1` to `p3`).
