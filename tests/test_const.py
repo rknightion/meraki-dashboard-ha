@@ -66,7 +66,7 @@ class TestDomainAndBasicConstants:
 
     def test_user_agent_format(self):
         """Test user agent follows expected format."""
-        assert "MerakiDashboardHomeAssistant" in USER_AGENT
+        assert "red-proof-sentinel" in USER_AGENT
         assert len(USER_AGENT) > 10
         assert isinstance(USER_AGENT, str)
 
