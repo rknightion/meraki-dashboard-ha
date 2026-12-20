@@ -58,7 +58,7 @@ China, India, US Government), re-run setup with the matching endpoint.
 ### No hubs are created after setup
 
 **Likely cause:** the selected organization/networks have no **MT environmental sensors**. As of
-v1.0.0 this integration only creates hubs for MT devices - see the
+v0.38.0 this integration only creates hubs for MT devices - see the
 [breaking-change notice](index.md) if you're upgrading from an MR/MS/MV setup.
 
 **What to check:**
@@ -134,12 +134,12 @@ integration's own polling or from other tools sharing the same key/org.
 **Symptom:** MR access points, MS switches, or MV cameras don't appear, or existing entities for
 those devices vanished after upgrading.
 
-**Likely cause:** as of v1.0.0 this is expected - MR/MS/MV support was **removed entirely**, not
+**Likely cause:** as of v0.38.0 this is expected - MR/MS/MV support was **removed entirely**, not
 deprecated. Upgrading auto-migrates your config entry to MT-only and removes those
 devices/entities from the registries, raising a repair notice in Settings → Repairs. See the
 [breaking-change notice](index.md) and the [FAQ migration section](faq.md#migration-updates).
 
-**Fix:** none within this integration - if you rely on MR/MS/MV monitoring, stay on a pre-1.0.0
+**Fix:** none within this integration - if you rely on MR/MS/MV monitoring, stay on a pre-0.38.0
 release until you have an alternative in place.
 
 ## Integration shows "Failed to load"

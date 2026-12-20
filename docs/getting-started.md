@@ -2,11 +2,11 @@
 
 This guide covers installing, configuring, and verifying the Meraki Dashboard Home Assistant integration so you can start monitoring your Cisco Meraki MT environmental sensors.
 
-!!! warning "Breaking change in v1.0.0"
-    Version 1.0.0 supports **only MT environmental sensors**. MR/MS/MV support has been removed.
+!!! warning "Breaking change in v0.38.0"
+    Version 0.38.0 supports **only MT environmental sensors**. MR/MS/MV support has been removed.
     If you are upgrading from an earlier version, the integration automatically migrates your
     config entry to MT-only and removes any non-MT devices/entities, raising a repair notice in
-    Settings → Repairs. See the [README breaking-change notice](https://github.com/rknightion/meraki-dashboard-ha#-breaking-change--v100-is-mt-only) for the full details.
+    Settings → Repairs. See the [overview breaking-change notice](index.md) and [FAQ migration section](faq.md#migration-updates) for the full details.
 
 ## Prerequisites
 

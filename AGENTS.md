@@ -37,7 +37,7 @@ including test order and compatibility. For `review` or `code-review` use `pre-p
 
 ## Scope
 
-**MT sensors only.** v1.0.0 removed MR/MS/MV support deliberately: no `devices/mr.py`,
+**MT sensors only.** v0.38.0 removed MR/MS/MV support deliberately: no `devices/mr.py`,
 `devices/ms.py` or MV constant remains. Do not reintroduce another device family without an explicit
 decision to widen scope.
 

@@ -2,9 +2,9 @@
 
 The Meraki Dashboard Home Assistant integration is built on a hub-based architecture that discovers Meraki organizations, networks, and MT environmental sensors, then exposes them as Home Assistant entities through a layered set of coordinators and factories.
 
-!!! note "MT-only as of v1.0.0"
+!!! note "MT-only as of v0.38.0"
     The integration used to also support MR/MS/MV device types with their own network hubs. As of
-    v1.0.0 those have been removed; only MT network hubs (plus organization-level minimal-health
+    v0.38.0 those have been removed; only MT network hubs (plus organization-level minimal-health
     diagnostics) remain.
 
 ## Overview

@@ -17,13 +17,13 @@ Common questions and answers about the Meraki Dashboard integration's **MT senso
 
 ### What devices are supported?
 
-As of **v1.0.0**, this integration supports **only Meraki MT environmental sensors**:
+As of **v0.38.0**, this integration supports **only Meraki MT environmental sensors**:
 
 **Currently Supported:**
 - **MT Series Environmental Sensors**: MT10, MT12, MT14, MT15, MT20, MT30, MT40
 
-**No longer supported (removed in v1.0.0):** MR wireless access points, MS switches, and MV
-cameras. If you rely on those, do not upgrade to v1.0.0 - see
+**No longer supported (removed in v0.38.0):** MR wireless access points, MS switches, and MV
+cameras. If you rely on those, do not upgrade to v0.38.0 or later - see
 [Migration & Updates](#migration-updates) below.
 
 ### How does the hub architecture work?
@@ -292,9 +292,9 @@ Yes! Node-RED can subscribe to entities from all hubs and create complex automat
 
 ## Migration & Updates
 
-### I'm upgrading to v1.0.0 - what changes?
+### I'm upgrading to v0.38.0 or later - what changes?
 
-**v1.0.0 is a breaking major release.** This integration now supports only MT environmental
+**v0.38.0 is a breaking release.** This integration now supports only MT environmental
 sensors:
 
 **Automatic Migration:**
