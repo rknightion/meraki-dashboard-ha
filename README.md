@@ -1,213 +1,136 @@
-# Meraki Dashboard Integration for Home Assistant
+# Meraki Dashboard integration for Home Assistant
 
-[![hacs_badge](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/integration)
+[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg?style=flat-square)](https://github.com/hacs/integration)
 [![GitHub Release](https://img.shields.io/github/release/rknightion/meraki-dashboard-ha.svg?style=flat-square)](https://github.com/rknightion/meraki-dashboard-ha/releases)
-[![License](https://img.shields.io/github/license/rknightion/meraki-dashboard-ha.svg?style=flat-square)](LICENSE)
-[![Tests](https://github.com/rknightion/meraki-dashboard-ha/workflows/Tests/badge.svg)](https://github.com/rknightion/meraki-dashboard-ha/actions/workflows/tests.yml)
-[![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2Frknightion%2Fmeraki-dashboard-ha.svg?type=shield)](https://app.fossa.com/projects/git%2Bgithub.com%2Frknightion%2Fmeraki-dashboard-ha?ref=badge_shield)
+[![Tests](https://github.com/rknightion/meraki-dashboard-ha/actions/workflows/tests.yml/badge.svg)](https://github.com/rknightion/meraki-dashboard-ha/actions/workflows/tests.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/rknightion/meraki-dashboard-ha/badge)](https://scorecard.dev/viewer/?uri=github.com/rknightion/meraki-dashboard-ha)
-[![Documentation](https://img.shields.io/badge/docs-m7kni.io-blue.svg)](https://m7kni.io/meraki-dashboard-ha)
+[![Documentation](https://img.shields.io/badge/docs-m7kni.io-003f40.svg?style=flat-square)](https://m7kni.io/meraki-dashboard-ha/)
+[![Licence](https://img.shields.io/github/license/rknightion/meraki-dashboard-ha.svg?style=flat-square)](LICENSE)
 
-![Meraki Logo](docs/images/icon.png)
+Home Assistant custom integration (installable from the default HACS repository) for **Cisco Meraki MT environmental sensors** via the Meraki Dashboard API. It exposes temperature, humidity, air quality (CO2, PM2.5, PM10, TVOC, NO2, O3, IAQ), noise, water leak, door status, button presses, energy and MT40 power metrics as native Home Assistant devices and entities, with automatic multi-network discovery and optional 30-second fast refresh for MT15 and MT40 sensors.
 
-Home Assistant custom integration for Cisco Meraki MT environmental sensors — temperature,
-humidity, air quality, water leak and door status via the Meraki Dashboard API. Installable through HACS.
+**Scope:** MT environmental sensors only. If you need Prometheus metrics and Grafana alerting across MR, MS, MX, MV and MT devices, use [meraki-dashboard-exporter](https://github.com/rknightion/meraki-dashboard-exporter) instead - see [When to use this integration](https://m7kni.io/meraki-dashboard-ha/comparison/).
 
-> ## ⚠️ Breaking change — v0.38.0  is MT-only
+> [!WARNING]
+> **Breaking change - v0.38.0 and later are MT-only.** Support for MR wireless access points, MS switches and MV cameras has been removed entirely. Upgrading automatically migrates your config entry to MT-only, removes non-MT devices and entities from the Home Assistant registries, and raises a repair notice in **Settings -> Repairs** ("Meraki Dashboard is now MT-only"). Your MT sensors and their history are not affected. If you rely on MR, MS or MV monitoring, do not upgrade until you have an alternative in place.
 >
-> **Version 0.38.0  is a major, breaking release.** This integration now supports **only Meraki MT
-> environmental sensors**. Support for **MR wireless access points, MS switches, and MV cameras has
-> been removed entirely** — those platforms, entities, services, and configuration options no
-> longer exist in this integration.
->
-> **Upgrading automatically migrates your configuration.** On first start after upgrading, the
-> integration rewrites your config entry to MT-only and removes any non-MT (MR/MS/MV) devices and
-> their entities from the Home Assistant device/entity registries. A **repair notice** ("Meraki
-> Dashboard is now MT-only") is raised in Settings → Repairs to explain what happened. Your MT
-> sensors and their history are not affected.
->
-> If you rely on MR/MS/MV monitoring today, **do not upgrade** until you have an alternative in
-> place — those integrations are gone, not deprecated, and there is no supported way to keep using
-> this integration for anything other than MT sensors going forward.
->
-> **MT20/MT30 button-press caveat:** MT20 (door) and MT30 (button) events are surfaced by **polling**
-> the Meraki API on your configured interval, not by a push/webhook mechanism. This means a fast
-> button press or door open/close can be missed or reported late if it happens between polls.
-> Meraki webhooks would be more reliable for these event-driven devices, but wiring up a webhook
-> receiver is out of scope for this integration today.
+> **MT20/MT30 polling caveat:** Door (MT20) and button (MT30) events are surfaced by polling the Meraki API on your configured interval rather than by webhook. A brief button press or door open/close between polls can be missed or reported late.
 
-This custom integration allows you to monitor your Cisco Meraki **MT environmental sensors**
-through Home Assistant.
+## Quick start
 
-## Features
+### Prerequisites
 
-- 🌡️ **MT Environmental Sensors Support**
-  - Temperature
-  - Humidity
-  - Water detection
-  - Door sensors
-  - Button press detection (polled — see the caveat above)
-  - CO2 levels
-  - TVOC (Total Volatile Organic Compounds)
-  - PM2.5 air quality
-  - Noise levels
-  - Indoor air quality index
-  - Battery level
-  - Electrical measurements (voltage, current, power)
-  - Signal strength (RSSI) and last-seen connectivity metrics
-  - And more!
-
-- 🔄 **Automatic Device Discovery** - Automatically discovers MT sensors in your organization
-- ⚙️ **Flexible Configuration**
-  - Select specific devices to monitor or monitor all
-  - Configurable update interval
-  - Auto-discovery can be enabled/disabled
-  - Configurable discovery interval for new devices
-- 📊 **Real-time Updates** - Fetches latest sensor data at your configured interval
-- 🏢 **Multi-Network Support** - Monitors MT sensors across all networks in your organization
-- 📱 **Device-Centric Design** - Each Meraki device is registered as a device with its metrics as entities
-- 🩺 **Minimal Health Diagnostics** - A small set of organization/network health sensors (API call
-  status, device counts) is kept for visibility into the integration itself
-
-## Device and Entity Structure
-
-This integration follows Home Assistant best practices:
-- **Devices**: Each physical MT sensor is registered as a device in Home Assistant
-- **Entities**: Each metric from a sensor (temperature, humidity, etc.) is a separate entity
-- This allows you to:
-  - Assign devices to different rooms/areas
-  - View all metrics from a device in one place
-  - Create automations based on specific metrics
-  - Disable individual metrics you don't need
-
-## Prerequisites
-
-- Home Assistant 2026.12.0 or newer. Upgrade Home Assistant before updating the integration.
-- Cisco Meraki Dashboard account with API access
+- Home Assistant **2026.12.0** or newer (upgrade Home Assistant before updating the integration)
+- Cisco Meraki Dashboard account with an organisation-level API key (Profile -> API access)
 - At least one Meraki network with MT environmental sensors
 
-## Installation
+### Install via HACS (recommended)
 
-### HACS Installation (Recommended)
-
-This integration is available in the **default** HACS repository (no custom repositories required).
-
-1. Open HACS in your Home Assistant instance
-2. Click on "Integrations"
-3. Click the "+ Explore & Download Repositories" button
-4. Search for "Meraki Dashboard"
-5. Click on the integration and then click "Download"
-6. Restart Home Assistant
+This integration is in the **default** HACS repository - no custom repository URL is required.
 
 [![Open your Home Assistant instance to install the Meraki Dashboard integration from HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=rknightion&repository=meraki-dashboard-ha&category=integration)
 
-### Manual Installation
+1. Open **HACS** -> **Integrations** -> **+ Explore & Download Repositories**.
+2. Search for **Meraki Dashboard**, download it and restart Home Assistant.
+3. Go to **Settings -> Devices & Services -> Add Integration** and search for **Meraki Dashboard**.
+4. Enter your Meraki API key (and choose a regional Dashboard base URL if needed).
+5. Select your organisation, optionally narrow to specific MT devices, and confirm your polling intervals.
 
-1. Download the latest release from the [releases page](https://github.com/rknightion/meraki-dashboard-ha/releases)
-2. Extract the `custom_components/meraki_dashboard` folder to your Home Assistant's `custom_components` directory
-3. Restart Home Assistant
+### Manual installation
 
-## Configuration
+1. Download the latest `meraki_dashboard.zip` release from [GitHub Releases](https://github.com/rknightion/meraki-dashboard-ha/releases).
+2. Extract `meraki_dashboard` into your Home Assistant `custom_components/` directory.
+3. Restart Home Assistant and add the integration under **Settings -> Devices & Services**.
 
-### Getting your Meraki API Key
+## Architecture
 
-1. Log in to your [Meraki Dashboard](https://dashboard.meraki.com)
-2. Navigate to your profile (top right corner)
-3. Go to "API access"
-4. Generate a new API key or use an existing one
+A single organisation hub shares one cached organisation-wide sensor-readings call per refresh across every MT network hub, avoiding redundant API calls across multi-site organisations.
 
-### Adding the Integration
+```mermaid
+flowchart LR
+    API["Meraki Dashboard API (Cloud)"] -->|"Org-wide readings + rate limiter"| OrgHub["Organization Hub (cache and diagnostics)"]
+    OrgHub --> NetHub["Network Hubs (one per MT network)"]
+    NetHub --> Entities["Home Assistant Entities (sensor, binary_sensor, event, button)"]
+    NetHub -.->|"Optional 30s Action Batches (MT15 / MT40)"| API
+```
 
-1. Go to Settings → Devices & Services in Home Assistant
-2. Click "Add Integration"
-3. Search for "Meraki Dashboard"
-4. Enter your API key when prompted
-5. Select your organization from the dropdown
-6. (Optional) Select specific MT devices to monitor or leave empty to monitor all
-7. Configure update interval and auto-discovery settings
+See [Architecture](https://m7kni.io/meraki-dashboard-ha/architecture/) and [API optimisation](https://m7kni.io/meraki-dashboard-ha/api-optimization/) for coordinator, caching and rate-limiting details.
 
-### Configuration Options
+## Supported MT models
 
-After setup, you can modify options by clicking "Configure" on the integration:
-- **Update Interval**: How often to fetch sensor data
-- **Enable Auto-Discovery**: Automatically discover and add new MT devices
-- **Device Discovery Interval**: How often to scan for new devices when auto-discovery is enabled
-- **MT15/MT40 Fast Refresh**: Optionally poll MT15/MT40 devices more frequently than Meraki's default interval
+| Model | Type | Exposed metrics and entities | Fast refresh |
+| --- | --- | --- | --- |
+| MT10 | Temperature and humidity | Temperature, humidity, battery | No |
+| MT11 | Temperature probe | External probe temperature, battery | No |
+| MT12 | Water leak sensor | Water detection (`binary_sensor`), battery | No |
+| MT14 | Indoor air quality | Temperature, humidity, PM2.5, TVOC, noise, battery | No |
+| MT15 | Indoor air quality and CO2 | Temperature, humidity, CO2, PM2.5, TVOC, noise, IAQ, battery | Yes (30s) |
+| MT20 | Open/close door sensor | Door status (`binary_sensor`, polled), battery | No |
+| MT30 | Smart automation button | Button press (`event`, polled), battery | No |
+| MT40 | Smart power controller | Real/apparent power, energy (`Wh`), voltage, current, frequency, power factor, downstream power, remote lockout switch | Yes (30s) |
 
-## Documentation
+MR wireless access points, MS switches and MV cameras are no longer supported (removed in v0.38.0).
 
-📚 **[Full Documentation](https://m7kni.io/meraki-dashboard-ha)** - Comprehensive guides, API reference, and troubleshooting
+### Key capabilities
 
-## Supported Devices
+- **Multi-network discovery:** Automatically discovers MT sensors across all networks in an organisation, with optional filtering to selected devices.
+- **Device-centric entities:** Registers each physical MT sensor as a Home Assistant device across `sensor`, `binary_sensor`, `event` and `button` platforms, with stale-reading availability tracking.
+- **MT15/MT40 fast refresh:** Optionally sends batched refresh commands via the Meraki Action Batches API every 30 seconds instead of waiting for Meraki's default 20-minute cadence.
+- **Alert profiles and energy:** Exposes Meraki alert profile sensors (`alert_thresholds` and `threshold_exceeded`) and cumulative MT40 energy (`Wh`).
+- **Minimal health diagnostics:** Keeps organisation and network diagnostic entities (API call counts, throttle state, device counts) for integration visibility.
+- **Regional Dashboard support:** Supports regional Meraki Dashboard API base URLs in the config flow.
 
-### Currently Supported
-- **MT Series Environmental Sensors**
-  - MT10, MT12, MT14, MT15, MT20, MT30, MT40
+For the full generated entity reference and model details, see [Supported entities](https://m7kni.io/meraki-dashboard-ha/supported-entities/) and [Device support](https://m7kni.io/meraki-dashboard-ha/device-support/).
 
-### No Longer Supported (removed in v0.38.0 )
-- MR Series Wireless Access Points
-- MS Series Switches
-- MV Series Cameras
+## Configuration options
 
-## Entity Naming
+After initial setup, select **Configure** on the integration entry to adjust:
 
-Entities are created with the following naming pattern:
-- `sensor.{device_name}_{sensor_type}`
-- `binary_sensor.{device_name}_{sensor_type}`
+- **Update interval:** How often to poll sensor readings.
+- **Auto-discovery and discovery interval:** Whether and how often to scan for newly added MT devices.
+- **MT15/MT40 fast refresh:** Enable or adjust the refresh command cadence for MT15 and MT40 devices.
 
-For example:
-- `sensor.office_mt20_temperature`
-- `sensor.warehouse_mt30_humidity`
-- `binary_sensor.server_room_mt15_water_detection`
-
-## Attributes
-
-Each sensor entity includes the following attributes:
-- `serial`: Device serial number
-- `model`: Device model
-- `network_id`: Meraki network ID
-- `network_name`: Meraki network name
-- `last_reported_at`: Timestamp of last sensor reading
+Entity IDs follow `sensor.<device_name>_<metric>` and `binary_sensor.<device_name>_<metric>`, with `serial`, `model`, `network_id`, `network_name` and `last_reported_at` attributes where available. See [Getting started](https://m7kni.io/meraki-dashboard-ha/getting-started/) and [Entity naming](https://m7kni.io/meraki-dashboard-ha/naming-conventions/).
 
 ## Examples
 
-### Automation Example
+### Water leak automation (MT12)
 
 ```yaml
 automation:
-  - alias: "Water Leak Alert"
+  - alias: "Basement water leak alert"
     trigger:
       - platform: state
-        entity_id: binary_sensor.basement_mt20_water_detection
+        entity_id: binary_sensor.basement_mt12_water_detection
         to: "on"
     action:
       - service: notify.mobile_app
         data:
-          title: "Water Leak Detected!"
-          message: "Water detected in the basement!"
+          title: "Water leak detected"
+          message: "Water detected by the basement MT12 sensor."
 ```
 
-### Dashboard Card Example
+### Dashboard card (MT15)
 
 ```yaml
 type: entities
-title: Office Environment
+title: Office environment
 entities:
-  - entity: sensor.office_mt20_temperature
+  - entity: sensor.office_mt15_temperature
     name: Temperature
-  - entity: sensor.office_mt20_humidity
+  - entity: sensor.office_mt15_humidity
     name: Humidity
-  - entity: sensor.office_mt20_co2
-    name: CO2 Level
-  - entity: sensor.office_mt20_indoor_air_quality
-    name: Air Quality
+  - entity: sensor.office_mt15_co2
+    name: CO2
+  - entity: sensor.office_mt15_indoor_air_quality
+    name: Air quality
 ```
 
-## Debugging and Troubleshooting
+## Troubleshooting
 
-### Enable Debug Logging
+### Enable debug logging
 
-To enable debug logging for this integration, add the following to your `configuration.yaml`:
+Add the following to `configuration.yaml` to inspect discovery, API calls, entity creation and update intervals:
 
 ```yaml
 logger:
@@ -216,68 +139,25 @@ logger:
     custom_components.meraki_dashboard: debug
 ```
 
-This will show detailed information about:
-- Device discovery
-- API calls and responses
-- Entity creation
-- Update intervals
-- Any errors or warnings
+### Common issues
 
-### Common Issues
+- **No devices found:** Confirm the API key has organisation-level access, MT devices are online in Meraki Dashboard and they have reported data recently.
+- **Authentication errors:** Regenerate the API key in Meraki Dashboard and reconfigure the integration.
+- **Missing sensor readings:** Entities are created only for metrics reported by that MT model; periodic metrics become unavailable if readings go stale.
+- **Slow updates or missed door/button events:** Standard MT sensors report every 20 minutes by default, and MT20/MT30 events are polled rather than pushed. Lower the update interval or enable MT15/MT40 fast refresh where supported.
+- **MR, MS or MV devices disappeared after upgrading:** Expected in v0.38.0 and later - see the breaking-change notice above and the repair notice in **Settings -> Repairs**.
 
-#### No devices found
-- Verify your API key has access to the organization
-- Check that you have MT series devices in your networks
-- Ensure the devices are online and reporting data
-- Check debug logs for specific error messages
+See the [Troubleshooting guide](https://m7kni.io/meraki-dashboard-ha/troubleshooting/) and [FAQ](https://m7kni.io/meraki-dashboard-ha/faq/) for further guidance.
 
-#### Authentication errors
-- Regenerate your API key in the Meraki Dashboard
-- Remove and re-add the integration with the new key
+## Documentation and development
 
-#### Missing sensor readings
-- Some MT models don't support all sensor types
-- Check the device status in the Meraki Dashboard
-- Verify the device has been reporting data recently
-- Enable debug logging to see what metrics are being received
+Full user documentation lives at [m7kni.io/meraki-dashboard-ha](https://m7kni.io/meraki-dashboard-ha/).
 
-#### Slow updates / missed button or door events
-- Meraki MT sensors only update every 20 minutes by default
-- MT20/MT30 button and door events are polled, not pushed — a brief press or state change between
-  polls can be missed or reported late; enable MT15/MT40 fast refresh or lower your update interval
-  to reduce (but not eliminate) this window
-- Check your configured update interval in the integration options
-- Note that more frequent polling won't get newer data if the sensors haven't updated
+To contribute, follow [CONTRIBUTING.md](CONTRIBUTING.md) and the [Development guide](https://m7kni.io/meraki-dashboard-ha/development/) to set up Python 3.14, `uv` and `just`. Run `just setup` to install the locked tools and `just check` to run the same checks as CI. The test suite uses mocked Meraki responses and does not need an API key.
 
-#### My MR/MS/MV devices and entities disappeared after upgrading
-- This is expected in v0.38.0  — see the breaking-change notice at the top of this README. MR/MS/MV
-  support has been removed; a repair notice in Settings → Repairs explains the migration.
+## Licence
 
-## Development
-
-Follow the [contributor guide](CONTRIBUTING.md) to set up Python 3.14, uv and just. Run
-`just setup` to install the locked tools and `just check` to run the same checks as CI.
-The tests use mocked Meraki responses and do not need an API key.
-
-## Contributing
-
-We welcome contributions! Please see our [Development Guide](https://m7kni.io/meraki-dashboard-ha/development/) for detailed information on setting up your development environment and contributing to the project.
-
-### Quick Start for Developers
-
-1. Fork the repository
-2. Create a feature branch
-3. Follow the guidelines in the [Development Guide](https://m7kni.io/meraki-dashboard-ha/development/)
-4. Submit a pull request
-
-For detailed instructions, see the [Development Guide](https://m7kni.io/meraki-dashboard-ha/development/).
-
-## License
-
-This project is licensed under the Apache 2.0 - see the [LICENSE](LICENSE) file for details.
-
-
-[![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2Frknightion%2Fmeraki-dashboard-ha.svg?type=large)](https://app.fossa.com/projects/git%2Bgithub.com%2Frknightion%2Fmeraki-dashboard-ha?ref=badge_large)
+Licensed under the Apache License 2.0 - see [LICENSE](LICENSE) for details.
 
 ## Disclaimer
 
