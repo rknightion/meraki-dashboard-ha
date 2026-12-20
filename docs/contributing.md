@@ -75,8 +75,8 @@ just coverage
 
 ### Adding New Sensor Support
 
-!!! note "Scope as of v1.0.0"
-    This integration supports only Meraki MT environmental sensors as of v1.0.0. The steps below
+!!! note "Scope as of v0.38.0"
+    This integration supports only Meraki MT environmental sensors as of v0.38.0. The steps below
     describe how to add a *new MT metric*, not a new device family (MR/MS/MV support was removed
     and is out of scope).
 

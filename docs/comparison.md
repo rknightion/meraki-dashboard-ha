@@ -40,7 +40,7 @@ need.
 - You want MT sensor data to drive **Home Assistant automations** - triggering scenes, notifying
   through Home Assistant's notification platforms, or feeding conditions into other automations -
   rather than external dashboards or alert rules.
-- Your monitoring scope is **MT environmental sensors specifically**. As of v1.0.0 this
+- Your monitoring scope is **MT environmental sensors specifically**. As of v0.38.0 this
   integration covers only MT devices - see [Device Support](device-support.md) - so it isn't a
   general Meraki monitoring tool even where it overlaps with the exporter's broader API coverage.
 - You're already invested in **Home Assistant as your automation platform** and want one more
@@ -51,7 +51,7 @@ need.
 ## When to reach for something else instead
 
 - **You need metrics beyond MT sensors** - wireless, switching, security appliance, or
-  organization-wide health metrics. This integration removed MR/MS/MV support entirely in v1.0.0;
+  organization-wide health metrics. This integration removed MR/MS/MV support entirely in v0.38.0;
   a Prometheus exporter covering the broader API surface, such as meraki-dashboard-exporter, is
   the tool built for that scope.
 - **You need long-term trend retention or alert rules independent of Home Assistant uptime.**
@@ -78,7 +78,7 @@ Grafana dashboards and alert rules for whoever owns the network infrastructure.
 ## See also
 
 - [Architecture](architecture.md) - hub-based design and data flow
-- [Device Support](device-support.md) - what's covered as of v1.0.0
+- [Device Support](device-support.md) - what's covered as of v0.38.0
 - [Security](security.md) - API key scope and the one write operation
 - [meraki-dashboard-exporter](https://m7kni.io/meraki-dashboard-exporter) - the Prometheus/Grafana
   sibling project

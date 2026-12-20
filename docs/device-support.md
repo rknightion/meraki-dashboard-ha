@@ -1,8 +1,8 @@
 # Device Support
 
-!!! warning "Breaking change in v1.0.0"
+!!! warning "Breaking change in v0.38.0"
     This integration now supports **only Meraki MT environmental sensors**. MR wireless access
-    point, MS switch, and MV camera support has been **removed entirely** as of v1.0.0. Upgrading
+    point, MS switch, and MV camera support has been **removed entirely** as of v0.38.0. Upgrading
     auto-migrates your configuration and removes any non-MT devices/entities.
 
 ## Supported Device Types
@@ -179,13 +179,13 @@ Each device entity includes attributes:
 - API rate limits may affect update frequency
 - MT20/MT30 button and door events are polled, not pushed (see the note above)
 
-## No Longer Supported (removed in v1.0.0)
+## No Longer Supported (removed in v0.38.0)
 
 - MR Series Wireless Access Points
 - MS Series Switches
 - MV Series Cameras
 
-If you rely on MR/MS/MV monitoring, do not upgrade to v1.0.0 until you have an alternative in
+If you rely on MR/MS/MV monitoring, do not upgrade to v0.38.0 or later until you have an alternative in
 place - these platforms are gone, not deprecated.
 
 ## Troubleshooting Device Support

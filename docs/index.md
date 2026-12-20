@@ -10,8 +10,8 @@ image: assets/social-card.png
 Connect your Cisco Meraki Dashboard with Home Assistant to monitor your Meraki MT environmental
 sensors - all from your smart home automation platform.
 
-!!! warning "Breaking change in v1.0.0"
-    Version 1.0.0 is a **major, breaking release**. This integration now supports **only Meraki MT
+!!! warning "Breaking change in v0.38.0"
+    Version 0.38.0 is a **breaking release**. This integration now supports **only Meraki MT
     environmental sensors** — MR wireless access point, MS switch, and MV camera support has been
     **removed entirely**. Upgrading auto-migrates your configuration and removes any non-MT
     devices/entities, raising a repair notice in Settings → Repairs. See
