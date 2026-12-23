@@ -1,6 +1,8 @@
 ---
 layout: default
 title: API Optimization & Performance
+kind: explanation
+reader: operator
 ---
 
 # API Optimization & Performance
@@ -105,4 +107,4 @@ For MT15 and MT40 devices, the integration provides ultra-fast sensor updates:
 
 ---
 
-For more details, see the [FAQ](faq.md) and [Development Guide](development.md).
+For more details, see the [FAQ](faq.md).

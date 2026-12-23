@@ -1,9 +1,3 @@
----
-layout: default
-title: Development
-description: Development guide for contributing to the Meraki Dashboard Home Assistant integration including setup, testing, and coding standards
----
-
 # Development Guide
 
 This guide covers the development environment, tooling, and coding standards for contributing to the Meraki Dashboard Home Assistant integration.
@@ -229,58 +223,6 @@ meraki-dashboard-ha/
 - **Discussions**: Use GitHub Discussions for questions and ideas
 - **Documentation**: Check the `docs/` directory for more information
 
-## Logging Configuration
-
-### Default logging behavior
-
-The integration follows Home Assistant logging best practices:
-
-- **ERROR**: Only critical errors that affect functionality
-- **WARNING**: Potential issues or misconfigurations
-- **INFO**: Limited to important operational information
-- **DEBUG**: Detailed operational information (only when enabled)
-
-### Third-party library logging
-
-The integration automatically suppresses verbose third-party library logging:
-
-- **Meraki Python SDK**: Suppressed to ERROR level only
-- **urllib3/requests**: Suppressed to ERROR level only
-
-### Enable debug logging
-
-Add to `configuration.yaml` for troubleshooting:
-
-```yaml
-logger:
-  default: warning
-  logs:
-    # Enable debug for the integration
-    custom_components.meraki_dashboard: debug
-
-    # Optionally enable for third-party libraries (very verbose)
-    meraki: debug
-    urllib3.connectionpool: debug
-```
-
-### Log level examples
-
-**Minimal logging (production)**
-```yaml
-logger:
-  default: warning
-  logs:
-    custom_components.meraki_dashboard: warning
-```
-
-**Standard logging (most users)**
-```yaml
-logger:
-  default: warning
-  logs:
-    custom_components.meraki_dashboard: info
-```
-
 ## API Reference
 
 ### Device data structures
@@ -367,3 +309,25 @@ await asyncio.sleep(60)  # Back off for rate limits
 5. **Test Thoroughly**: Test with real Home Assistant installation
 
 Thank you for contributing to the Meraki Dashboard Home Assistant integration! 🎉
+
+For how logging is configured and how to turn on debug logging, see
+[Logging configuration](../docs/troubleshooting.md#logging-configuration).
+
+## Testing Architecture
+
+### Test Builders
+- Consistent test data generation
+- Mock API responses
+- Fixture management
+
+### Test Coverage
+- Unit tests for components
+- Integration tests for hubs
+- End-to-end coordinator tests
+
+## Development guidelines
+1. All API calls through hubs
+2. Use existing decorators
+3. Follow entity factory pattern
+4. Implement proper error handling
+5. Add comprehensive logging

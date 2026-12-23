@@ -2,6 +2,8 @@
 layout: default
 title: When to Use This Integration
 description: When Home Assistant automation on Meraki MT sensors is the right tool versus a Prometheus exporter or the Meraki dashboard's own alerting
+kind: explanation
+reader: user
 ---
 
 # When to Use This Integration

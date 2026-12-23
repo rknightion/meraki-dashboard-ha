@@ -1,3 +1,8 @@
+---
+kind: explanation
+reader: operator
+---
+
 # Architecture
 
 The Meraki Dashboard Home Assistant integration is built on a hub-based architecture that discovers Meraki organizations, networks, and MT environmental sensors, then exposes them as Home Assistant entities through a layered set of coordinators and factories.
@@ -186,18 +191,6 @@ Example: `sensor.q2qv_wxyz_1234_temperature`
 - MAC address formatting
 - Location data protection
 
-## Testing Architecture
-
-### Test Builders
-- Consistent test data generation
-- Mock API responses
-- Fixture management
-
-### Test Coverage
-- Unit tests for components
-- Integration tests for hubs
-- End-to-end coordinator tests
-
 ## Future Considerations
 
 ### Extensibility
@@ -212,13 +205,6 @@ Example: `sensor.q2qv_wxyz_1234_temperature`
 
 ## Best Practices
 
-### Development Guidelines
-1. All API calls through hubs
-2. Use existing decorators
-3. Follow entity factory pattern
-4. Implement proper error handling
-5. Add comprehensive logging
-
 ### Performance Guidelines
 1. Batch API operations
 2. Implement caching
@@ -228,6 +214,6 @@ Example: `sensor.q2qv_wxyz_1234_temperature`
 
 ## Next Steps
 
-- [Development](development.md) - Contributing to the integration
+- [Contributing](https://github.com/rknightion/meraki-dashboard-ha/blob/main/CONTRIBUTING.md) - Working on the integration
 - [API Optimization](api-optimization.md) - Best practices
 - [FAQ](faq.md) - Architecture questions

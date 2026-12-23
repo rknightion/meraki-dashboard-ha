@@ -179,9 +179,9 @@ def process_data(self, data: dict[str, Any]) -> list[dict]:
 ### User Documentation
 
 Update relevant docs when adding features:
-- `device-support.md` for new devices
-- `getting-started.md` for new configuration options
-- `faq.md` for common issues
+- [`docs/device-support.md`](../docs/device-support.md) for new devices
+- [`docs/getting-started.md`](../docs/getting-started.md) for new configuration options
+- [`docs/faq.md`](../docs/faq.md) for common issues
 
 ## Pull Request Process
 

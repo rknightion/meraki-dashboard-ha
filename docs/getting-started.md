@@ -1,3 +1,8 @@
+---
+kind: guide
+reader: operator
+---
+
 # Getting Started
 
 This guide covers installing, configuring, and verifying the Meraki Dashboard Home Assistant integration so you can start monitoring your Cisco Meraki MT environmental sensors.
@@ -175,4 +180,4 @@ If you encounter issues:
 - [Device Support](device-support.md) - Learn about supported devices, metrics, and MT fast refresh
 - [API Optimization](api-optimization.md) - Performance and optimization details
 - [FAQ](faq.md) - Common questions and detailed troubleshooting
-- [Development](development.md) - Contributing to the integration
+- [Contributing](https://github.com/rknightion/meraki-dashboard-ha/blob/main/CONTRIBUTING.md) - Working on the integration

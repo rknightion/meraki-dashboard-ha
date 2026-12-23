@@ -33,13 +33,10 @@ Features = [
 ]
 
 [[site.nav]]
-Development = [
-    "development.md",
+"How it works" = [
     { Architecture = "architecture.md" },
-    { "Entity Naming" = "naming-conventions.md" },
     { "API Optimization" = "api-optimization.md" },
     { Security = "security.md" },
-    { Contributing = "contributing.md" },
 ]
 
 [[site.nav]]

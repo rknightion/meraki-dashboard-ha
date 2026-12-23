@@ -498,6 +498,11 @@ def main() -> int:
 
     # Generate documentation
     docs_lines = [
+        "---",
+        "kind: reference",
+        "reader: user",
+        "---",
+        "",
         "# Supported Entities",
         "",
         "This page provides a comprehensive reference of all entities provided by the Meraki Dashboard integration.",
@@ -765,7 +770,6 @@ def main() -> int:
             "## See Also",
             "",
             "- [Device Support](device-support.md) - Detailed device compatibility",
-            "- [Entity Naming](naming-conventions.md) - Naming convention details",
             "- [API Optimization](api-optimization.md) - Performance considerations",
             "",
         ]

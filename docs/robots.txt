@@ -7,10 +7,7 @@ Allow: /faq/
 Allow: /device-support/
 Allow: /supported-entities/
 Allow: /architecture/
-Allow: /development/
 Allow: /api-optimization/
-Allow: /naming-conventions/
-Allow: /contributing/
 Allow: /changelog/
 
 # Static assets

@@ -1,3 +1,8 @@
+---
+kind: reference
+reader: user
+---
+
 # Supported Entities
 
 This page provides a comprehensive reference of all entities provided by the Meraki Dashboard integration.
@@ -215,5 +220,4 @@ The tables above include a Category column when set on the description.
 ## See Also
 
 - [Device Support](device-support.md) - Detailed device compatibility
-- [Entity Naming](naming-conventions.md) - Naming convention details
 - [API Optimization](api-optimization.md) - Performance considerations
