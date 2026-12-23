@@ -42,7 +42,7 @@ As of v0.38.0 this integration is MT-sensor-only.
 ## Key Features
 
 - **🌡️ Environmental Monitoring**: Track temperature, humidity, CO2, air quality, and more from MT sensors
-- **⚡ Ultra-Fast Updates**: 7.5-second refresh for MT15/MT40 devices with automatic refresh commands
+- **⚡ Ultra-Fast Updates**: 30-second refresh for MT15/MT40 devices with automatic refresh commands
 - **🏢 Multi-Site Support**: Automatically organizes devices by network and location
 - **⏱️ Smart Polling**: Device-specific update intervals optimized for MT sensors
 
