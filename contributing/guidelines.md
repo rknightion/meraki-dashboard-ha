@@ -26,20 +26,16 @@ Thank you for your interest in contributing to the Meraki Dashboard Home Assista
    just setup
    ```
 
-3. **Set Up Pre-commit Hooks**
-   ```bash
-   pre-commit install
-   ```
+3. **Pre-commit Hooks**
+   `just setup` installs them.
 
 ## Development Workflow
 
 ### Code Style
 
 We use:
-- **Black** for code formatting
-- **Ruff** for linting
+- **Ruff** for formatting, linting and import sorting
 - **ty** for type checking
-- **isort** for import sorting
 
 Run the static checks:
 ```bash
@@ -105,7 +101,7 @@ Always use the hub pattern:
 
 ```python
 # ✅ Correct
-result = await hub.async_get_device_data(serial)
+readings = await network_hub.async_get_sensor_data()
 
 # ❌ Wrong
 result = await dashboard.devices.getDevice(serial)
@@ -125,31 +121,13 @@ async def async_get_data(self):
 
 ## Testing Guidelines
 
-### Test Structure
-
-```python
-class TestMerakiSensor:
-    """Test Meraki sensor functionality."""
-
-    async def test_sensor_creation(self, hass):
-        """Test sensor is created correctly."""
-        # Arrange
-        device = DeviceBuilder().with_temperature(22.5).build()
-
-        # Act
-        sensor = await create_sensor(hass, device)
-
-        # Assert
-        assert sensor.state == 22.5
-```
-
 ### Mock Data
 
-Use builders for consistency:
+Use the builders in [`tests/builders/`](../tests/builders/README.md) for consistency:
 
 ```python
 device = (
-    MerakiDeviceBuilder().with_serial("Q2QN-9J8L-SLPD").with_type("MT").with_model("MT15").build()
+    MerakiDeviceBuilder().with_serial("Q2XX-XXXX-XXXX").with_type("MT").with_model("MT15").build()
 )
 ```
 
@@ -191,46 +169,21 @@ Update relevant docs when adding features:
 - [ ] Linting passes (`just lint` and `just typecheck`)
 - [ ] Coverage maintained (`just coverage`)
 - [ ] Documentation updated
-- [ ] CHANGELOG.md entry added
 
 ### PR Template
 
-```markdown
-## Description
-Brief description of changes
-
-## Type of Change
-- [ ] Bug fix
-- [ ] New feature
-- [ ] Breaking change
-- [ ] Documentation update
-
-## Testing
-- [ ] Unit tests pass
-- [ ] Integration tests pass
-- [ ] Manual testing completed
-
-## Checklist
-- [ ] Code follows style guidelines
-- [ ] Self-review completed
-- [ ] Documentation updated
-- [ ] Tests added/updated
-```
+Fill in the [pull request template](../.github/pull_request_template.md).
 
 ## Release Process
 
-1. Update version in `manifest.json`
-2. Update CHANGELOG.md
-3. Create release PR
-4. Tag release after merge
-5. GitHub Actions publishes release
+Release tooling (release-please) owns `CHANGELOG.md` and the version in `manifest.json`. Do not edit
+either by hand. Merging the release pull request tags the release, and GitHub Actions publishes it.
 
 ## Getting Help
 
 - Open an issue for bugs
 - Start a discussion for features
 - Check existing issues first
-- Join our Discord community
 
 ## Code of Conduct
 

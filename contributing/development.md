@@ -88,13 +88,6 @@ just test filter=tests/test_sensor.py
 just coverage
 ```
 
-### Integration Tests
-
-```bash
-# Test with real API (requires valid API key)
-python test_integration.py
-```
-
 ## Code Style and Standards
 
 This project follows [Home Assistant's development standards](https://developers.home-assistant.io/docs/development_standards/) and our [comprehensive naming conventions](naming-conventions.md):
