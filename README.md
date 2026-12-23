@@ -90,7 +90,7 @@ After initial setup, select **Configure** on the integration entry to adjust:
 - **Auto-discovery and discovery interval:** Whether and how often to scan for newly added MT devices.
 - **MT15/MT40 fast refresh:** Enable or adjust the refresh command cadence for MT15 and MT40 devices.
 
-Entity IDs follow `sensor.<device_name>_<metric>` and `binary_sensor.<device_name>_<metric>`, with `serial`, `model`, `network_id`, `network_name` and `last_reported_at` attributes where available. See [Getting started](https://m7kni.io/meraki-dashboard-ha/getting-started/) and [Entity naming](https://m7kni.io/meraki-dashboard-ha/naming-conventions/).
+Entity IDs follow `sensor.<device_name>_<metric>` and `binary_sensor.<device_name>_<metric>`, with `serial`, `model`, `network_id`, `network_name` and `last_reported_at` attributes where available. See [Getting started](https://m7kni.io/meraki-dashboard-ha/getting-started/) and [Entity naming](https://m7kni.io/meraki-dashboard-ha/supported-entities/#entity-naming).
 
 ## Examples
 
@@ -153,7 +153,7 @@ See the [Troubleshooting guide](https://m7kni.io/meraki-dashboard-ha/troubleshoo
 
 Full user documentation lives at [m7kni.io/meraki-dashboard-ha](https://m7kni.io/meraki-dashboard-ha/).
 
-To contribute, follow [CONTRIBUTING.md](CONTRIBUTING.md) and the [Development guide](https://m7kni.io/meraki-dashboard-ha/development/) to set up Python 3.14, `uv` and `just`. Run `just setup` to install the locked tools and `just check` to run the same checks as CI. The test suite uses mocked Meraki responses and does not need an API key.
+To contribute, follow [CONTRIBUTING.md](CONTRIBUTING.md) and the [Development guide](contributing/development.md) to set up Python 3.14, `uv` and `just`. Run `just setup` to install the locked tools and `just check` to run the same checks as CI. The test suite uses mocked Meraki responses and does not need an API key.
 
 ## Licence
 

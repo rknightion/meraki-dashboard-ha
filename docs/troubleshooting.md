@@ -2,6 +2,8 @@
 layout: default
 title: Troubleshooting
 description: Diagnosing setup failures, missing entities, stale sensor data, and Meraki API rate limit errors in the integration
+kind: guide
+reader: operator
 ---
 
 # Troubleshooting
@@ -9,7 +11,7 @@ description: Diagnosing setup failures, missing entities, stale sensor data, and
 Symptom-first diagnosis for the Meraki Dashboard integration. For setup questions and
 config-interval basics see [Getting Started](getting-started.md); for a broader Q&A index see
 the [FAQ](faq.md). If nothing here or in the FAQ matches, check the Home Assistant logs with
-debug logging enabled (see [Logging Configuration](development.md#logging-configuration)) and
+debug logging enabled (see [Logging Configuration](#logging-configuration)) and
 [open an issue](https://github.com/rknightion/meraki-dashboard-ha/issues) with the log lines,
 your device models, and the integration version.
 
@@ -99,7 +101,7 @@ implement.
    too.
 3. Whether other hubs on the same API key are updating fine - if only some hubs are affected,
    check that hub's individual scan/discovery interval under Configure.
-4. Enable [debug logging](development.md#enable-debug-logging) to see the specific API error for
+4. Enable [debug logging](#enable-debug-logging) to see the specific API error for
    that hub's coordinator.
 
 ## Rate limit errors
@@ -150,6 +152,58 @@ release until you have an alternative in place.
 2. Check the Home Assistant logs for the specific exception.
 3. Verify the API key is still valid in the Meraki Dashboard.
 4. Remove and re-add the integration if the config entry itself appears corrupted.
+
+## Logging Configuration
+
+### Default logging behavior
+
+The integration follows Home Assistant logging best practices:
+
+- **ERROR**: Only critical errors that affect functionality
+- **WARNING**: Potential issues or misconfigurations
+- **INFO**: Limited to important operational information
+- **DEBUG**: Detailed operational information (only when enabled)
+
+### Third-party library logging
+
+The integration automatically suppresses verbose third-party library logging:
+
+- **Meraki Python SDK**: Suppressed to ERROR level only
+- **urllib3/requests**: Suppressed to ERROR level only
+
+### Enable debug logging
+
+Add to `configuration.yaml` for troubleshooting:
+
+```yaml
+logger:
+  default: warning
+  logs:
+    # Enable debug for the integration
+    custom_components.meraki_dashboard: debug
+
+    # Optionally enable for third-party libraries (very verbose)
+    meraki: debug
+    urllib3.connectionpool: debug
+```
+
+### Log level examples
+
+**Minimal logging (production)**
+```yaml
+logger:
+  default: warning
+  logs:
+    custom_components.meraki_dashboard: warning
+```
+
+**Standard logging (most users)**
+```yaml
+logger:
+  default: warning
+  logs:
+    custom_components.meraki_dashboard: info
+```
 
 ## More questions
 

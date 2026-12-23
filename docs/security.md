@@ -2,6 +2,8 @@
 layout: default
 title: Security
 description: API key scope, credential storage, data flow, the one write operation this integration performs, and how to report a vulnerability
+kind: explanation
+reader: operator
 ---
 
 # Security
@@ -73,7 +75,7 @@ publicly without review.
 ## Logging
 
 Standard operation logs at `INFO` and above; `DEBUG` logging (see
-[Enable debug logging](development.md#enable-debug-logging)) adds detailed API call and cache
+[Enable debug logging](troubleshooting.md#enable-debug-logging)) adds detailed API call and cache
 information. The Meraki Python SDK and `urllib3`/`requests` libraries are suppressed to `ERROR`
 level by default so their (more verbose, less curated) request logs don't appear at `INFO`. The
 API key itself is never logged. Debug-level logs can include network names, device serials, and

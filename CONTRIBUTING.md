@@ -30,6 +30,10 @@ entities change, run `just gen` and commit the regenerated `docs/supported-entit
 A new sensor needs its translation key in `en`, `de`, `es` and `fr` in the same change; nothing in
 lint or test catches a missing key. The published docs live in `docs/`, and the older issue history
 is in `archive/`.
+
+Before changing code, read the [development guide](contributing/development.md), the
+[contribution guidelines](contributing/guidelines.md) and the
+[naming conventions](contributing/naming-conventions.md).
 <!-- vended:repo-facts:end -->
 
 ## Get set up

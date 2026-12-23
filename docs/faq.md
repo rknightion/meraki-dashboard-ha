@@ -2,6 +2,8 @@
 layout: default
 title: FAQ
 description: Frequently asked questions about the Meraki Dashboard Home Assistant integration including setup, configuration, and MT sensor support
+kind: reference
+reader: operator
 ---
 
 # Frequently Asked Questions

@@ -1,3 +1,8 @@
+---
+kind: reference
+reader: user
+---
+
 # Device Support
 
 !!! warning "Breaking change in v0.38.0"
@@ -199,6 +204,6 @@ If devices aren't appearing:
 
 ## Next Steps
 
-- [Entity Naming](naming-conventions.md) - Understanding entity IDs
+- [Entity Naming](supported-entities.md#entity-naming) - Understanding entity IDs
 - [Getting Started](getting-started.md) - Installation and configuration
 - [FAQ](faq.md) - Common device-related questions
