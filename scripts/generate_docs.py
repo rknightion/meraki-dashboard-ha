@@ -10,8 +10,6 @@ from typing import Any
 
 UNIT_NAME_MAP: dict[str, str] = {
     "PERCENTAGE": "%",
-    "CONCENTRATION_PARTS_PER_MILLION": "ppm",
-    "CONCENTRATION_MICROGRAMS_PER_CUBIC_METER": "μg/m³",
 }
 
 UNIT_ATTR_MAP: dict[str, str] = {
@@ -22,6 +20,8 @@ UNIT_ATTR_MAP: dict[str, str] = {
     "HERTZ": "Hz",
     "DECIBEL": "dB",
     "CELSIUS": "°C",
+    "MICROGRAMS_PER_CUBIC_METER": "μg/m³",
+    "PARTS_PER_MILLION": "ppm",
     "SECONDS": "s",
 }
 

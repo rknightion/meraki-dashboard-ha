@@ -8,6 +8,10 @@ are registered in the entity factory.
 
 from __future__ import annotations
 
+import subprocess
+import sys
+from pathlib import Path
+
 from homeassistant.components.sensor import SensorDeviceClass
 
 from custom_components.meraki_dashboard.const import (
@@ -50,6 +54,19 @@ def test_air_quality_descriptions_have_correct_device_classes() -> None:
     assert MT_SENSOR_DESCRIPTIONS[MT_SENSOR_NO2].device_class == SensorDeviceClass.NITROGEN_DIOXIDE
     assert MT_SENSOR_DESCRIPTIONS[MT_SENSOR_O3].device_class == SensorDeviceClass.OZONE
     assert MT_SENSOR_DESCRIPTIONS[MT_SENSOR_PM10].device_class == SensorDeviceClass.PM10
+
+
+def test_sensor_platform_import_without_concentration_deprecation() -> None:
+    """Import the live platform in a fresh process so warning caches cannot hide it."""
+    result = subprocess.run(
+        [sys.executable, "-c", "import custom_components.meraki_dashboard.sensor"],
+        cwd=Path(__file__).resolve().parents[1],
+        capture_output=True,
+        check=True,
+        text=True,
+        timeout=20,
+    )
+    assert "deprecated constant CONCENTRATION_" not in result.stderr, result.stderr
 
 
 def test_air_quality_metrics_registered_in_factory() -> None:
