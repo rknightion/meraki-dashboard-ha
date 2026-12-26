@@ -40,6 +40,7 @@ from custom_components.meraki_dashboard.const import (
     MT_EVENT_SENSOR_METRICS,
     MT_POWER_SENSORS,
     MT_SENSOR_BATTERY,
+    MT_SENSOR_BUTTON,
     MT_SENSOR_CO2,
     MT_SENSOR_DOOR,
     MT_SENSOR_DOWNSTREAM_POWER,
@@ -269,7 +270,7 @@ class TestMTSensorConstants:
         assert len(MT_EVENT_SENSOR_METRICS) > 0
 
         # Should contain sensors that emit events
-        event_sensors = [MT_SENSOR_DOOR, MT_SENSOR_WATER]
+        event_sensors = [MT_SENSOR_DOOR, MT_SENSOR_WATER, MT_SENSOR_BUTTON]
         for sensor in event_sensors:
             assert sensor in MT_EVENT_SENSOR_METRICS
 
@@ -280,6 +281,7 @@ class TestEventConstants:
     def test_event_type(self):
         """Test event type constant."""
         assert f"{DOMAIN}_event" == EVENT_TYPE
+        assert "meraki_dashboard" in EVENT_TYPE
         assert isinstance(EVENT_TYPE, str)
 
     def test_event_data_keys(self):

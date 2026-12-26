@@ -1,5 +1,4 @@
 """Type definitions for Meraki Dashboard integration."""
-# ruff: noqa: N802, N803
 
 from __future__ import annotations
 
@@ -255,18 +254,6 @@ class GatewayConnectionData(TypedDict):
     last_connected_at: str | None
 
 
-# Coordinator Data Types - Device-specific structures
-class MTCoordinatorData(TypedDict):
-    """Coordinator data structure for MT (Environmental) devices.
-
-    Structure: {device_serial: device_data}
-    """
-
-    # Dynamic keys - each key is a device serial number
-    # Value is the device's sensor data
-    __root__: dict[DeviceSerial, MTDeviceData]
-
-
 class OrganizationCoordinatorData(TypedDict, total=False):
     """Coordinator data structure for organization-level data."""
 
@@ -315,117 +302,3 @@ class MerakiApiClient(Protocol):
     def sensor(self) -> Any:
         """Get sensor API endpoints."""
         ...
-
-
-class OrganizationApi(Protocol):
-    """Protocol for organization API endpoints."""
-
-    async def getOrganizationDevices(self, organizationId: str, **kwargs) -> list[MerakiDeviceData]:
-        """Get organization devices."""
-        ...
-
-    async def getOrganizationDevicesAvailabilities(
-        self, organizationId: str, **kwargs
-    ) -> list[DeviceStatus]:
-        """Get organization device availabilities."""
-        ...
-
-    async def getOrganizationDevicesStatusesOverview(
-        self, organizationId: str, **kwargs
-    ) -> dict[str, Any]:
-        """Get organization device statuses overview."""
-        ...
-
-    async def getOrganizationLicensesOverview(
-        self, organizationId: str, **kwargs
-    ) -> dict[str, Any]:
-        """Get organization licenses overview."""
-        ...
-
-    async def getOrganizationSensorReadingsLatest(
-        self, organizationId: str, **kwargs
-    ) -> dict[str, list[MTDeviceData]]:
-        """Get latest sensor readings."""
-        ...
-
-    async def getOrganizationDevicesUplinksAddressesByDevice(
-        self, organizationId: str, **kwargs
-    ) -> list[UplinkStatus]:
-        """Get uplink addresses by device."""
-        ...
-
-
-class SensorApi(Protocol):
-    """Protocol for sensor API endpoints."""
-
-    async def getDeviceSensorReadingsLatest(self, serial: str) -> list[SensorReading]:
-        """Get latest sensor readings for device."""
-        ...
-
-
-# Hub and Coordinator Interface Types
-class NetworkHubProtocol(Protocol):
-    """Protocol for network hub interface."""
-
-    network_id: str
-    network_name: str
-    device_type: str
-    devices: list[MerakiDeviceData]
-
-    async def async_get_sensor_data(self) -> dict[str, MTDeviceData]:
-        """Get MT sensor data for this network hub."""
-        ...
-
-
-class OrganizationHubProtocol(Protocol):
-    """Protocol for organization hub interface."""
-
-    organization_id: str
-    organization_name: str
-    device_statuses: list[DeviceStatus]
-    license_data: dict[str, Any]
-
-    async def async_update_organization_data(self) -> dict[str, Any]:
-        """Update organization data."""
-        ...
-
-
-# Configuration Types
-class HubConfiguration(TypedDict, total=False):
-    """Type definition for hub configuration."""
-
-    scan_interval: int
-    discovery_interval: int
-    auto_discovery: bool
-
-
-class IntegrationConfig(TypedDict, total=False):
-    """Type definition for integration configuration."""
-
-    api_key: str
-    organization_id: str
-    base_url: str
-    scan_intervals: dict[str, int]
-    discovery_intervals: dict[str, int]
-    hub_configs: dict[str, HubConfiguration]
-    auto_discovery: bool
-
-
-# Error and Response Types
-class ApiErrorResponse(TypedDict, total=False):
-    """Type definition for API error responses."""
-
-    errors: list[str]
-    message: str | None
-    status: int | None
-
-
-# Union types for common use cases
-DeviceDataUnion = MerakiDeviceData | MTDeviceData
-ApiResponseUnion = list[Any] | dict[str, Any]
-SensorDataUnion = SensorReading | MTDeviceData
-
-# Type aliases for clarity
-NetworkId = str
-OrganizationId = str
-EntityId = str
