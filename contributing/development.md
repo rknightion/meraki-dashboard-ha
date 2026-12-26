@@ -251,7 +251,7 @@ SENSOR_MAPPINGS = {
     },
     "co2": {
         "device_class": SensorDeviceClass.CO2,
-        "unit": CONCENTRATION_PARTS_PER_MILLION,
+        "unit": UnitOfRatio.PARTS_PER_MILLION,
         "state_class": SensorStateClass.MEASUREMENT,
     },
 }
