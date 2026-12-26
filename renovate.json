@@ -1,5 +1,15 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": [".github/workflows/api-drift.yml"],
+      "matchStrings": [
+        "OASDIFF_IMAGE: (?<depName>tufin/oasdiff):(?<currentValue>v\\d+\\.\\d+\\.\\d+)@(?<currentDigest>sha256:[a-f0-9]{64})(?:\\r?\\n|$)"
+      ],
+      "datasourceTemplate": "docker"
+    }
+  ],
   "packageRules": [
     {
       "description": "Home Assistant still caps Python below 3.15, so hold the devcontainer image there. Lift this when Home Assistant allows 3.15.",
