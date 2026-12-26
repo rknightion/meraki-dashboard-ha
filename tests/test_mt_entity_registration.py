@@ -343,9 +343,10 @@ async def test_mt15_partial_first_poll_creates_all_supported_entities(
     sdk.sensor.getOrganizationSensorGatewaysConnectionsLatest = AsyncMock(return_value=[])
 
     now = datetime.now(UTC)
-    first_readings = [_mt_reading(serial, MT_SENSOR_TEMPERATURE, now, celsius=21.5)]
     sdk.sensor.getOrganizationSensorReadingsLatest.return_value = [
-        {"serial": serial, "readings": first_readings}
+        SensorDataBuilder()
+        .with_serial(serial)
+        .build_api_device(_mt_reading(serial, MT_SENSOR_TEMPERATURE, now, celsius=21.5))
     ]
 
     config = builder.build_config_entry(hass)
@@ -443,18 +444,17 @@ async def test_mt15_partial_first_poll_creates_all_supported_entities(
 
         later = datetime.now(UTC)
         sdk.sensor.getOrganizationSensorReadingsLatest.return_value = [
-            {
-                "serial": serial,
-                "readings": [
-                    _mt_reading(serial, MT_SENSOR_TEMPERATURE, later, celsius=22.0),
-                    _mt_reading(serial, MT_SENSOR_HUMIDITY, later, relativePercentage=48.0),
-                    _mt_reading(serial, MT_SENSOR_INDOOR_AIR_QUALITY, later, score=91),
-                    _mt_reading(serial, MT_SENSOR_PM25, later, concentration=12.0),
-                    _mt_reading(serial, MT_SENSOR_NOISE, later, ambient={"level": 42}),
-                    _mt_reading(serial, MT_SENSOR_TVOC, later, concentration=130.0),
-                    _mt_reading(serial, MT_SENSOR_CO2, later, concentration=550.0),
-                ],
-            }
+            SensorDataBuilder()
+            .with_serial(serial)
+            .build_api_device(
+                _mt_reading(serial, MT_SENSOR_TEMPERATURE, later, celsius=22.0),
+                _mt_reading(serial, MT_SENSOR_HUMIDITY, later, relativePercentage=48.0),
+                _mt_reading(serial, MT_SENSOR_INDOOR_AIR_QUALITY, later, score=91),
+                _mt_reading(serial, MT_SENSOR_PM25, later, concentration=12.0),
+                _mt_reading(serial, MT_SENSOR_NOISE, later, ambient={"level": 42}),
+                _mt_reading(serial, MT_SENSOR_TVOC, later, concentration=130.0),
+                _mt_reading(serial, MT_SENSOR_CO2, later, concentration=550.0),
+            )
         ]
 
         with patch("meraki.aio.AsyncDashboardAPI", return_value=context):
@@ -499,10 +499,9 @@ async def test_mt40_partial_first_poll_creates_energy_and_binary_entities(
 
     now = datetime.now(UTC)
     sdk.sensor.getOrganizationSensorReadingsLatest.return_value = [
-        {
-            "serial": serial,
-            "readings": [_mt_reading(serial, MT_SENSOR_VOLTAGE, now, level=120.5)],
-        }
+        SensorDataBuilder()
+        .with_serial(serial)
+        .build_api_device(_mt_reading(serial, MT_SENSOR_VOLTAGE, now, level=120.5))
     ]
 
     config = builder.build_config_entry(hass)
@@ -609,19 +608,18 @@ async def test_mt40_partial_first_poll_creates_energy_and_binary_entities(
 
         later = datetime.now(UTC)
         sdk.sensor.getOrganizationSensorReadingsLatest.return_value = [
-            {
-                "serial": serial,
-                "readings": [
-                    _mt_reading(serial, MT_SENSOR_REAL_POWER, later, draw=120.0),
-                    _mt_reading(serial, MT_SENSOR_APPARENT_POWER, later, draw=125.0),
-                    _mt_reading(serial, MT_SENSOR_VOLTAGE, later, level=121.0),
-                    _mt_reading(serial, MT_SENSOR_CURRENT, later, draw=1.05),
-                    _mt_reading(serial, MT_SENSOR_FREQUENCY, later, level=60.0),
-                    _mt_reading(serial, MT_SENSOR_POWER_FACTOR, later, percentage=96.0),
-                    _mt_reading(serial, MT_SENSOR_DOWNSTREAM_POWER, later, enabled=True),
-                    _mt_reading(serial, MT_SENSOR_REMOTE_LOCKOUT_SWITCH, later, locked=False),
-                ],
-            }
+            SensorDataBuilder()
+            .with_serial(serial)
+            .build_api_device(
+                _mt_reading(serial, MT_SENSOR_REAL_POWER, later, draw=120.0),
+                _mt_reading(serial, MT_SENSOR_APPARENT_POWER, later, draw=125.0),
+                _mt_reading(serial, MT_SENSOR_VOLTAGE, later, level=121.0),
+                _mt_reading(serial, MT_SENSOR_CURRENT, later, draw=1.05),
+                _mt_reading(serial, MT_SENSOR_FREQUENCY, later, level=60.0),
+                _mt_reading(serial, MT_SENSOR_POWER_FACTOR, later, percentage=96.0),
+                _mt_reading(serial, MT_SENSOR_DOWNSTREAM_POWER, later, enabled=True),
+                _mt_reading(serial, MT_SENSOR_REMOTE_LOCKOUT_SWITCH, later, locked=False),
+            )
         ]
 
         with patch("meraki.aio.AsyncDashboardAPI", return_value=context):

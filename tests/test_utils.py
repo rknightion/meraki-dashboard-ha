@@ -4,7 +4,14 @@ import asyncio
 
 import pytest
 
-from custom_components.meraki_dashboard.const import SENSOR_TYPE_MT
+from custom_components.meraki_dashboard.const import (
+    MT_SENSOR_BATTERY,
+    MT_SENSOR_CO2,
+    MT_SENSOR_NOISE,
+    MT_SENSOR_TEMPERATURE,
+    MT_SENSOR_WATER,
+    SENSOR_TYPE_MT,
+)
 from custom_components.meraki_dashboard.utils.cache import (
     cache_api_response,
     cleanup_expired_cache,
@@ -29,6 +36,7 @@ from custom_components.meraki_dashboard.utils.sanitization import (
     sanitize_device_name_for_entity_id,
     sanitize_entity_id,
 )
+from tests.builders import MerakiDeviceBuilder, SensorDataBuilder
 
 
 class TestSanitizeEntityId:
@@ -815,23 +823,39 @@ class TestShouldCreateEntity:
 
     def test_should_create_entity_known_model_with_partial_readings(self):
         """Known MT models keep all supported metrics when readings are partial."""
-        mt15 = {"model": "MT15", "serial": "Q2XX-XXXX-1501", "productType": "mt"}
+        mt15_serial = "Q2XX-XXXX-1501"
+        mt15 = (
+            MerakiDeviceBuilder().as_mt_device().with_model("MT15").with_serial(mt15_serial).build()
+        )
+        mt15_readings = (
+            SensorDataBuilder().with_serial(mt15_serial).with_metric(MT_SENSOR_TEMPERATURE)
+        )
         coordinator_data = {
-            "Q2XX-XXXX-1501": {
-                "readings": [{"metric": "temperature", "temperature": {"celsius": 21.5}}]
-            }
+            mt15_serial: mt15_readings.build_api_device(
+                mt15_readings.build_api_reading(celsius=21.5)
+            )
         }
 
-        assert should_create_entity(mt15, "temperature", coordinator_data) is True
-        assert should_create_entity(mt15, "co2", coordinator_data) is True
-        assert should_create_entity(mt15, "noise", coordinator_data) is True
-        assert should_create_entity(mt15, "water", coordinator_data) is False
-        assert should_create_entity(mt15, "battery", coordinator_data) is False
+        assert should_create_entity(mt15, MT_SENSOR_TEMPERATURE, coordinator_data) is True
+        assert should_create_entity(mt15, MT_SENSOR_CO2, coordinator_data) is True
+        assert should_create_entity(mt15, MT_SENSOR_NOISE, coordinator_data) is True
+        assert should_create_entity(mt15, MT_SENSOR_WATER, coordinator_data) is False
+        assert should_create_entity(mt15, MT_SENSOR_BATTERY, coordinator_data) is False
 
         # Unknown MT models still filter to metrics observed in readings.
-        unknown_mt = {"model": "MT99", "serial": "Q2XX-XXXX-9901", "productType": "mt"}
-        coordinator_data["Q2XX-XXXX-9901"] = {
-            "readings": [{"metric": "temperature", "temperature": {"celsius": 21.5}}]
-        }
-        assert should_create_entity(unknown_mt, "temperature", coordinator_data) is True
-        assert should_create_entity(unknown_mt, "co2", coordinator_data) is False
+        unknown_serial = "Q2XX-XXXX-9901"
+        unknown_mt = (
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_model("MT99")
+            .with_serial(unknown_serial)
+            .build()
+        )
+        unknown_readings = (
+            SensorDataBuilder().with_serial(unknown_serial).with_metric(MT_SENSOR_TEMPERATURE)
+        )
+        coordinator_data[unknown_serial] = unknown_readings.build_api_device(
+            unknown_readings.build_api_reading(celsius=21.5)
+        )
+        assert should_create_entity(unknown_mt, MT_SENSOR_TEMPERATURE, coordinator_data) is True
+        assert should_create_entity(unknown_mt, MT_SENSOR_CO2, coordinator_data) is False
