@@ -44,10 +44,10 @@ This write path only runs when MT15 or MT40 devices are present and fast refresh
 
 ## Where the API key is stored
 
-Home Assistant stores the API key in its own encrypted config entry storage, the same mechanism
-every other credential-based integration uses - it is not written to `configuration.yaml` or any
-file you'd typically back up in plain text. [Diagnostics](#diagnostics-downloads) explicitly
-excludes the API key from its output.
+Home Assistant stores the API key as plain text in the integration's config entry, not in
+`configuration.yaml`. Backups that include your Home Assistant configuration can also contain the
+key. Keep those backups private and enable backup encryption where available.
+[Diagnostics downloads](#diagnostics-downloads) do not include the API key.
 
 - Never share your API key in logs, screenshots, or issue reports.
 - Consider IP restrictions on the API key at the Meraki Dashboard level if your Home Assistant
@@ -67,10 +67,9 @@ control, not the integration's.
 ## Diagnostics downloads
 
 Home Assistant's built-in diagnostics download (Settings → Devices & Services → Meraki Dashboard →
-Download Diagnostics) excludes the API key by name from the config entry data it dumps, but
-includes organization name, network names, device models and counts, and coordinator/entity
-metadata. Treat a diagnostics file as containing your network topology, not as safe to post
-publicly without review.
+Download Diagnostics) reports device models and counts, entity counts, and whether the most recent
+coordinator update succeeded. Hub labels let you match a hub to its coordinator within one report.
+The download does not include your API key. Review the file before sharing it publicly.
 
 ## Logging
 

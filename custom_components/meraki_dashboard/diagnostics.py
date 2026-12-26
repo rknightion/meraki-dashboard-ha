@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from homeassistant.components.diagnostics import REDACTED
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import async_get as async_get_device_registry
@@ -26,10 +27,13 @@ async def async_get_config_entry_diagnostics(
     org_hub = integration_data.get("organization_hub")
     network_hubs = integration_data.get("network_hubs", {})
     coordinators = integration_data.get("coordinators", {})
+    hub_labels = {
+        hub_id: f"hub_{index}" for index, hub_id in enumerate(network_hubs | coordinators, start=1)
+    }
 
     diagnostics = {
         "config_entry": {
-            "title": entry.title,
+            "title": REDACTED,
             "version": entry.version,
             "minor_version": entry.minor_version,
             "domain": entry.domain,
@@ -46,42 +50,37 @@ async def async_get_config_entry_diagnostics(
     # Organization hub diagnostics
     if org_hub:
         diagnostics["organization"] = {
-            "organization_id": org_hub.organization_id,
-            "organization_name": org_hub.organization_name,
+            "organization_id": REDACTED,
+            "organization_name": REDACTED if org_hub.organization_name is not None else None,
             "total_api_calls": org_hub.total_api_calls,
             "failed_api_calls": org_hub.failed_api_calls,
-            "last_api_call_error": org_hub.last_api_call_error,
+            "last_api_call_error": REDACTED if org_hub.last_api_call_error is not None else None,
             "networks_count": len(org_hub.networks),
-            "network_names": [net.get("name", "Unknown") for net in org_hub.networks],
+            "network_names": [REDACTED] * len(org_hub.networks),
             "network_hubs_count": len(org_hub.network_hubs),
         }
 
     # Network hubs diagnostics
     for hub_id, hub in network_hubs.items():
         hub_info = {
-            "hub_name": hub.hub_name,
-            "network_id": hub.network_id,
-            "network_name": hub.network_name,
+            "hub_name": REDACTED,
+            "network_id": REDACTED,
+            "network_name": REDACTED,
             "device_type": hub.device_type,
             "devices_count": len(hub.devices),
             "device_models": _get_device_models(hub.devices),
             "has_coordinator": hub_id in coordinators,
         }
 
-        diagnostics["network_hubs"][hub_id] = hub_info
+        diagnostics["network_hubs"][hub_labels[hub_id]] = hub_info
 
     # Coordinators diagnostics
     for hub_id, coordinator in coordinators.items():
         coordinator_info = {
-            "name": coordinator.name,
+            "name": REDACTED,
             "update_interval_seconds": coordinator.update_interval.total_seconds(),
-            "last_update_success": coordinator.last_update_success is not None,
-            "last_update_success_time": coordinator.last_update_success.isoformat()
-            if coordinator.last_update_success
-            else None,
-            "last_exception": str(coordinator.last_exception)
-            if coordinator.last_exception
-            else None,
+            "last_update_success": coordinator.last_update_success,
+            "last_exception": REDACTED if coordinator.last_exception is not None else None,
             "data_available": coordinator.data is not None,
             "devices_in_data": len(coordinator.data) if coordinator.data else 0,
         }
@@ -90,7 +89,7 @@ async def async_get_config_entry_diagnostics(
         if hasattr(coordinator, "_last_update_duration"):
             coordinator_info["last_update_duration_seconds"] = coordinator._last_update_duration
 
-        diagnostics["coordinators"][hub_id] = coordinator_info
+        diagnostics["coordinators"][hub_labels[hub_id]] = coordinator_info
 
     # Device registry diagnostics
     device_registry = async_get_device_registry(hass)
