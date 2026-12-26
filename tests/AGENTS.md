@@ -30,8 +30,8 @@
 
 ```bash
 just test                                                            # whole suite
-just test filter="-k meraki"
-just test filter="tests/test_hubs_network.py --log-cli-level=DEBUG"
+just test '-k meraki'
+just test 'tests/test_hubs_network.py --log-cli-level=DEBUG'
 ```
 
 Coverage is always on: `--cov` lives in the pytest `addopts`, so there is no separate coverage run

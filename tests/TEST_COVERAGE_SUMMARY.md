@@ -31,7 +31,7 @@ profile entities still register, but readings-based entities do not. The
 ## Running the tests
 
 ```sh
-just test filter="tests/test_mt_entity_registration.py tests/test_mt_organization_polling.py" </dev/null
+just test 'tests/test_mt_entity_registration.py tests/test_mt_organization_polling.py' </dev/null
 ```
 
 Use [the builders](builders/) for synthetic inventory and readings. These tests replace the Meraki

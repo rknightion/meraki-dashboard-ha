@@ -52,7 +52,7 @@ Write tests for all new functionality:
 just test
 
 # Run specific test file
-just test filter=tests/test_sensor.py
+just test tests/test_sensor.py
 
 # Run with coverage
 just coverage

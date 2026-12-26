@@ -24,7 +24,6 @@ from ..const import (
     DEFAULT_DISCOVERY_INTERVAL,
     DEFAULT_EXTENDED_CACHE_TTL,
     DEFAULT_STANDARD_CACHE_TTL,
-    DOMAIN,
     MT_REFRESH_COMMAND_INTERVAL,
     MT_SENSOR_THRESHOLD_EXCEEDED,
     SENSOR_TYPE_MT,
@@ -125,7 +124,9 @@ class MerakiNetworkHub:
         # Initialize event service for MT devices
         self.mt_refresh_service: MTRefreshService | None = None
         if device_type == SENSOR_TYPE_MT:
-            self.event_service = MerakiEventService(self.hass)
+            self.event_service = MerakiEventService(
+                self.hass, config_entry_id=config_entry.entry_id
+            )
             self.mt_refresh_service = MTRefreshService(self.hass, self)
 
     @property
@@ -502,7 +503,7 @@ class MerakiNetworkHub:
         if self.device_type != SENSOR_TYPE_MT or not self.devices:
             return {}
 
-        serials = {device["serial"] for device in self.devices}
+        devices_by_serial = {device["serial"]: device for device in self.devices}
 
         # One org-wide readings fetch (short-TTL cached on the org hub), then
         # filter to our serials. Only a successful poll may replace prior data.
@@ -534,7 +535,8 @@ class MerakiNetworkHub:
 
         result: dict[str, MTDeviceData] = {}
         for serial, reading in all_readings.items():
-            if serial not in serials:
+            device_info = devices_by_serial.get(serial)
+            if device_info is None:
                 continue
 
             # Copy the org-wide cached row before adding per-hub data.
@@ -552,17 +554,9 @@ class MerakiNetworkHub:
             # Process events for state changes (MT button/door/water tracking).
             if self.event_service:
                 try:
-                    device_info: MerakiDeviceData | None = next(
-                        (d for d in self.devices if d["serial"] == serial),
-                        None,
+                    await self.event_service.track_sensor_changes(
+                        serial, reading_dict.get("readings", []), device_info
                     )
-                    if device_info:
-                        device_info_with_domain = {**device_info, "domain": DOMAIN}
-                        await self.event_service.track_sensor_changes(
-                            serial,
-                            reading_dict.get("readings", []),
-                            cast("MerakiDeviceData", device_info_with_domain),
-                        )
                 except Exception as event_err:  # noqa: BLE001 - Keep processing other devices.
                     _LOGGER.debug(
                         "Error processing events for device %s: %s",
