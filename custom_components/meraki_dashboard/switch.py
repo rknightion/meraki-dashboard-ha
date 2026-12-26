@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 from homeassistant.components.switch import SwitchDeviceClass, SwitchEntity, SwitchEntityDescription
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
@@ -17,6 +18,7 @@ from .const import (
     MT_SENSOR_REMOTE_LOCKOUT_SWITCH,
     MT_SWITCH_OUTLET,
     SENSOR_TYPE_MT,
+    SIGNAL_DEVICES_DISCOVERED,
 )
 from .coordinator import MerakiSensorCoordinator
 from .data.transformers import transformer_registry
@@ -31,16 +33,46 @@ async def async_setup_entry(
     """Only expose controls for explicitly enabled entries and known MT40s."""
     if config_entry.options.get(CONF_MT40_OUTLET_CONTROL) is not True:
         return
-    async_add_entities(
-        [
-            EntityFactory.create_entity(
-                SENSOR_TYPE_MT, MT_SWITCH_OUTLET, coordinator, device, config_entry.entry_id
+
+    added_unique_ids: set[str] = set()
+
+    def _collect_entities() -> list[SwitchEntity]:
+        candidates = [
+            cast(
+                SwitchEntity,
+                EntityFactory.create_entity(
+                    SENSOR_TYPE_MT, MT_SWITCH_OUTLET, coordinator, device, config_entry.entry_id
+                ),
             )
             for coordinator in hass.data[DOMAIN][config_entry.entry_id]["coordinators"].values()
             if coordinator.network_hub.device_type == SENSOR_TYPE_MT
             for device in coordinator.network_hub.devices
             if device.get("serial") and device.get("model") == "MT40"
         ]
+        new_entities: list[SwitchEntity] = []
+        for entity in candidates:
+            unique_id = entity.unique_id
+            if unique_id is not None and unique_id in added_unique_ids:
+                continue
+            if unique_id is not None:
+                added_unique_ids.add(unique_id)
+            new_entities.append(entity)
+        return new_entities
+
+    async_add_entities(_collect_entities())
+
+    @callback
+    def _handle_discovered_devices() -> None:
+        new_entities = _collect_entities()
+        if new_entities:
+            async_add_entities(new_entities)
+
+    config_entry.async_on_unload(
+        async_dispatcher_connect(
+            hass,
+            f"{SIGNAL_DEVICES_DISCOVERED}_{config_entry.entry_id}",
+            _handle_discovered_devices,
+        )
     )
 
 

@@ -30,6 +30,7 @@ from ..const import (
     CONF_MT40_OUTLET_CONTROL,
     DEFAULT_BASE_URL,
     DEVICE_TYPE_SCAN_INTERVALS,
+    DOMAIN,
     DYNAMIC_DATA_REFRESH_INTERVAL,
     MIN_SCAN_INTERVAL,
     ORG_SENSOR_ASSURANCE_ACTIVE,
@@ -403,6 +404,10 @@ class MerakiOrganizationHub:
             "MT40 command failed. Check the hardware lockout and API write access."
         )
 
+    def invalidate_sensor_readings_cache(self) -> None:
+        """Clear cached org-wide readings so newly discovered devices poll immediately."""
+        self._sensor_readings_cache = None
+
     async def async_get_all_sensor_readings(self) -> dict[str, MTDeviceData]:
         """Fetch latest MT readings for the WHOLE org in one call (no serials filter).
 
@@ -695,46 +700,58 @@ class MerakiOrganizationHub:
             cache_api_response(cache_key, devices_by_network, ttl=_SENSOR_INVENTORY_CACHE_TTL)
             return devices_by_network
 
-    async def async_create_network_hubs(self) -> dict[str, MerakiNetworkHub]:
-        """Create network hubs for each network and device type combination.
+    async def async_create_network_hubs(
+        self, *, refresh: bool = True
+    ) -> dict[str, MerakiNetworkHub]:
+        """Create network hubs for each network with MT devices not yet tracked.
 
         Returns:
             dict: Dictionary mapping hub IDs to MerakiNetworkHub instances
         """
         from .network import MerakiNetworkHub
 
-        network_hubs: dict[str, MerakiNetworkHub] = {}
-
         if not self.networks:
             _LOGGER.warning("No networks found in organization")
-            return network_hubs
+            return self.network_hubs
 
         enabled_device_types = self.config_entry.options.get(
             "enabled_device_types", [SENSOR_TYPE_MT]
         )
         if SENSOR_TYPE_MT not in enabled_device_types:
-            return network_hubs
+            return self.network_hubs
 
         try:
-            devices_by_network = await self.async_get_sensor_inventory(refresh=True)
+            devices_by_network = await self.async_get_sensor_inventory(refresh=refresh)
         except (ConfigEntryAuthFailed, ConfigEntryNotReady):
             raise
         except Exception as err:
             raise ConfigEntryNotReady("Unable to fetch Meraki sensor inventory") from err
 
+        created_count = 0
+        domain_hubs: dict[str, MerakiNetworkHub] | None = None
+        entry_data = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)
+        if isinstance(entry_data, dict) and isinstance(entry_data.get("network_hubs"), dict):
+            domain_hubs = entry_data["network_hubs"]
+
         for network in self.networks:
             network_id = network["id"]
             network_name = network["name"]
+            hub_id = f"{network_id}_{SENSOR_TYPE_MT}"
+            if hub_id in self.network_hubs:
+                continue
+
             devices = devices_by_network.get(network_id)
             if not devices:
                 continue
 
-            hub_id = f"{network_id}_{SENSOR_TYPE_MT}"
             hub = MerakiNetworkHub(
                 self, network_id, network_name, SENSOR_TYPE_MT, self.config_entry
             )
             if await hub.async_setup(initial_devices=devices):
-                network_hubs[hub_id] = hub
+                self.network_hubs[hub_id] = hub
+                if domain_hubs is not None:
+                    domain_hubs[hub_id] = hub
+                created_count += 1
                 _LOGGER.debug(
                     "Created network hub %s with %d devices", hub.hub_name, len(hub.devices)
                 )
@@ -742,15 +759,13 @@ class MerakiOrganizationHub:
                 _LOGGER.warning("Failed to set up network hub for %s MT devices", network_name)
 
         _LOGGER.debug(
-            "Created %d network hubs across %d networks",
-            len(network_hubs),
+            "Created %d network hubs across %d networks (total: %d)",
+            created_count,
             len(self.networks),
+            len(self.network_hubs),
         )
 
-        # Store reference to network hubs
-        self.network_hubs = network_hubs
-
-        return network_hubs
+        return self.network_hubs
 
     @callback
     def _schedule_assurance_refresh(self, _now: datetime | None = None) -> None:

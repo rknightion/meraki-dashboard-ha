@@ -217,8 +217,9 @@ class TestMerakiDiscoverDevicesButton:
     def test_manual_discovery_availability(
         self, mock_org_hub, mock_config_entry, mock_network_hub, hass, auto_discovery
     ):
-        """Only hub availability matters, not the automatic schedule."""
+        """Button availability allows discovering on empty networks when org networks exist (#810)."""
         mock_org_hub.hass = hass
+        mock_org_hub.networks = [{"id": "net1"}]
         mock_config_entry.add_to_hass(hass)
         hass.config_entries.async_update_entry(
             mock_config_entry, options={CONF_AUTO_DISCOVERY: auto_discovery}
@@ -232,6 +233,8 @@ class TestMerakiDiscoverDevicesButton:
         assert button.available is False
         button.org_hub = mock_org_hub
         entry_data["network_hubs"].clear()
+        assert button.available is True
+        mock_org_hub.networks = []
         assert button.available is False
 
     async def test_manual_discovery_finds_added_sensor(

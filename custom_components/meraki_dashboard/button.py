@@ -10,10 +10,13 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN
+from . import async_setup_network_hub_runtime
+from .const import DOMAIN, SIGNAL_DEVICES_DISCOVERED
 from .entities.base import MerakiButtonEntity
+from .hubs.organization import MerakiOrganizationHub
 from .utils.device_info import DeviceInfoBuilder
 
 _LOGGER = logging.getLogger(__name__)
@@ -167,16 +170,42 @@ class MerakiDiscoverDevicesButton(MerakiButtonEntity):
             # Get network hubs from domain data
             domain_data = self.hass.data[DOMAIN][self._config_entry.entry_id]
             network_hubs = domain_data.get("network_hubs", {})
+            is_real_org_hub = isinstance(self.org_hub, MerakiOrganizationHub)
 
-            if not network_hubs:
-                _LOGGER.warning("No network hubs found for device discovery")
-                return
+            if is_real_org_hub:
+                await self.org_hub.async_get_sensor_inventory(refresh=True)
 
-            # Trigger discovery for all network hubs
+            existing_hub_ids = set(network_hubs)
             discovery_count = 0
-            for network_hub in network_hubs.values():
+            for network_hub in list(network_hubs.values()):
                 await network_hub._async_discover_devices(manual=True)
                 discovery_count += 1
+
+            if is_real_org_hub:
+                all_hubs = await self.org_hub.async_create_network_hubs(refresh=False)
+                new_hubs = {
+                    hub_id: hub
+                    for hub_id, hub in all_hubs.items()
+                    if hub_id not in existing_hub_ids
+                }
+                if new_hubs:
+                    for hub in new_hubs.values():
+                        await async_setup_network_hub_runtime(
+                            self.hass,
+                            self._config_entry,
+                            self.org_hub,
+                            hub,
+                            initial_setup=False,
+                        )
+                    async_dispatcher_send(
+                        self.hass,
+                        f"{SIGNAL_DEVICES_DISCOVERED}_{self._config_entry.entry_id}",
+                    )
+                    discovery_count += len(new_hubs)
+
+            if discovery_count == 0:
+                _LOGGER.warning("No network hubs found for device discovery")
+                return
 
             _LOGGER.info("Completed device discovery for %d network hubs", discovery_count)
 
@@ -192,7 +221,9 @@ class MerakiDiscoverDevicesButton(MerakiButtonEntity):
         if self.org_hub is None:
             return False
 
-        # Check if we have network hubs
-        domain_data = self.hass.data[DOMAIN][self._config_entry.entry_id]
+        # Allow discovery when network hubs exist or when the org has networks to scan.
+        domain_data = self.hass.data.get(DOMAIN, {}).get(self._config_entry.entry_id)
+        if not domain_data:
+            return False
         network_hubs = domain_data.get("network_hubs", {})
-        return len(network_hubs) > 0
+        return bool(network_hubs) or bool(getattr(self.org_hub, "networks", ()))

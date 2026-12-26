@@ -229,6 +229,90 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return await async_migrate_config_entry(hass, entry)
 
 
+async def async_setup_network_hub_runtime(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    org_hub: MerakiOrganizationHub,
+    hub: MerakiNetworkHub,
+    *,
+    initial_setup: bool = False,
+) -> None:
+    """Register a network hub device and ensure its coordinator is created and polled."""
+    domain_data = hass.data.get(DOMAIN, {}).get(entry.entry_id)
+    if not isinstance(domain_data, dict):
+        return
+
+    device_registry = dr.async_get(hass)
+    org_device_entry = device_registry.async_get_device_by_identifier(
+        (DOMAIN, f"{entry.data[CONF_ORGANIZATION_ID]}_org"), entry.entry_id
+    )
+    network_device_info = create_network_hub_device_info(
+        hub.network_id,
+        hub.device_type,
+        hub.hub_name,
+        entry.data[CONF_ORGANIZATION_ID],
+        org_hub.base_url,
+        via_device_id=org_device_entry.id if org_device_entry else None,
+        hass=hass,
+        device_registry=device_registry,
+        config_entry_id=entry.entry_id,
+    )
+    device_registry.async_get_or_create(config_entry_id=entry.entry_id, **network_device_info)
+
+    if not hub.devices:
+        return
+
+    coordinators = domain_data["coordinators"]
+    hub_id = f"{hub.network_id}_{hub.device_type}"
+    coordinator = coordinators.get(hub_id)
+    if coordinator is None:
+        scan_interval = entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
+        hub_scan_intervals = entry.options.get(CONF_HUB_SCAN_INTERVALS, {})
+        hub_scan_interval = hub_scan_intervals.get(
+            hub_id,
+            DEVICE_TYPE_SCAN_INTERVALS.get(hub.device_type, scan_interval),
+        )
+        coordinator = MerakiSensorCoordinator(
+            hass,
+            hub,
+            hub.devices,
+            hub_scan_interval,
+            entry,
+        )
+        coordinators[hub_id] = coordinator
+
+        if initial_setup:
+            await coordinator.async_config_entry_first_refresh()
+            if "pytest" not in sys.modules:
+
+                def _refresh_coordinator(entry_id: str, hub_key: str) -> None:
+                    """Refresh coordinator if it still exists."""
+                    if entry_id in hass.data.get(DOMAIN, {}) and hub_key in hass.data[DOMAIN][
+                        entry_id
+                    ].get("coordinators", {}):
+                        coord = hass.data[DOMAIN][entry_id]["coordinators"][hub_key]
+                        hass.async_create_task(coord.async_request_refresh())
+
+                timer_handle = hass.loop.call_later(5, _refresh_coordinator, entry.entry_id, hub_id)
+                domain_data["timers"].append(timer_handle)
+        else:
+            if hasattr(org_hub, "invalidate_sensor_readings_cache"):
+                org_hub.invalidate_sensor_readings_cache()
+            await coordinator.async_refresh()
+
+        _LOGGER.debug(
+            "Created coordinator for %s with %d devices, scan interval: %d seconds",
+            hub.hub_name,
+            len(hub.devices),
+            hub_scan_interval,
+        )
+    elif not initial_setup:
+        coordinator.devices = hub.devices
+        if hasattr(org_hub, "invalidate_sensor_readings_cache"):
+            org_hub.invalidate_sensor_readings_cache()
+        await coordinator.async_refresh()
+
+
 @performance_monitor("integration_setup")
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Meraki Dashboard from a config entry.
@@ -302,9 +386,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             f"{entry.title} - {ORG_HUB_SUFFIX}",
             org_hub.base_url,
         )
-        org_device_entry = device_registry.async_get_or_create(
-            config_entry_id=entry.entry_id, **org_device_info
-        )
+        device_registry.async_get_or_create(config_entry_id=entry.entry_id, **org_device_info)
 
         # Create network hubs for each network and device type
         _LOGGER.debug("Creating network hubs...")
@@ -322,69 +404,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 )
 
         # Create coordinators for all device hubs that have devices
-        scan_interval = entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
-        hub_scan_intervals = entry.options.get(CONF_HUB_SCAN_INTERVALS, {})
-        coordinator_count = 0
-
-        for hub_id, hub in network_hubs.items():
-            # Register network device
-            network_device_info = create_network_hub_device_info(
-                hub.network_id,
-                hub.device_type,
-                hub.hub_name,
-                entry.data[CONF_ORGANIZATION_ID],
-                org_hub.base_url,
-                via_device_id=org_device_entry.id,
+        for hub in network_hubs.values():
+            await async_setup_network_hub_runtime(
+                hass,
+                entry,
+                org_hub,
+                hub,
+                initial_setup=True,
             )
-            device_registry.async_get_or_create(
-                config_entry_id=entry.entry_id, **network_device_info
-            )
-
-            # Create coordinator for all device types that have devices
-            if hub.devices:
-                # Get hub-specific scan interval or use device type default
-                hub_scan_interval = hub_scan_intervals.get(
-                    hub_id,
-                    DEVICE_TYPE_SCAN_INTERVALS.get(hub.device_type, scan_interval),
-                )
-
-                coordinator = MerakiSensorCoordinator(
-                    hass,
-                    hub,
-                    hub.devices,
-                    hub_scan_interval,
-                    entry,
-                )
-
-                hass.data[DOMAIN][entry.entry_id]["coordinators"][hub_id] = coordinator
-                coordinator_count += 1
-
-                # Initial data fetch
-                await coordinator.async_config_entry_first_refresh()
-
-                # Schedule a refresh after 5 seconds (only in production, not tests)
-                # Check if we're in a test environment by looking for pytest
-                if "pytest" not in sys.modules:
-
-                    def _refresh_coordinator(entry_id: str, hub_key: str) -> None:
-                        """Refresh coordinator if it still exists."""
-                        if entry_id in hass.data.get(DOMAIN, {}) and hub_key in hass.data[DOMAIN][
-                            entry_id
-                        ].get("coordinators", {}):
-                            coord = hass.data[DOMAIN][entry_id]["coordinators"][hub_key]
-                            hass.async_create_task(coord.async_request_refresh())
-
-                    timer_handle = hass.loop.call_later(
-                        5, _refresh_coordinator, entry.entry_id, hub_id
-                    )
-                    hass.data[DOMAIN][entry.entry_id]["timers"].append(timer_handle)
-
-                _LOGGER.debug(
-                    "Created coordinator for %s with %d devices, scan interval: %d seconds",
-                    hub.hub_name,
-                    len(hub.devices),
-                    hub_scan_interval,
-                )
 
         # Listen for option updates
         entry.async_on_unload(entry.add_update_listener(async_update_options))

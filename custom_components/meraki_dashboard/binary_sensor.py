@@ -11,7 +11,8 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntityDescription,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
@@ -20,6 +21,7 @@ from .const import (
     MT_SENSOR_DOWNSTREAM_POWER,
     MT_SENSOR_THRESHOLD_EXCEEDED,
     SENSOR_TYPE_MT,
+    SIGNAL_DEVICES_DISCOVERED,
 )
 from .coordinator import MerakiSensorCoordinator
 from .entities.base import MerakiBinarySensorEntity
@@ -74,44 +76,67 @@ async def async_setup_entry(
 
     # Get the domain data
     domain_data = hass.data[DOMAIN][config_entry.entry_id]
+    added_unique_ids: set[str] = set()
 
-    entities: list[BinarySensorEntity] = []
-
-    # Process each network hub
-    network_hubs = domain_data["network_hubs"]
-    for network_hub in network_hubs.values():
-        # Only create binary sensors for MT devices
-        if network_hub.device_type != SENSOR_TYPE_MT:
-            continue
-
-        # Get the coordinator for this network from domain data
+    def _collect_entities() -> list[BinarySensorEntity]:
+        candidates: list[BinarySensorEntity] = []
         coordinators = domain_data["coordinators"]
-        coordinator = None
 
-        # Find the coordinator for this hub
-        for coord in coordinators.values():
-            if coord.network_hub == network_hub:
-                coordinator = coord
-                break
+        for network_hub in domain_data["network_hubs"].values():
+            if network_hub.device_type != SENSOR_TYPE_MT:
+                continue
 
-        if not coordinator:
-            _LOGGER.warning(
-                "No coordinator found for %s network %s",
-                network_hub.device_type,
-                network_hub.hub_name,
+            coordinator = None
+            for coord in coordinators.values():
+                if coord.network_hub == network_hub:
+                    coordinator = coord
+                    break
+
+            if not coordinator:
+                _LOGGER.warning(
+                    "No coordinator found for %s network %s",
+                    network_hub.device_type,
+                    network_hub.hub_name,
+                )
+                continue
+
+            _LOGGER.debug("Processing MT network hub: %s", network_hub.hub_name)
+            _setup_mt_binary_sensors(
+                candidates,
+                coordinator,
+                config_entry.entry_id,
+                network_hub,
             )
-            continue
 
-        _LOGGER.debug("Processing MT network hub: %s", network_hub.hub_name)
-        _setup_mt_binary_sensors(
-            entities,
-            coordinator,
-            config_entry.entry_id,
-            network_hub,
-        )
+        new_entities: list[BinarySensorEntity] = []
+        for entity in candidates:
+            unique_id = entity.unique_id
+            if unique_id is not None and unique_id in added_unique_ids:
+                continue
+            if unique_id is not None:
+                added_unique_ids.add(unique_id)
+            new_entities.append(entity)
+        return new_entities
 
+    entities = _collect_entities()
     _LOGGER.debug("Created %d binary sensor entities", len(entities))
     async_add_entities(entities, True)
+
+    @callback
+    def _handle_discovered_devices() -> None:
+        new_entities = _collect_entities()
+        if not new_entities:
+            return
+        _LOGGER.debug("Adding %d dynamically discovered binary sensor entities", len(new_entities))
+        async_add_entities(new_entities, True)
+
+    config_entry.async_on_unload(
+        async_dispatcher_connect(
+            hass,
+            f"{SIGNAL_DEVICES_DISCOVERED}_{config_entry.entry_id}",
+            _handle_discovered_devices,
+        )
+    )
 
 
 class MerakiMTBinarySensor(MerakiBinarySensorEntity):
