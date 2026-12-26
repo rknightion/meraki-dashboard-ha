@@ -8,10 +8,11 @@ from typing import Any, cast
 from homeassistant.components.button import ButtonEntityDescription
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import CONF_AUTO_DISCOVERY, DOMAIN
+from .const import DOMAIN
 from .entities.base import MerakiButtonEntity
 from .utils.device_info import DeviceInfoBuilder
 
@@ -94,16 +95,19 @@ class MerakiUpdateSensorDataButton(MerakiButtonEntity):
                 _LOGGER.warning("No coordinators found for sensor data update")
                 return
 
-            # Request refresh for all coordinators
-            update_count = 0
+            all_succeeded = True
             for coordinator in coordinators.values():
-                await coordinator.async_request_refresh()
-                update_count += 1
-
-            _LOGGER.info("Requested sensor data update for %d coordinators", update_count)
+                if not await coordinator.async_request_manual_refresh():
+                    all_succeeded = False
 
         except Exception as err:
-            _LOGGER.error("Error updating sensor data: %s", err, exc_info=err)
+            raise HomeAssistantError(
+                "Could not update sensor data. Check the integration logs."
+            ) from err
+
+        if not all_succeeded:
+            raise HomeAssistantError("Could not update sensor data. Check the integration logs.")
+        _LOGGER.info("Updated sensor data for %d coordinators", len(coordinators))
 
     # HA's base property is cached. Read current coordinators on each access.
     @property
@@ -171,24 +175,21 @@ class MerakiDiscoverDevicesButton(MerakiButtonEntity):
             # Trigger discovery for all network hubs
             discovery_count = 0
             for network_hub in network_hubs.values():
-                await network_hub._async_discover_devices()
+                await network_hub._async_discover_devices(manual=True)
                 discovery_count += 1
 
             _LOGGER.info("Completed device discovery for %d network hubs", discovery_count)
 
         except Exception as err:
-            _LOGGER.error("Error discovering devices: %s", err, exc_info=err)
+            raise HomeAssistantError(
+                "Could not discover devices. Check the integration logs."
+            ) from err
 
-    # HA's base property is cached. Read current options and hubs on each access.
+    # HA's base property is cached. Read current hubs on each access.
     @property
     def available(self) -> bool:  # ty: ignore[incompatible-property-override]
         """Return True if entity is available."""
         if self.org_hub is None:
-            return False
-
-        # Check if auto-discovery is enabled
-        auto_discovery_enabled = self._config_entry.options.get(CONF_AUTO_DISCOVERY, True)
-        if not auto_discovery_enabled:
             return False
 
         # Check if we have network hubs

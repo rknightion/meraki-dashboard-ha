@@ -1,5 +1,7 @@
 """Test the Meraki Dashboard config flow."""
 
+import json
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -7,6 +9,7 @@ from homeassistant import config_entries
 from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers.selector import TextSelectorType
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.meraki_dashboard.config_flow import (
@@ -17,6 +20,8 @@ from custom_components.meraki_dashboard.const import (
     CONF_AUTO_DISCOVERY,
     CONF_BASE_URL,
     CONF_DISCOVERY_INTERVAL,
+    CONF_EXTENDED_CACHE_TTL,
+    CONF_MT_REFRESH_ENABLED,
     CONF_ORGANIZATION_ID,
     CONF_SCAN_INTERVAL,
     DEFAULT_BASE_URL,
@@ -393,6 +398,39 @@ class TestMerakiDashboardConfigFlow:
         assert result["type"] == FlowResultType.CREATE_ENTRY
 
 
+@pytest.mark.parametrize("locale", ["strings.json", "en", "de", "es", "fr"])
+def test_flow_validation_messages_are_translated(locale):
+    """Resolve setup, reauth and options validation messages in every catalogue."""
+    integration = Path(__file__).parents[1] / "custom_components" / "meraki_dashboard"
+    path = (
+        integration / locale
+        if locale == "strings.json"
+        else (integration / "translations" / f"{locale}.json")
+    )
+    messages = json.loads(path.read_text(encoding="utf-8"))
+    for flow, kind, names in (
+        ("config", "error", {"no_organizations", "invalid_format", "no_access"}),
+        ("config", "abort", {"invalid_org_id", "invalid_device_serial", "invalid_configuration"}),
+        ("options", "abort", {"invalid_configuration"}),
+    ):
+        assert names <= messages[flow][kind].keys()
+
+
+async def test_setup_and_reauth_mask_api_key(hass, mock_config_flow, mock_config_entry):
+    """Do not expose the credential while users enter it."""
+    setup = await mock_config_flow.async_step_user()
+    mock_config_flow.context = {
+        "source": config_entries.SOURCE_REAUTH,
+        "entry_id": mock_config_entry.entry_id,
+    }
+    hass.config_entries._entries[mock_config_entry.entry_id] = mock_config_entry
+    reauth = await mock_config_flow.async_step_reauth()
+
+    for result in (setup, reauth):
+        field = result["data_schema"].schema[CONF_API_KEY]
+        assert getattr(field, "config", {}).get("type") == TextSelectorType.PASSWORD
+
+
 @pytest.mark.usefixtures("enable_custom_integrations")
 class TestConfigFlowEdgeCases:
     """Test config flow edge cases."""
@@ -417,7 +455,7 @@ class TestConfigFlowEdgeCases:
             assert result["step_id"] == "user"
             assert result["errors"] == {"base": "unknown"}
 
-    async def test_options_flow_update_api_key(self, hass: HomeAssistant):
+    async def test_options_flow_update_api_key_keeps_edits(self, hass: HomeAssistant):
         """Test updating API key through options flow."""
         # Create mock config entry
         config_entry = MockConfigEntry(
@@ -448,11 +486,14 @@ class TestConfigFlowEdgeCases:
                 result["flow_id"],
                 user_input={
                     "update_api_key": True,
+                    CONF_MT_REFRESH_ENABLED: False,
+                    CONF_EXTENDED_CACHE_TTL: 45,
                 },
             )
 
             assert result["type"] == FlowResultType.FORM
             assert result["step_id"] == "api_key"
+            key_form = result["data_schema"]
 
             # Step 3: Provide new API key
             with patch(
@@ -463,6 +504,9 @@ class TestConfigFlowEdgeCases:
                 mock_instance.organizations.getOrganizations = AsyncMock(
                     return_value=MOCK_ORGANIZATION_DATA
                 )
+                mock_instance.organizations.getOrganization = AsyncMock(
+                    return_value={"id": config_entry.data[CONF_ORGANIZATION_ID]}
+                )
                 mock_api.return_value = _async_api_context(mock_instance)
 
                 with patch(
@@ -471,7 +515,7 @@ class TestConfigFlowEdgeCases:
                     result = await hass.config_entries.options.async_configure(
                         result["flow_id"],
                         user_input={
-                            CONF_API_KEY: "new_api_key_12345",
+                            CONF_API_KEY: "1" * 40,
                         },
                     )
 
@@ -481,11 +525,18 @@ class TestConfigFlowEdgeCases:
                     # Verify reload was called
                     mock_reload.assert_called_once()
 
-                # Verify config entry was updated
-                assert config_entry.data[CONF_API_KEY] == "new_api_key_12345"
+                assert config_entry.data[CONF_API_KEY] == "1" * 40
+                assert config_entry.options.get(CONF_MT_REFRESH_ENABLED) is False
+                assert config_entry.options[CONF_EXTENDED_CACHE_TTL] == 45 * 60
+                assert key_form.schema[CONF_API_KEY].config["type"] == TextSelectorType.PASSWORD
 
-    async def test_options_flow_update_api_key_invalid(self, hass: HomeAssistant):
-        """Test updating API key with invalid key."""
+    @pytest.mark.parametrize(
+        ("status", "error"), [(401, "invalid_auth"), (403, "invalid_permissions")]
+    )
+    async def test_options_flow_rejects_key_without_org_access(
+        self, hass: HomeAssistant, status: int, error: str
+    ):
+        """Reject invalid keys and keys limited to another organisation."""
         # Create mock config entry
         config_entry = MockConfigEntry(
             domain=DOMAIN,
@@ -503,8 +554,8 @@ class TestConfigFlowEdgeCases:
         # Create a custom exception that acts like APIError
         class TestAPIError(Exception):
             def __init__(self):
-                super().__init__("Unauthorized")
-                self.status = 401
+                super().__init__("Access rejected")
+                self.status = status
 
         # Use framework to initialize options flow
         with patch(
@@ -527,34 +578,29 @@ class TestConfigFlowEdgeCases:
             assert result["type"] == FlowResultType.FORM
             assert result["step_id"] == "api_key"
 
-            # Step 3: Provide invalid API key
+            mock_instance = MagicMock()
+            mock_instance.organizations.getOrganizations = AsyncMock(
+                return_value=MOCK_ORGANIZATION_DATA,
+                side_effect=TestAPIError() if status == 401 else None,
+            )
+            mock_instance.organizations.getOrganization = AsyncMock(side_effect=TestAPIError())
             with (
                 patch(
-                    "custom_components.meraki_dashboard.config_flow.meraki.aio.AsyncDashboardAPI"
-                ) as mock_api,
-                patch(
-                    "custom_components.meraki_dashboard.config_flow.APIError",
-                    TestAPIError,
+                    "custom_components.meraki_dashboard.config_flow.meraki.aio.AsyncDashboardAPI",
+                    return_value=_async_api_context(mock_instance),
                 ),
+                patch("homeassistant.config_entries.ConfigEntries.async_reload") as reload_entry,
             ):
-                # Mock API error
-                mock_instance = MagicMock()
-                mock_instance.organizations.getOrganizations = AsyncMock(side_effect=TestAPIError())
-                mock_api.return_value = _async_api_context(mock_instance)
-
                 result = await hass.config_entries.options.async_configure(
-                    result["flow_id"],
-                    user_input={
-                        CONF_API_KEY: "invalid_api_key",
-                    },
+                    result["flow_id"], user_input={CONF_API_KEY: "2" * 40}
                 )
 
-                assert result["type"] == FlowResultType.FORM
-                assert result["step_id"] == "api_key"
-                assert result["errors"] == {"base": "invalid_auth"}
-
-                # Verify config entry was NOT updated
-                assert config_entry.data[CONF_API_KEY] == "old_api_key"
+            assert result["type"] == FlowResultType.FORM
+            assert result["step_id"] == "api_key"
+            assert result["errors"] == {"base": error}
+            assert config_entry.data[CONF_API_KEY] == "old_api_key"
+            assert not config_entry.options
+            reload_entry.assert_not_called()
 
     async def test_invalid_base_url(self, hass: HomeAssistant, mock_config_flow):
         """Test user flow with invalid base URL."""

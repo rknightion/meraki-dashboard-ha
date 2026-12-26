@@ -17,14 +17,12 @@ from ..const import (
     CONF_EXTENDED_CACHE_TTL,
     CONF_HUB_AUTO_DISCOVERY,
     CONF_HUB_DISCOVERY_INTERVALS,
-    CONF_LONG_CACHE_TTL,
     CONF_MT_REFRESH_ENABLED,
     CONF_MT_REFRESH_INTERVAL,
     CONF_SELECTED_DEVICES,
     CONF_STANDARD_CACHE_TTL,
     DEFAULT_DISCOVERY_INTERVAL,
     DEFAULT_EXTENDED_CACHE_TTL,
-    DEFAULT_LONG_CACHE_TTL,
     DEFAULT_STANDARD_CACHE_TTL,
     DOMAIN,
     MT_REFRESH_COMMAND_INTERVAL,
@@ -62,22 +60,18 @@ MIN_DISCOVERY_INTERVAL_SECONDS = 30
 class MerakiNetworkHub:
     """Network-specific hub for managing devices of a specific type.
 
-    Each hub handles one device type (MT, MR, MS, etc.) for one network,
-    providing focused management and data retrieval for that combination.
-    This design allows for efficient resource usage and targeted data collection.
+    Each hub handles MT sensors for one network.
 
     Attributes:
         hass: Home Assistant instance
         organization_hub: Parent organization hub
-        network: Network information dictionary
-        device_type: Device type this hub manages (MT, MR, etc.)
+        device_type: Device type this hub manages (MT)
         hub_name: Display name for this hub
         network_id: Network ID from Meraki
         network_name: Human-readable network name
-        devices: List of discovered devices of this type
-        wireless_data: Wireless-specific data for MR devices
-        switch_data: Switch-specific data for MS devices
-        event_service: Event service for state changes (MT devices only)
+        discovered_devices: Full inventory of discovered sensors for the options picker
+        devices: Discovered sensors selected for polling
+        event_service: Event service for state changes
     """
 
     def __init__(
@@ -94,7 +88,7 @@ class MerakiNetworkHub:
             organization_hub: Parent organization hub
             network_id: Network ID to monitor
             network_name: Human-readable network name
-            device_type: Type of devices to monitor (MT, MR, MS, etc.)
+            device_type: Type of devices to monitor (MT)
             config_entry: Configuration entry for this integration
         """
         self.organization_hub = organization_hub
@@ -110,6 +104,7 @@ class MerakiNetworkHub:
         self.hub_name = f"{network_name}_{device_type}"
 
         # Device management
+        self.discovered_devices: list[MerakiDeviceData] = []
         self.devices: list[MerakiDeviceData] = []
         self._selected_devices: set[str] = set()
         self._last_discovery_time: datetime | None = None
@@ -155,15 +150,11 @@ class MerakiNetworkHub:
         """Get extended cache TTL from config or default."""
         return self.config_entry.options.get(CONF_EXTENDED_CACHE_TTL, DEFAULT_EXTENDED_CACHE_TTL)
 
-    def _get_long_cache_ttl(self) -> int:
-        """Get long cache TTL from config or default."""
-        return self.config_entry.options.get(CONF_LONG_CACHE_TTL, DEFAULT_LONG_CACHE_TTL)
-
     def _cache_key(self, data_type: str, identifier: str = "") -> str:
         """Generate a cache key for API responses.
 
         Args:
-            data_type: Type of data being cached (e.g., 'port_status', 'connection_stats')
+            data_type: Type of data being cached (e.g., 'alert_profiles')
             identifier: Optional identifier (e.g., device serial)
 
         Returns:
@@ -371,8 +362,9 @@ class MerakiNetworkHub:
         _now: datetime | None = None,
         *,
         initial_devices: list[MerakiDeviceData] | None = None,
+        manual: bool = False,
     ) -> None:
-        """Discover devices of our type in this network."""
+        """Discover devices, skipping the per-network cache for a manual request."""
         # Check if discovery is needed to avoid redundant API calls
         if not self._should_discover_devices():
             return
@@ -386,8 +378,7 @@ class MerakiNetworkHub:
             self._selected_devices = set(selected_devices) if selected_devices else set()
 
             if self.dashboard is None:
-                _LOGGER.error("Dashboard API not initialized for %s", self.hub_name)
-                return
+                raise MerakiApiError("Dashboard API not initialized")
 
             _LOGGER.debug(
                 "Discovering %s devices in network %s",
@@ -398,7 +389,11 @@ class MerakiNetworkHub:
             cache_key = self._cache_key(
                 "devices", f"{self.config_entry.entry_id}_{self.device_type}"
             )
-            cached_devices = get_cached_api_response(cache_key) if initial_devices is None else None
+            cached_devices = (
+                get_cached_api_response(cache_key)
+                if initial_devices is None and not manual
+                else None
+            )
 
             all_devices: list[MerakiDeviceData]
             if cached_devices is not None:
@@ -428,7 +423,8 @@ class MerakiNetworkHub:
                 # Cache the full device list before applying selection.
                 cache_api_response(cache_key, all_devices, ttl=self._discovery_interval)
 
-            # Update device list
+            # Keep the full inventory for Options and filter only the active polling list.
+            self.discovered_devices = all_devices
             previous_count = len(self.devices)
             if self._selected_devices:
                 self.devices = [
@@ -464,6 +460,8 @@ class MerakiNetworkHub:
         except Exception as err:
             self.organization_hub.last_api_call_error = str(err)
             _LOGGER.error("Error discovering devices for %s: %s", self.hub_name, err, exc_info=err)
+            if manual:
+                raise
         finally:
             self._discovery_in_progress = False
 

@@ -1,5 +1,6 @@
 """Extended config flow tests using pytest-homeassistant features."""
 
+from typing import cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -26,13 +27,18 @@ from custom_components.meraki_dashboard.const import (
     CONF_MT_REFRESH_INTERVAL,
     CONF_ORGANIZATION_ID,
     CONF_SCAN_INTERVAL,
+    CONF_SELECTED_DEVICES,
     CONF_STANDARD_CACHE_TTL,
     DEFAULT_BASE_URL,
     DEFAULT_DISCOVERY_INTERVAL,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     MT_REFRESH_COMMAND_INTERVAL,
+    SENSOR_TYPE_MT,
 )
+from custom_components.meraki_dashboard.hubs.network import MerakiNetworkHub
+from custom_components.meraki_dashboard.types import MerakiDeviceData
+from tests.builders import MerakiDeviceBuilder
 
 
 def _async_api_context(api_instance: MagicMock) -> AsyncMock:
@@ -194,8 +200,57 @@ class TestConfigFlowOptionsFlow:
         assert result["type"] == FlowResultType.FORM
         assert result["step_id"] == "init"
 
-    async def test_options_flow_update_scan_intervals(self, hass: HomeAssistant):
-        """Test updating scan intervals through options flow."""
+    async def test_options_flow_reselects_an_excluded_sensor(self, hass: HomeAssistant):
+        """Options offers all discovered sensors, but readings obey the saved selection."""
+        serial_a, serial_b = "Q2XX-XXXX-0001", "Q2XX-XXXX-0002"
+        network_id = "test_network"
+        devices = cast(
+            "list[MerakiDeviceData]",
+            [
+                MerakiDeviceBuilder()
+                .with_serial(serial)
+                .with_network_id(network_id)
+                .as_mt_device()
+                .build()
+                for serial in (serial_a, serial_b)
+            ],
+        )
+        entry = MockConfigEntry(
+            domain=DOMAIN,
+            data={CONF_API_KEY: "1" * 40, CONF_ORGANIZATION_ID: "123456"},
+            options={CONF_SELECTED_DEVICES: [serial_a], CONF_AUTO_DISCOVERY: False},
+        )
+        entry.add_to_hass(hass)
+        org = MagicMock(hass=hass, config_entry=entry)
+        org.async_get_all_sensor_readings = AsyncMock(
+            return_value={serial_a: {"readings": []}, serial_b: {"readings": []}}
+        )
+        org.async_get_all_gateway_connections = AsyncMock(return_value={})
+        org.async_api_call = AsyncMock(return_value=[])
+        hub = MerakiNetworkHub(org, network_id, "Test Network", SENSOR_TYPE_MT, entry)
+        assert await hub.async_setup(initial_devices=devices)
+        assert set(await hub.async_get_sensor_data()) == {serial_a}
+        hass.data.setdefault(DOMAIN, {})[entry.entry_id] = {
+            "network_hubs": {f"{network_id}_{SENSOR_TYPE_MT}": hub},
+        }
+
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+        field = result["data_schema"].schema[CONF_SELECTED_DEVICES]
+        assert {option["value"] for option in field.config["options"]} == {serial_a, serial_b}
+        result = await hass.config_entries.options.async_configure(
+            result["flow_id"], user_input={CONF_SELECTED_DEVICES: [serial_a, serial_b]}
+        )
+        result = await hass.config_entries.options.async_configure(
+            result["flow_id"], user_input={CONF_HUB_SELECTION: "__done__"}
+        )
+        assert result["type"] == FlowResultType.CREATE_ENTRY
+
+        reloaded_hub = MerakiNetworkHub(org, network_id, "Test Network", SENSOR_TYPE_MT, entry)
+        assert await reloaded_hub.async_setup(initial_devices=devices)
+        assert set(await reloaded_hub.async_get_sensor_data()) == {serial_a, serial_b}
+
+    async def test_options_flow_updates_only_active_cache_ttls(self, hass: HomeAssistant):
+        """Save active cache settings without exposing a legacy cache control."""
         config_entry = MockConfigEntry(
             domain=DOMAIN,
             title="Test Organization",
@@ -207,6 +262,7 @@ class TestConfigFlowOptionsFlow:
             options={
                 CONF_SCAN_INTERVAL: DEFAULT_SCAN_INTERVAL,
                 CONF_ENABLED_DEVICE_TYPES: ["MT"],
+                CONF_LONG_CACHE_TTL: 90 * 60,
             },
             entry_id="test_entry",
         )
@@ -223,15 +279,12 @@ class TestConfigFlowOptionsFlow:
 
         assert result["type"] == FlowResultType.FORM
 
-        # Update cache TTL "intervals" (the top-level options form no longer
-        # exposes scan/discovery intervals directly -- those moved to
-        # per-hub configuration, see test_options_flow_configure_hub_intervals)
+        assert CONF_LONG_CACHE_TTL not in result["data_schema"].schema
         result = await hass.config_entries.options.async_configure(
             result["flow_id"],
             user_input={
                 CONF_STANDARD_CACHE_TTL: 20,
                 CONF_EXTENDED_CACHE_TTL: 45,
-                CONF_LONG_CACHE_TTL: 90,
             },
         )
 

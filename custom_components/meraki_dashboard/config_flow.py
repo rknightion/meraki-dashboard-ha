@@ -36,7 +36,6 @@ from .const import (
     CONF_HUB_SCAN_INTERVAL,
     CONF_HUB_SCAN_INTERVALS,
     CONF_HUB_SELECTION,
-    CONF_LONG_CACHE_TTL,
     CONF_MT_REFRESH_ENABLED,
     CONF_MT_REFRESH_INTERVAL,
     CONF_ORGANIZATION_ID,
@@ -49,7 +48,6 @@ from .const import (
     DEFAULT_DISCOVERY_INTERVAL,
     DEFAULT_DISCOVERY_INTERVAL_MINUTES,
     DEFAULT_EXTENDED_CACHE_TTL,
-    DEFAULT_LONG_CACHE_TTL,
     DEFAULT_NAME,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_SCAN_INTERVAL_MINUTES,
@@ -79,6 +77,9 @@ else:
 _LOGGER = logging.getLogger(__name__)
 
 MERAKI_API_ERRORS = (APIError, AsyncAPIError)
+_API_KEY_SELECTOR = selector.TextSelector(
+    selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+)
 
 
 def _extract_error_status(err: Exception) -> int | None:
@@ -198,7 +199,7 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             step_id="user",
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_API_KEY): str,
+                    vol.Required(CONF_API_KEY): _API_KEY_SELECTOR,
                     vol.Optional(CONF_BASE_URL, default=DEFAULT_BASE_URL): selector.SelectSelector(
                         selector.SelectSelectorConfig(
                             options=[
@@ -211,10 +212,6 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 }
             ),
             errors=errors,
-            description_placeholders={
-                "dashboard_url": "https://dashboard.meraki.com/o/XXXXX",
-                "default_api_url": DEFAULT_BASE_URL,
-            },
         )
 
     async def async_step_organization(
@@ -483,6 +480,7 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Handle reauthentication flow when API key becomes invalid."""
         # Get the config entry that needs reauthentication
         reauth_entry = self._get_reauth_entry()
+        errors: dict[str, str] = {}
 
         # Native reauth starts with the full entry data, including the rejected key.
         # Only the form submission contains the key without the organisation ID.
@@ -523,79 +521,18 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             except MERAKI_API_ERRORS as err:
                 status = _extract_error_status(err)
                 if status == 401:
-                    return self.async_show_form(
-                        step_id="reauth",
-                        data_schema=vol.Schema(
-                            {
-                                vol.Required(CONF_API_KEY): str,
-                            }
-                        ),
-                        errors={"api_key": "invalid_auth"},
-                        description_placeholders={
-                            "organization_name": reauth_entry.title,
-                        },
-                    )
+                    errors[CONF_API_KEY] = "invalid_auth"
                 elif status == 403:
-                    return self.async_show_form(
-                        step_id="reauth",
-                        data_schema=vol.Schema(
-                            {
-                                vol.Required(CONF_API_KEY): str,
-                            }
-                        ),
-                        errors={"api_key": "no_access"},
-                        description_placeholders={
-                            "organization_name": reauth_entry.title,
-                        },
-                    )
+                    errors[CONF_API_KEY] = "no_access"
                 else:
-                    return self.async_show_form(
-                        step_id="reauth",
-                        data_schema=vol.Schema(
-                            {
-                                vol.Required(CONF_API_KEY): str,
-                            }
-                        ),
-                        errors={"base": "cannot_connect"},
-                        description_placeholders={
-                            "organization_name": reauth_entry.title,
-                        },
-                    )
+                    errors["base"] = "cannot_connect"
             except Exception as err:  # noqa: BLE001 - SDK errors can wrap the HTTP status.
-                status = _extract_error_status(err)
-                if status == 401:
-                    return self.async_show_form(
-                        step_id="reauth",
-                        data_schema=vol.Schema(
-                            {
-                                vol.Required(CONF_API_KEY): str,
-                            }
-                        ),
-                        errors={"base": "invalid_auth"},
-                        description_placeholders={
-                            "organization_name": reauth_entry.title,
-                        },
-                    )
-                return self.async_show_form(
-                    step_id="reauth",
-                    data_schema=vol.Schema(
-                        {
-                            vol.Required(CONF_API_KEY): str,
-                        }
-                    ),
-                    errors={"base": "unknown"},
-                    description_placeholders={
-                        "organization_name": reauth_entry.title,
-                    },
-                )
+                errors["base"] = "invalid_auth" if _extract_error_status(err) == 401 else "unknown"
 
         return self.async_show_form(
             step_id="reauth",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_API_KEY): str,
-                }
-            ),
+            data_schema=vol.Schema({vol.Required(CONF_API_KEY): _API_KEY_SELECTOR}),
+            errors=errors,
             description_placeholders={
                 "organization_name": reauth_entry.title,
             },
@@ -614,10 +551,6 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Manage the options."""
         if user_input is not None:
-            # Check if user wants to update API key
-            if user_input.get("update_api_key"):
-                return await self.async_step_api_key()
-
             current_options = dict(self.config_entry.options or {})
             options = dict(current_options)
 
@@ -655,7 +588,6 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
             for key in (
                 CONF_STANDARD_CACHE_TTL,
                 CONF_EXTENDED_CACHE_TTL,
-                CONF_LONG_CACHE_TTL,
             ):
                 if key in user_input:
                     options[key] = int(user_input[key] * 60)
@@ -663,6 +595,9 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
             options.pop("update_api_key", None)
 
             self._pending_options = options
+            if user_input.get("update_api_key"):
+                return await self.async_step_api_key()
+
             self._hubs_info = await self._get_available_hubs()
 
             if self._hubs_info:
@@ -753,8 +688,7 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
                 )
             )
 
-        # 3. Add API optimization options (cache TTLs and optional metrics)
-        # Standard cache TTL (port status, client counts) - default 15 minutes
+        # 3. Set cache lifetimes for unavailable or successfully fetched MT alert profiles.
         schema_dict[
             vol.Optional(
                 CONF_STANDARD_CACHE_TTL,
@@ -771,7 +705,6 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
             )
         )
 
-        # Extended cache TTL (connection stats, latency) - default 30 minutes
         schema_dict[
             vol.Optional(
                 CONF_EXTENDED_CACHE_TTL,
@@ -783,23 +716,6 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
                 min=1,
                 max=120,
                 step=1,
-                unit_of_measurement="minutes",
-                mode=selector.NumberSelectorMode.BOX,
-            )
-        )
-
-        # Long cache TTL (port configs, STP) - default 60 minutes
-        schema_dict[
-            vol.Optional(
-                CONF_LONG_CACHE_TTL,
-                default=current_options.get(CONF_LONG_CACHE_TTL, DEFAULT_LONG_CACHE_TTL)
-                // 60,  # Convert to minutes for display
-            )
-        ] = selector.NumberSelector(
-            selector.NumberSelectorConfig(
-                min=5,
-                max=240,
-                step=5,
                 unit_of_measurement="minutes",
                 mode=selector.NumberSelectorMode.BOX,
             )
@@ -1050,9 +966,9 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            # Test the new API key
+            entry = self.config_entry
             api_key = user_input[CONF_API_KEY]
-            base_url = self.config_entry.data.get(CONF_BASE_URL, DEFAULT_BASE_URL)
+            base_url = entry.data.get(CONF_BASE_URL, DEFAULT_BASE_URL)
 
             try:
                 # Verify the new key without changing the runtime client.
@@ -1063,54 +979,34 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
                     print_console=False,
                     output_log=False,
                 ) as dashboard:
-                    # Test the API key by fetching organizations
-                    organizations = await dashboard.organizations.getOrganizations()
-
-                if organizations:
-                    # Valid API key - update the config entry
-                    self.hass.config_entries.async_update_entry(
-                        self.config_entry,
-                        data={
-                            **self.config_entry.data,
-                            CONF_API_KEY: api_key,
-                        },
-                    )
-
-                    # Reload the integration to apply the new API key
-                    await self.hass.config_entries.async_reload(self.config_entry.entry_id)
-
-                    return self.async_abort(reason="api_key_updated")
-                else:
-                    errors["base"] = "no_organizations"
-
-            except MERAKI_API_ERRORS as err:
+                    await dashboard.organizations.getOrganization(entry.data[CONF_ORGANIZATION_ID])
+            except Exception as err:  # noqa: BLE001 - SDK errors can wrap the HTTP status.
                 status = _extract_error_status(err)
                 if status == 401:
                     errors["base"] = "invalid_auth"
-                elif status == 403:
+                elif status in (403, 404):
                     errors["base"] = "invalid_permissions"
-                else:
-                    _LOGGER.error("API error during key update: %s", err)
+                elif isinstance(err, MERAKI_API_ERRORS):
                     errors["base"] = "cannot_connect"
-            except Exception as err:
-                status = _extract_error_status(err)
-                if status == 401:
-                    _LOGGER.debug("Authentication failed during key update: %s", err)
-                    errors["base"] = "invalid_auth"
-                elif status == 403:
-                    _LOGGER.debug("Permission error during key update: %s", err)
-                    errors["base"] = "invalid_permissions"
                 else:
-                    _LOGGER.exception("Unexpected error during API key update")
                     errors["base"] = "unknown"
+            else:
+                options = self._ensure_pending_options()
+                data = {**entry.data, CONF_API_KEY: api_key}
+                try:
+                    MerakiConfigSchema.from_config_entry(data, options)
+                except ConfigValidationError:
+                    return self.async_abort(reason="invalid_configuration")
+
+                self.hass.config_entries.async_update_entry(entry, data=data, options=options)
+                # A loaded entry's update listener reloads it. Failed setup has no listener.
+                if not entry.update_listeners:
+                    await self.hass.config_entries.async_reload(entry.entry_id)
+                return self.async_abort(reason="api_key_updated")
 
         return self.async_show_form(
             step_id="api_key",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_API_KEY): str,
-                }
-            ),
+            data_schema=vol.Schema({vol.Required(CONF_API_KEY): _API_KEY_SELECTOR}),
             errors=errors,
         )
 
@@ -1150,7 +1046,7 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
             for hub in network_hubs.values():
                 network_name = getattr(hub, "network_name", "Unknown Network")
                 device_type = getattr(hub, "device_type", "")
-                for device in getattr(hub, "devices", []):
+                for device in hub.discovered_devices:
                     serial = device.get("serial")
                     if not serial:
                         continue

@@ -3,16 +3,14 @@
     "step": {
       "user": {
         "title": "Meraki Dashboard Integration",
-        "description": "Connect your Cisco Meraki Dashboard to Home Assistant to monitor your Meraki MT environmental sensors.\n\n**You will need:**\n• A Meraki Dashboard API key (generate one at: Organization > Settings > Dashboard API access)\n• Your Meraki Organization ID (found in the Dashboard URL or API settings)\n\nThis integration supports MT (Environmental Sensors) only.",
+        "description": "Enter your Meraki Dashboard API key and choose the API region for your dashboard. This integration monitors Meraki MT environmental sensors only.",
         "data": {
           "api_key": "API Key",
-          "organization_id": "Organization ID",
-          "base_url": "Base URL (optional)"
+          "base_url": "API region"
         },
         "data_description": {
           "api_key": "Your Meraki Dashboard API key. Generate one from: Dashboard > Organization > Settings > Dashboard API access. The API key should have full read access to your organization.",
-          "organization_id": "Your Meraki Organization ID. You can find this in your Dashboard URL (e.g., {dashboard_url}) or in the API settings page.",
-          "base_url": "Optional: Custom Meraki API base URL. Leave blank to use the default ({default_api_url}). Only change this if using a special Meraki instance or testing environment."
+          "base_url": "Choose your region from the list or keep the default, Global."
         }
       },
       "organization": {
@@ -62,9 +60,15 @@
       "invalid_auth": "Invalid API key. Please check that your API key is correct and has not expired.",
       "invalid_organization": "Invalid organization ID. Please verify the organization ID and ensure your API key has access to it.",
       "cannot_connect": "Failed to connect to Meraki API. Please check your internet connection and try again.",
-      "unknown": "An unexpected error occurred. Please check the Home Assistant logs for more details."
+      "unknown": "An unexpected error occurred. Please check the Home Assistant logs for more details.",
+      "no_organizations": "No Meraki organisations are available to this API key.",
+      "invalid_format": "Check the API key and API region. A Meraki API key must contain 40 hexadecimal characters.",
+      "no_access": "This API key does not have access to the configured Meraki organisation."
     },
     "abort": {
+      "invalid_org_id": "The selected Meraki organisation ID is invalid.",
+      "invalid_device_serial": "A selected MT sensor has an invalid serial number.",
+      "invalid_configuration": "The configuration is invalid. Check your settings and try again.",
       "already_configured": "This Meraki organization is already configured in Home Assistant. You cannot add the same organization twice.",
       "reauth_successful": "Re-authentication was successful! Your Meraki Dashboard connection has been restored.",
       "api_key_updated": "API key successfully updated! The integration has been reloaded with the new credentials."
@@ -80,7 +84,6 @@
           "mt_refresh_interval": "MT Refresh Interval",
           "standard_cache_ttl": "Standard Cache TTL",
           "extended_cache_ttl": "Extended Cache TTL",
-          "long_cache_ttl": "Long Cache TTL",
           "update_api_key": "Update API Key",
           "scan_interval": "Update Interval",
           "discovery_interval": "Discovery Interval",
@@ -93,9 +96,8 @@
         "data_description": {
           "mt_refresh_enabled": "Enables fast sensor updates for MT15 and MT40 environmental sensors by sending batched refresh commands. This allows near-real-time data updates instead of waiting for Meraki's default 20-minute interval. Uses Meraki's Action Batches API to minimize API usage. Recommended: enabled (default).",
           "mt_refresh_interval": "How often to send refresh commands to MT15/MT40 devices (1-60 seconds). Default is 30 seconds. Lower intervals provide faster updates but increase API usage and may trigger rate limits. Only applies when MT15/MT40 fast refresh is enabled above.",
-          "standard_cache_ttl": "Cache duration for frequently changing data (in minutes). Default: 15 minutes. Lower values = fresher data but more API calls.",
-          "extended_cache_ttl": "Cache duration for slower-changing data (in minutes). Default: 30 minutes. These metrics are aggregated over time, so caching has minimal impact on accuracy.",
-          "long_cache_ttl": "Cache duration for rarely-changing data (in minutes). Default: 60 minutes. Configuration changes are infrequent, so longer caching is recommended.",
+          "standard_cache_ttl": "How many minutes to wait before retrying an unavailable MT alert profile. Default: 15 minutes.",
+          "extended_cache_ttl": "How many minutes to cache MT alert profiles after fetching them successfully. Default: 30 minutes.",
           "update_api_key": "Check this box to update your Meraki Dashboard API key. You will be prompted to enter the new key in the next step.",
           "scan_interval": "How often to update sensor data (in seconds). Examples: 30 = 30s, 60 = 1 min, 300 = 5 min, 600 = 10 min. MT sensors can go as low as 1 second with fast refresh enabled.",
           "discovery_interval": "How often to scan for new devices in your networks (in minutes). Default is 60 minutes. Lower values find new devices faster but increase API usage.",
@@ -143,12 +145,13 @@
     },
     "error": {
       "invalid_auth": "Invalid API key. Please check that your API key is correct and has not expired. You can generate a new API key from your Meraki Dashboard under Organization > Settings > Dashboard API access.",
-      "invalid_permissions": "API key lacks required permissions. Please ensure your API key has full read access to your Meraki organization. Generate a new API key with proper permissions if needed.",
+      "invalid_permissions": "This API key does not have access to the configured Meraki organisation. Use a key with read access to that organisation.",
       "cannot_connect": "Failed to connect to Meraki API. Please check your internet connection and verify that the Meraki API is accessible. If using a custom base URL, verify it is correct.",
       "no_organizations": "No organizations found for this API key. Please verify that your API key is associated with a Meraki organization and has the necessary permissions.",
       "unknown": "An unexpected error occurred while connecting to the Meraki API. Please check the Home Assistant logs for more details and try again."
     },
     "abort": {
+      "invalid_configuration": "The options are invalid. Check your settings and try again.",
       "api_key_updated": "API key successfully updated! The integration has been reloaded with the new credentials."
     }
   },
