@@ -58,6 +58,21 @@ def clear_api_cache() -> None:
     _LOGGER.debug("Cleared %d cached API responses", count)
 
 
+def invalidate_api_cache(key: str) -> bool:
+    """Remove a cached API response by key if present.
+
+    Args:
+        key: Cache key to remove
+
+    Returns:
+        True if an entry was removed, False otherwise
+    """
+    removed = _API_CACHE.pop(key, None) is not None
+    if removed:
+        _LOGGER.debug("Invalidated cached API response for key: %s", key)
+    return removed
+
+
 def cleanup_expired_cache() -> None:
     """Remove expired entries from cache."""
     current_time = datetime.now(UTC).timestamp()

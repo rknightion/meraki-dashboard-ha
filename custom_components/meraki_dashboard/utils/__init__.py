@@ -8,6 +8,7 @@ from .cache import (
     cleanup_expired_cache,
     clear_api_cache,
     get_cached_api_response,
+    invalidate_api_cache,
 )
 
 # Import from device_info module
@@ -60,6 +61,7 @@ __all__ = [  # noqa: RUF022 - Group re-exports by their defining module.
     "cleanup_expired_cache",
     "clear_api_cache",
     "get_cached_api_response",
+    "invalidate_api_cache",
     # Device info functions
     "DeviceInfoBuilder",
     "create_device_capability_filter",
