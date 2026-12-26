@@ -129,7 +129,8 @@ After installation and configuration:
 The integration uses intelligent caching and batching:
 
 - Configuration and discovery data cached for 5 minutes
-- Sensor data is never cached (always fresh)
+- Sensor readings use a short-lived cache shared across network hubs; see
+  [API Optimization](api-optimization.md#tiered-refresh-system)
 - Device-specific scan intervals optimize API usage
 
 ### Entity Management
