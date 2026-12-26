@@ -160,6 +160,44 @@ class TestMerakiUpdateSensorDataButton:
         # Press the button (should not raise an error)
         await button.async_press()
 
+    async def test_press_handles_coordinator_addition_during_refresh(
+        self, mock_org_hub, mock_config_entry, hass
+    ):
+        """Adding a coordinator while awaiting a refresh does not raise RuntimeError."""
+        mock_org_hub.hass = hass
+        entry_data: dict[str, dict[str, MagicMock]] = {"coordinators": {}}
+        hass.data[DOMAIN] = {mock_config_entry.entry_id: entry_data}
+
+        started = asyncio.Event()
+        release = asyncio.Event()
+
+        async def blocking_refresh() -> bool:
+            started.set()
+            await release.wait()
+            return True
+
+        coord1 = MagicMock()
+        coord1.async_request_manual_refresh = AsyncMock(side_effect=blocking_refresh)
+        coord_existing = MagicMock()
+        coord_existing.async_request_manual_refresh = AsyncMock(return_value=True)
+        coord_added = MagicMock()
+        coord_added.async_request_manual_refresh = AsyncMock(return_value=True)
+        entry_data["coordinators"]["coord1"] = coord1
+        entry_data["coordinators"]["coord_existing"] = coord_existing
+
+        button = MerakiUpdateSensorDataButton(mock_org_hub, mock_config_entry)
+        press_task = hass.async_create_task(button.async_press(), eager_start=True)
+        await started.wait()
+
+        # Simulate runtime discovery adding a coordinator while coord1 refresh is in flight.
+        entry_data["coordinators"]["coord_added"] = coord_added
+        release.set()
+
+        await asyncio.wait_for(press_task, timeout=2)
+        coord1.async_request_manual_refresh.assert_awaited_once()
+        coord_existing.async_request_manual_refresh.assert_awaited_once()
+        coord_added.async_request_manual_refresh.assert_not_awaited()
+
     def test_availability(self, mock_org_hub, mock_config_entry, mock_coordinator, hass):
         """Test button availability."""
         mock_org_hub.hass = hass

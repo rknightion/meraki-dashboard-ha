@@ -106,8 +106,9 @@ class MerakiUpdateSensorDataButton(MerakiButtonEntity):
                 _LOGGER.warning("No coordinators found for sensor data update")
                 return
 
+            coordinator_snapshot = list(coordinators.values())
             all_succeeded = True
-            for coordinator in coordinators.values():
+            for coordinator in coordinator_snapshot:
                 if not await coordinator.async_request_manual_refresh():
                     all_succeeded = False
 
@@ -118,7 +119,7 @@ class MerakiUpdateSensorDataButton(MerakiButtonEntity):
 
         if not all_succeeded:
             raise HomeAssistantError("Could not update sensor data. Check the integration logs.")
-        _LOGGER.info("Updated sensor data for %d coordinators", len(coordinators))
+        _LOGGER.info("Updated sensor data for %d coordinators", len(coordinator_snapshot))
 
     # HA's base property is cached. Read current coordinators on each access.
     @property

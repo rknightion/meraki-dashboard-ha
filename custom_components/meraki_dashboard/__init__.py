@@ -410,7 +410,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 )
 
         # Create coordinators for all device hubs that have devices
-        for hub in network_hubs.values():
+        for hub in list(network_hubs.values()):
             await async_setup_network_hub_runtime(
                 hass,
                 entry,
@@ -547,7 +547,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await _async_cancel_entry_tasks(data)
 
         # Shutdown all coordinators to cancel their internal timers
-        for coordinator in data.get("coordinators", {}).values():
+        for coordinator in list(data.get("coordinators", {}).values()):
             await coordinator.async_shutdown()
 
         org_hub = data.get("organization_hub")

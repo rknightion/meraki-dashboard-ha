@@ -221,7 +221,7 @@ class DeviceDiscoveryFailedRepairFlow(RepairsFlow):
                 integration_data = self.hass.data.get(DOMAIN, {}).get(self._config_entry_id)
                 if integration_data:
                     network_hubs = integration_data.get("network_hubs", {})
-                    for hub in network_hubs.values():
+                    for hub in list(network_hubs.values()):
                         try:
                             await hub._async_discover_devices()
                             _LOGGER.info(

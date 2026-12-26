@@ -908,7 +908,7 @@ class MerakiOrganizationHub:
             self._assurance_refresh_task = None
 
         # Unload all network hubs
-        for hub in self.network_hubs.values():
+        for hub in list(self.network_hubs.values()):
             await hub.async_unload()
 
         self.network_hubs.clear()
