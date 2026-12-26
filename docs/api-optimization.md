@@ -23,6 +23,17 @@ A single org-wide sensor-readings call (and a single org-wide gateway-connection
 per refresh cycle and shared across all MT network hubs via a short-TTL cache, rather than one
 call per network hub.
 
+### MT device discovery
+
+At setup, the integration fetches one organisation-wide inventory of MT sensors. Each network hub
+starts from its own slice of that snapshot and applies your device selection. During rediscovery,
+hubs that need a fresh inventory can share a recent organisation-wide snapshot. Each hub keeps its
+own discovery schedule.
+
+If a temporary inventory error prevents setup, Home Assistant waits to retry instead of loading the
+entry with no network hubs. If Meraki rejects the credentials, Home Assistant asks you to
+reauthenticate instead.
+
 ### Organisation assurance alerts
 
 The [organisation sensors](supported-entities.md#organization-level-sensors) report active,
@@ -62,9 +73,9 @@ For MT15 and MT40 devices, the integration provides ultra-fast sensor updates:
 - Integration setup logs performance metrics
 
 ### 2. API Call Optimization & Caching
-- TTL-based caching for API responses (5 min for config/discovery, none for sensor data)
+- Short-lived caches for organisation-wide readings and gateway connections
 - Batch API calls for concurrent operations
-- Reduced sequential API calls in device gathering
+- Shared inventory for [MT device discovery](#mt-device-discovery)
 - Smart error handling and rate limiting
 
 ### 3. Device Capability Filtering
@@ -89,8 +100,6 @@ For MT15 and MT40 devices, the integration provides ultra-fast sensor updates:
 
 ## Configuration & Monitoring
 
-- **Sensor data:** No caching (always fresh)
-- **Discovery/configuration data:** 5-min TTL (configurable)
 - **Performance metrics:** Available via `get_performance_metrics()`
 - **Debug logs:** Show cache hits/misses, entity creation, and API call stats
 
