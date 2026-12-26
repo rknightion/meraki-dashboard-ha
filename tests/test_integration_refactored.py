@@ -254,17 +254,10 @@ class TestEntityCreationWithBuilders:
             hub.network_id,
             hub.device_type,
             None,
+            device_registry=device_registry,
         )
-        # The registry no longer accepts via_device; it is linked by id below.
-        device_info.pop("via_device", None)
         device_entry = device_registry.async_get_or_create(config_entry_id=entry_id, **device_info)
-        if device_entry.via_device_id != hub_device_entry.id:
-            device_entry = (
-                device_registry.async_update_device(
-                    device_entry.id, via_device_id=hub_device_entry.id
-                )
-                or device_entry
-            )
+        assert device_entry.via_device_id == hub_device_entry.id
         entity_registry.async_get_or_create(
             "sensor",
             DOMAIN,

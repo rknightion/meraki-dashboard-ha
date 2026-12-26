@@ -6,18 +6,50 @@ import logging
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
+
 from ..const import (
     DEVICE_TYPE_MAPPINGS,
     DOMAIN,
     PRODUCT_TYPE_TO_DEVICE_TYPE,
     SENSOR_TYPE_MT,
 )
+from .helpers import find_device_by_identifier
 from .sanitization import sanitize_attribute_value
 
 if TYPE_CHECKING:
     from ..types import MerakiDeviceData
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def resolve_via_device_id(
+    hass: HomeAssistant | None,
+    identifier: tuple[str, str],
+    config_entry_id: str | None = None,
+    *,
+    device_registry: dr.DeviceRegistry | None = None,
+) -> str | None:
+    """Resolve a parent device identifier to its Home Assistant registry ID."""
+    if device_registry is None:
+        if not isinstance(hass, HomeAssistant) or not isinstance(getattr(hass, "data", None), dict):
+            return None
+        if dr.DATA_REGISTRY not in hass.data:
+            return None
+        device_registry = dr.async_get(hass)
+
+    if not isinstance(device_registry, dr.DeviceRegistry):
+        return None
+
+    parent = (
+        device_registry.async_get_device_by_identifier(identifier, config_entry_id)
+        if config_entry_id
+        else find_device_by_identifier(device_registry, identifier)
+    )
+    if parent is not None and isinstance(parent.id, str):
+        return parent.id
+    return None
 
 
 def _device_type_from_model(model: str) -> str | None:
@@ -106,15 +138,24 @@ class DeviceInfoBuilder:
         name: str,
         org_id: str | None = None,
         base_url: str | None = None,
+        via_device_id: str | None = None,
+        *,
+        hass: HomeAssistant | None = None,
+        device_registry: dr.DeviceRegistry | None = None,
+        config_entry_id: str | None = None,
     ) -> DeviceInfoBuilder:
         """Build device info for a network hub.
 
         Args:
             network_id: Network ID.
-            device_type: Device type (e.g., 'mt', 'mr', 'ms').
+            device_type: Device type (e.g., 'MT').
             name: Network hub name.
-            org_id: Optional organization ID for via_device reference.
+            org_id: Optional organization ID used to resolve parent registry ID.
             base_url: Optional Meraki dashboard base URL.
+            via_device_id: Optional explicit Home Assistant parent device registry ID.
+            hass: Optional Home Assistant instance for resolving the parent device ID.
+            device_registry: Optional Home Assistant device registry instance.
+            config_entry_id: Optional config entry ID scoping the parent lookup.
 
         Returns:
             Self for method chaining.
@@ -126,8 +167,17 @@ class DeviceInfoBuilder:
             "model": f"{device_type.upper()} Network Hub",
         }
 
-        if org_id:
-            self._info["via_device"] = (self.domain, f"{org_id}_org")
+        if via_device_id:
+            self._info["via_device_id"] = via_device_id
+        elif org_id:
+            resolved_via_device_id = resolve_via_device_id(
+                hass,
+                (self.domain, f"{org_id}_org"),
+                config_entry_id,
+                device_registry=device_registry,
+            )
+            if resolved_via_device_id:
+                self._info["via_device_id"] = resolved_via_device_id
 
         if base_url and network_id:
             self._info["configuration_url"] = f"{base_url}/n/{network_id}/manage/nodes/list"
@@ -142,16 +192,21 @@ class DeviceInfoBuilder:
         device_type: str | None = None,
         base_url: str | None = None,
         via_device_id: str | None = None,
+        *,
+        hass: HomeAssistant | None = None,
+        device_registry: dr.DeviceRegistry | None = None,
     ) -> DeviceInfoBuilder:
         """Build device info for an individual device.
 
         Args:
             device_data: Device data dictionary containing serial, model, etc.
             config_entry_id: Config entry ID for unique identification.
-            network_id: Optional network ID for via_device reference.
-            device_type: Optional device type for via_device reference.
+            network_id: Optional network ID used to resolve parent registry ID.
+            device_type: Optional device type used to resolve parent registry ID.
             base_url: Optional Meraki dashboard base URL.
-            via_device_id: Optional explicit via_device identifier.
+            via_device_id: Optional explicit Home Assistant parent device registry ID.
+            hass: Optional Home Assistant instance for resolving the parent device ID.
+            device_registry: Optional Home Assistant device registry instance.
 
         Returns:
             Self for method chaining.
@@ -202,11 +257,18 @@ class DeviceInfoBuilder:
         elif base_url and device_serial:
             self._info["configuration_url"] = f"{base_url}/manage/nodes/new_list/{device_serial}"
 
-        # Set via_device reference
+        # Set via_device_id reference from explicit registry ID or resolved parent
         if via_device_id:
-            self._info["via_device"] = (self.domain, via_device_id)
+            self._info["via_device_id"] = via_device_id
         elif network_id and device_type:
-            self._info["via_device"] = (self.domain, f"{network_id}_{device_type}")
+            resolved_via_device_id = resolve_via_device_id(
+                hass,
+                (self.domain, f"{network_id}_{device_type}"),
+                config_entry_id,
+                device_registry=device_registry,
+            )
+            if resolved_via_device_id:
+                self._info["via_device_id"] = resolved_via_device_id
 
         return self
 
@@ -222,16 +284,17 @@ class DeviceInfoBuilder:
         self._info["configuration_url"] = url
         return self
 
-    def with_via_device(self, device_id: str) -> DeviceInfoBuilder:
-        """Add or override via_device reference.
+    def with_via_device_id(self, via_device_id: str) -> DeviceInfoBuilder:
+        """Add or override Home Assistant parent device registry ID.
 
         Args:
-            device_id: Device identifier for via_device.
+            via_device_id: Parent device registry ID.
 
         Returns:
             Self for method chaining.
         """
-        self._info["via_device"] = (self.domain, device_id)
+        if via_device_id:
+            self._info["via_device_id"] = via_device_id
         return self
 
     def with_connections(self, connection_type: str, connection_id: str) -> DeviceInfoBuilder:
@@ -314,24 +377,43 @@ def create_network_hub_device_info(
     network_id: str,
     device_type: str,
     network_name: str,
-    org_id: str,
+    org_id: str | None = None,
     base_url: str | None = None,
+    via_device_id: str | None = None,
+    *,
+    hass: HomeAssistant | None = None,
+    device_registry: dr.DeviceRegistry | None = None,
+    config_entry_id: str | None = None,
 ) -> dict[str, Any]:
     """Create device info for a network hub.
 
     Args:
         network_id: Network ID.
-        device_type: Device type (e.g., 'mt', 'mr', 'ms').
+        device_type: Device type (e.g., 'MT').
         network_name: Network name.
-        org_id: Organization ID for via_device.
+        org_id: Optional organization ID used to resolve parent registry ID.
         base_url: Optional Meraki dashboard base URL.
+        via_device_id: Optional explicit Home Assistant parent device registry ID.
+        hass: Optional Home Assistant instance for resolving the parent device ID.
+        device_registry: Optional Home Assistant device registry instance.
+        config_entry_id: Optional config entry ID scoping the parent lookup.
 
     Returns:
         Device info dictionary.
     """
     return (
         DeviceInfoBuilder()
-        .for_network_hub(network_id, device_type, network_name, org_id, base_url)
+        .for_network_hub(
+            network_id,
+            device_type,
+            network_name,
+            org_id,
+            base_url,
+            via_device_id,
+            hass=hass,
+            device_registry=device_registry,
+            config_entry_id=config_entry_id,
+        )
         .build()
     )
 
@@ -342,6 +424,10 @@ def create_device_info(
     network_id: str,
     device_type: str,
     base_url: str | None = None,
+    via_device_id: str | None = None,
+    *,
+    hass: HomeAssistant | None = None,
+    device_registry: dr.DeviceRegistry | None = None,
 ) -> dict[str, Any]:
     """Create device info for an individual device.
 
@@ -351,13 +437,25 @@ def create_device_info(
         network_id: Network ID.
         device_type: Device type.
         base_url: Optional Meraki dashboard base URL.
+        via_device_id: Optional explicit Home Assistant parent device registry ID.
+        hass: Optional Home Assistant instance for resolving the parent device ID.
+        device_registry: Optional Home Assistant device registry instance.
 
     Returns:
         Device info dictionary.
     """
     return (
         DeviceInfoBuilder()
-        .for_device(device_data, config_entry_id, network_id, device_type, base_url)
+        .for_device(
+            device_data,
+            config_entry_id,
+            network_id,
+            device_type,
+            base_url,
+            via_device_id,
+            hass=hass,
+            device_registry=device_registry,
+        )
         .build()
     )
 

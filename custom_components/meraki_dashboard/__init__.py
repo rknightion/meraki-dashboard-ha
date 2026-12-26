@@ -302,7 +302,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             f"{entry.title} - {ORG_HUB_SUFFIX}",
             org_hub.base_url,
         )
-        device_registry.async_get_or_create(config_entry_id=entry.entry_id, **org_device_info)
+        org_device_entry = device_registry.async_get_or_create(
+            config_entry_id=entry.entry_id, **org_device_info
+        )
 
         # Create network hubs for each network and device type
         _LOGGER.debug("Creating network hubs...")
@@ -332,6 +334,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 hub.hub_name,
                 entry.data[CONF_ORGANIZATION_ID],
                 org_hub.base_url,
+                via_device_id=org_device_entry.id,
             )
             device_registry.async_get_or_create(
                 config_entry_id=entry.entry_id, **network_device_info

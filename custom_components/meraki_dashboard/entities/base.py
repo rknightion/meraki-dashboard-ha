@@ -134,8 +134,20 @@ class MerakiCoordinatorEntity(MerakiEntity, CoordinatorEntity[MerakiSensorCoordi
         if attr_device_info:
             return cast(DeviceInfo, attr_device_info)
 
-        network_id = self._device.get("networkId", "unknown")
+        raw_network_id = self._device.get("networkId") or self._device.get("network_id")
+        if isinstance(raw_network_id, str) and raw_network_id:
+            network_id = raw_network_id
+        else:
+            hub_network_id = getattr(self._network_hub, "network_id", None)
+            network_id = (
+                hub_network_id if isinstance(hub_network_id, str) and hub_network_id else "unknown"
+            )
+
         device_type = self._get_device_type()
+        if device_type == "unknown":
+            hub_device_type = getattr(self._network_hub, "device_type", None)
+            if isinstance(hub_device_type, str) and hub_device_type:
+                device_type = hub_device_type
 
         # Get base URL if available
         base_url = None
@@ -146,11 +158,20 @@ class MerakiCoordinatorEntity(MerakiEntity, CoordinatorEntity[MerakiSensorCoordi
                 "https://dashboard.meraki.com",
             ).replace("/api/v1", "")
 
+        hass = self.hass or getattr(self._network_hub, "hass", None)
+
         # Build device info using builder
         return cast(
             DeviceInfo,
             DeviceInfoBuilder()
-            .for_device(self._device, self._config_entry_id, network_id, device_type, base_url)
+            .for_device(
+                self._device,
+                self._config_entry_id,
+                network_id,
+                device_type,
+                base_url,
+                hass=hass,
+            )
             .build(),
         )
 
@@ -345,6 +366,8 @@ class MerakiHubEntity(MerakiEntity):
                 # Get actual org ID if available
                 org_id = getattr(self._hub.organization_hub, "organization_id", org_id)
 
+            hass = self.hass or getattr(self._hub, "hass", None)
+
             return cast(
                 DeviceInfo,
                 DeviceInfoBuilder()
@@ -354,6 +377,8 @@ class MerakiHubEntity(MerakiEntity):
                     f"{network_name} {device_type.upper()} Hub",
                     org_id,
                     base_url,
+                    hass=hass,
+                    config_entry_id=self._config_entry_id,
                 )
                 .build(),
             )
