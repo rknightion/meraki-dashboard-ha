@@ -14,6 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 
 from ..const import (
+    DOMAIN,
     EVENT_BUTTON_PRESSED,
     EVENT_DEVICE_ID,
     EVENT_DEVICE_SERIAL,
@@ -158,9 +159,10 @@ class EventThrottle:
 class MerakiEventService(EventPublisher):
     """Event service for Meraki Dashboard integration."""
 
-    def __init__(self, hass: HomeAssistant) -> None:
-        """Initialize the event service."""
+    def __init__(self, hass: HomeAssistant, *, config_entry_id: str | None = None) -> None:
+        """Initialize the event service, scoped to a config entry when provided."""
         self.hass = hass
+        self._config_entry_id = config_entry_id
         self._subscribers: defaultdict[str, list[tuple[EventSubscriber, EventFilter | None]]] = (
             defaultdict(list)
         )
@@ -382,20 +384,23 @@ class MerakiEventService(EventPublisher):
             Device ID or None if not found
         """
         device_registry = dr.async_get(self.hass)
-        domain = str(device_info.get("domain", "meraki_dashboard"))
-
-        # Try the exact identifier format first
-        device_entry = find_device_by_identifier(device_registry, (domain, device_serial))
-
-        # If not found, search for device with matching identifier pattern
-        if not device_entry:
-            for device in iter_registry_devices(device_registry):
-                for identifier in device.identifiers:
-                    if identifier[0] == domain and identifier[1].endswith(f"_{device_serial}"):
-                        device_entry = device
+        if self._config_entry_id is not None:
+            # DeviceInfoBuilder registers MT devices under this identifier.
+            device_entry = device_registry.async_get_device_by_identifier(
+                (DOMAIN, f"{self._config_entry_id}_{device_serial}"), self._config_entry_id
+            )
+        else:
+            # The legacy event handler does not have a config entry to scope by.
+            domain = str(device_info.get("domain", DOMAIN))
+            device_entry = find_device_by_identifier(device_registry, (domain, device_serial))
+            if not device_entry:
+                for device in iter_registry_devices(device_registry):
+                    for identifier in device.identifiers:
+                        if identifier[0] == domain and identifier[1].endswith(f"_{device_serial}"):
+                            device_entry = device
+                            break
+                    if device_entry:
                         break
-                if device_entry:
-                    break
 
         if not device_entry:
             # Only log once per device to reduce spam
