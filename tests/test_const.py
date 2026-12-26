@@ -10,7 +10,6 @@ from custom_components.meraki_dashboard.const import (
     CONF_AUTO_DISCOVERY,
     CONF_BASE_URL,
     CONF_DISCOVERY_INTERVAL,
-    CONF_NETWORKS,
     CONF_ORGANIZATION_ID,
     CONF_SCAN_INTERVAL,
     CONF_SELECTED_DEVICES,
@@ -30,15 +29,11 @@ from custom_components.meraki_dashboard.const import (
     EVENT_TIMESTAMP,
     EVENT_TYPE,
     EVENT_VALUE,
-    HUB_TYPE_NETWORK,
-    HUB_TYPE_ORGANIZATION,
-    MIN_DISCOVERY_INTERVAL,
     MIN_DISCOVERY_INTERVAL_MINUTES,
     MIN_SCAN_INTERVAL,
     MIN_SCAN_INTERVAL_MINUTES,
     MT_BINARY_SENSOR_METRICS,
     MT_EVENT_SENSOR_METRICS,
-    MT_POWER_SENSORS,
     MT_SENSOR_BATTERY,
     MT_SENSOR_BUTTON,
     MT_SENSOR_CO2,
@@ -77,7 +72,6 @@ class TestDomainAndBasicConstants:
             CONF_API_KEY,
             CONF_BASE_URL,
             CONF_ORGANIZATION_ID,
-            CONF_NETWORKS,
             CONF_SCAN_INTERVAL,
             CONF_SELECTED_DEVICES,
             CONF_AUTO_DISCOVERY,
@@ -106,11 +100,8 @@ class TestDomainAndBasicConstants:
     def test_minimum_values(self):
         """Test minimum value constants."""
         assert isinstance(MIN_SCAN_INTERVAL, int)
-        assert isinstance(MIN_DISCOVERY_INTERVAL, int)
         assert MIN_SCAN_INTERVAL > 0
-        assert MIN_DISCOVERY_INTERVAL > 0
         assert MIN_SCAN_INTERVAL <= DEFAULT_SCAN_INTERVAL
-        assert MIN_DISCOVERY_INTERVAL <= DEFAULT_DISCOVERY_INTERVAL
 
 
 class TestRegionalConfiguration:
@@ -203,13 +194,6 @@ class TestSensorTypes:
 class TestHubTypes:
     """Test hub type constants."""
 
-    def test_hub_type_constants(self):
-        """Test hub type constants."""
-        assert HUB_TYPE_ORGANIZATION == "organization"
-        assert HUB_TYPE_NETWORK == "network"
-        assert isinstance(HUB_TYPE_ORGANIZATION, str)
-        assert isinstance(HUB_TYPE_NETWORK, str)
-
     def test_org_hub_suffix(self):
         """Test organization hub suffix."""
         assert ORG_HUB_SUFFIX == "Organisation"
@@ -242,17 +226,6 @@ class TestMTSensorConstants:
         """Test the newer MT diagnostic metric constants have expected values."""
         assert MT_SENSOR_SIGNAL_STRENGTH == "signalStrength"
         assert MT_SENSOR_LAST_SEEN == "lastSeen"
-
-    def test_mt_power_sensors(self):
-        """Test MT power sensor list."""
-        assert isinstance(MT_POWER_SENSORS, list)
-        assert len(MT_POWER_SENSORS) > 0
-
-        # Should contain real power
-        assert any("realPower" in sensor for sensor in MT_POWER_SENSORS)
-
-        # All should be strings
-        assert all(isinstance(sensor, str) for sensor in MT_POWER_SENSORS)
 
     def test_mt_binary_sensor_metrics(self):
         """Test MT binary sensor metrics list."""
@@ -338,19 +311,12 @@ class TestConstantConsistency:
         """Test discovery interval constants are consistent."""
         # Default discovery interval should be reasonable
         assert DEFAULT_DISCOVERY_INTERVAL_MINUTES >= MIN_DISCOVERY_INTERVAL_MINUTES
-        assert DEFAULT_DISCOVERY_INTERVAL >= MIN_DISCOVERY_INTERVAL
 
     def test_binary_sensor_in_event_sensors(self):
         """Test that binary sensors that should emit events are in event list."""
         # Door and water sensors should emit events
         assert MT_SENSOR_DOOR in MT_EVENT_SENSOR_METRICS
         assert MT_SENSOR_WATER in MT_EVENT_SENSOR_METRICS
-
-    def test_power_sensors_not_binary(self):
-        """Test that power sensors are not in binary sensor list."""
-        for power_sensor in MT_POWER_SENSORS:
-            # Power sensors should not be binary sensors
-            assert power_sensor not in MT_BINARY_SENSOR_METRICS
 
 
 class TestConstantTypes:
@@ -364,7 +330,6 @@ class TestConstantTypes:
         assert isinstance(USER_AGENT, str)
         assert isinstance(DEFAULT_BASE_URL, str)
         assert isinstance(REGIONAL_BASE_URLS, dict)
-        assert isinstance(MT_POWER_SENSORS, list)
         assert isinstance(MT_BINARY_SENSOR_METRICS, list)
 
     def test_numeric_constants(self):
@@ -373,7 +338,6 @@ class TestConstantTypes:
             DEFAULT_SCAN_INTERVAL,
             MIN_SCAN_INTERVAL,
             DEFAULT_DISCOVERY_INTERVAL,
-            MIN_DISCOVERY_INTERVAL,
             DEFAULT_DISCOVERY_INTERVAL_MINUTES,
             MIN_SCAN_INTERVAL_MINUTES,
             MIN_DISCOVERY_INTERVAL_MINUTES,
@@ -394,7 +358,6 @@ class TestConstantTypes:
             CONF_API_KEY,
             CONF_BASE_URL,
             SENSOR_TYPE_MT,
-            HUB_TYPE_ORGANIZATION,
             EVENT_TYPE,
         ]
 

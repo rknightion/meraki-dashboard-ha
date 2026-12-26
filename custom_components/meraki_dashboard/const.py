@@ -16,7 +16,6 @@ SENSOR_TYPE_MT: Final = "MT"  # Environmental sensors
 CONF_API_KEY: Final = "api_key"
 CONF_BASE_URL: Final = "base_url"
 CONF_ORGANIZATION_ID: Final = "organization_id"
-CONF_NETWORKS: Final = "networks"
 CONF_SCAN_INTERVAL: Final = "scan_interval"
 CONF_SELECTED_DEVICES: Final = "selected_devices"
 CONF_AUTO_DISCOVERY: Final = "auto_discovery"
@@ -83,19 +82,6 @@ ORG_SENSOR_API_THROTTLE_EVENTS: Final = "api_throttle_events"
 ORG_SENSOR_API_RATE_LIMIT_QUEUE_DEPTH: Final = "api_rate_limit_queue_depth"
 ORG_SENSOR_API_THROTTLE_WAIT_SECONDS_TOTAL: Final = "api_throttle_wait_seconds_total"
 ORG_SENSOR_DEVICE_COUNT: Final = "device_count"
-ORG_SENSOR_NETWORK_COUNT: Final = "network_count"
-ORG_SENSOR_OFFLINE_DEVICES: Final = "offline_devices"
-ORG_SENSOR_ALERTS_COUNT: Final = "alerts_count"
-ORG_SENSOR_LICENSE_EXPIRING: Final = "license_expiring"
-ORG_SENSOR_CLIENTS_TOTAL_COUNT: Final = "clients_total_count"
-ORG_SENSOR_CLIENTS_USAGE_OVERALL_TOTAL: Final = "clients_usage_overall_total"
-ORG_SENSOR_CLIENTS_USAGE_OVERALL_DOWNSTREAM: Final = "clients_usage_overall_downstream"
-ORG_SENSOR_CLIENTS_USAGE_OVERALL_UPSTREAM: Final = "clients_usage_overall_upstream"
-ORG_SENSOR_CLIENTS_USAGE_AVERAGE_TOTAL: Final = "clients_usage_average_total"
-ORG_SENSOR_BLUETOOTH_CLIENTS_TOTAL_COUNT: Final = "bluetooth_clients_total_count"
-ORG_SENSOR_DEVICE_STATUS: Final = "device_status"
-ORG_SENSOR_LICENSE_INVENTORY: Final = "license_inventory"
-ORG_SENSOR_RECENT_ALERTS: Final = "recent_alerts"
 ORG_SENSOR_ASSURANCE_ACTIVE: Final = "assurance_active_alerts"
 ORG_SENSOR_ASSURANCE_CRITICAL: Final = "assurance_alerts_critical"
 ORG_SENSOR_ASSURANCE_WARNING: Final = "assurance_alerts_warning"
@@ -125,11 +111,6 @@ ASSURANCE_RECENT_LIMIT: Final = 10
 ASSURANCE_RESOLUTION_WINDOW_HOURS: Final = 24
 SIGNAL_ASSURANCE_ALERTS_UPDATED: Final = f"{DOMAIN}_assurance_alerts_updated"
 ATTR_ASSURANCE_RECENT_ALERTS: Final = "recent_alerts"
-ORG_SENSOR_UPLINK_STATUS: Final = "uplink_status"
-
-# Hub types
-HUB_TYPE_ORGANIZATION: Final = "organization"
-HUB_TYPE_NETWORK: Final = "network"
 
 # Entity attributes
 ATTR_NETWORK_ID: Final = "network_id"
@@ -167,18 +148,15 @@ REGIONAL_BASE_URLS: Final = {
 API_RATE_LIMIT_PER_SECOND: Final = 10
 API_RATE_LIMIT_MAX_CONCURRENT: Final = 5
 API_THROTTLE_WINDOW_MINUTES: Final = 60
-EVENT_FETCH_TIMEOUT_SECONDS: Final = 15
 
 # API call priority levels (lower value = higher priority)
 API_PRIORITY_HIGH: Final = 0
-API_PRIORITY_NORMAL: Final = 10
 API_PRIORITY_LOW: Final = 20
 
 # Scan intervals (in seconds)
 DEFAULT_SCAN_INTERVAL: Final = 300  # 5 minutes
 MIN_SCAN_INTERVAL: Final = 30  # 30 seconds minimum (for MT fast refresh)
 DEFAULT_DISCOVERY_INTERVAL: Final = 3600  # 1 hour
-MIN_DISCOVERY_INTERVAL: Final = 300  # 5 minutes
 
 # Entity registry cleanup safeguards
 ENTITY_REMOVAL_MIN_DISCOVERY_PASSES: Final = 2
@@ -226,11 +204,6 @@ CONF_STANDARD_CACHE_TTL: Final = "standard_cache_ttl"
 CONF_EXTENDED_CACHE_TTL: Final = "extended_cache_ttl"
 CONF_LONG_CACHE_TTL: Final = "long_cache_ttl"
 
-# Data type classifications
-STATIC_DATA_TYPES: Final = ["license_inventory", "device_statuses"]
-SEMI_STATIC_DATA_TYPES: Final = ["network_info", "device_info"]
-DYNAMIC_DATA_TYPES: Final = ["sensor_readings", "uplink_status"]
-
 # Device type mappings
 DEVICE_TYPE_MAPPINGS: Final = {
     SENSOR_TYPE_MT: {
@@ -255,15 +228,6 @@ MT_BATTERY_READING_MAX_AGE_SECONDS: Final = 18 * 60 * 60
 MT_READING_FUTURE_SKEW_SECONDS: Final = 60
 
 # Sensor groupings
-MT_POWER_SENSORS: Final = [
-    MT_SENSOR_APPARENT_POWER,
-    MT_SENSOR_REAL_POWER,
-    MT_SENSOR_CURRENT,
-    MT_SENSOR_VOLTAGE,
-    MT_SENSOR_FREQUENCY,
-    MT_SENSOR_POWER_FACTOR,
-]
-
 MT_BINARY_SENSOR_METRICS: Final = [
     MT_SENSOR_BUTTON,
     MT_SENSOR_DOOR,

@@ -5,37 +5,8 @@ from __future__ import annotations
 from custom_components.meraki_dashboard.data.transformers import (
     MTSensorDataTransformer,
     SafeExtractor,
-    UnitConverter,
     transformer_registry,
 )
-
-
-class TestUnitConverter:
-    """Test unit converter utility functions."""
-
-    def test_deciwatts_to_watts(self):
-        """Test deciwatts to watts conversion."""
-        assert UnitConverter.deciwatts_to_watts(100) == 10.0
-        assert UnitConverter.deciwatts_to_watts(0) == 0.0
-        assert UnitConverter.deciwatts_to_watts("invalid") == 0.0
-
-    def test_bytes_to_mbps(self):
-        """Test bytes to Mbps conversion."""
-        assert UnitConverter.bytes_to_mbps(1000000) == 8.0  # 1MB = 8Mbps
-        assert UnitConverter.bytes_to_mbps(0) == 0.0
-        assert UnitConverter.bytes_to_mbps("invalid") == 0.0
-
-    def test_kwh_to_wh(self):
-        """Test kWh to Wh conversion."""
-        assert UnitConverter.kwh_to_wh(1.5) == 1500.0
-        assert UnitConverter.kwh_to_wh(0) == 0.0
-        assert UnitConverter.kwh_to_wh("invalid") == 0.0
-
-    def test_calculate_percentage(self):
-        """Test percentage calculation."""
-        assert UnitConverter.calculate_percentage(50, 100) == 50.0
-        assert UnitConverter.calculate_percentage(0, 100) == 0.0
-        assert UnitConverter.calculate_percentage(75, 0) == 0.0  # Division by zero
 
 
 class TestSafeExtractor:
@@ -49,29 +20,6 @@ class TestSafeExtractor:
             SafeExtractor.get_nested_value(data, "missing", "key", default="default") == "default"
         )
         assert SafeExtractor.get_nested_value({}, "key", default=None) is None
-
-    def test_safe_float(self):
-        """Test safe float conversion."""
-        assert SafeExtractor.safe_float("123.45") == 123.45
-        assert SafeExtractor.safe_float(67) == 67.0
-        assert SafeExtractor.safe_float("invalid") == 0.0
-        assert SafeExtractor.safe_float(None) == 0.0
-
-    def test_safe_int(self):
-        """Test safe int conversion."""
-        assert SafeExtractor.safe_int("123") == 123
-        assert SafeExtractor.safe_int(45.7) == 45
-        assert SafeExtractor.safe_int("invalid") == 0
-        assert SafeExtractor.safe_int(None) == 0
-
-    def test_safe_aggregate(self):
-        """Test safe aggregation."""
-        values = [1, 2, 3, "invalid", 4]
-        assert SafeExtractor.safe_aggregate(values, "sum") == 10
-        assert SafeExtractor.safe_aggregate(values, "avg") == 2.5
-        assert SafeExtractor.safe_aggregate(values, "max") == 4
-        assert SafeExtractor.safe_aggregate(values, "min") == 1
-        assert SafeExtractor.safe_aggregate([], "sum") == 0
 
 
 class TestMTSensorDataTransformer:

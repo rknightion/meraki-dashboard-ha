@@ -48,11 +48,8 @@ Rules for `custom_components/meraki_dashboard/` and everything below it, `hubs/`
 -   A background task or timer appends its handle to `hass.data[DOMAIN][entry_id]["timers"]`, or to
     the hub's own unsub attribute such as `MerakiNetworkHub._discovery_unsub`, and is cancelled in
     `async_unload_entry`. A timer with no unsub survives a reload.
--   The organization hub refreshes on three tiers plus an org tier, each with its own unsub
-    attribute cleared in `async_unload`: `_static_data_unsub` (`STATIC_DATA_TYPES`, licences and
-    device statuses, 4 hours), `_semi_static_data_unsub` (1 hour), `_dynamic_data_unsub`
-    (10 minutes) and `_organization_data_unsub`. Intervals and tier membership are constants in
-    `const.py`; add to a tier rather than starting a fourth timer.
+-   The organisation hub uses the dynamic refresh interval for assurance alerts. `async_unload`
+    cancels both the timer (`_dynamic_data_unsub`) and any assurance refresh in progress.
 -   New config options extend `config/schemas.py` and `config/migration.py`, and the default must
     propagate through hubs and coordinators.
 -   Change a dependency and `manifest.json` and `pyproject.toml` both move.
