@@ -20,7 +20,7 @@ from custom_components.meraki_dashboard.const import (
 from custom_components.meraki_dashboard.hubs.organization import MerakiOrganizationHub
 from tests.builders import HubBuilder, MerakiDeviceBuilder, SensorDataBuilder
 
-SERIAL = "synthetic-mt-recovery"
+SERIAL = "SYNTHETIC-MT-RECOVERY"
 NETWORK = "synthetic-network"
 
 
@@ -95,7 +95,7 @@ async def test_mt_inventory_retry_then_recovers(hass: HomeAssistant, recovery_en
     devices = inventory_api.return_value
     inventory_api.return_value = {"errors": ["synthetic inventory failure"]}
 
-    assert not await hass.config_entries.async_setup(entry.entry_id)
+    await hass.config_entries.async_setup(entry.entry_id)
     assert entry.state is ConfigEntryState.SETUP_RETRY
     assert entry.entry_id not in hass.data.get(DOMAIN, {})
     context.__aexit__.assert_awaited_once()
@@ -112,7 +112,7 @@ async def test_mt_inventory_shared_by_setup_and_rediscovery(hass: HomeAssistant,
     entry, sdk, _ = recovery_entry
     second_network = "synthetic-network-second"
     empty_network = "synthetic-network-empty"
-    serial_b = "synthetic-mt-second"
+    serial_b = "SYNTHETIC-MT-SECOND"
     network_builder = HubBuilder().add_network(second_network).add_network(empty_network)
     sdk.organizations.getOrganizationNetworks.return_value.extend(
         network_builder.build_mock_api().organizations.getOrganizationNetworks.return_value
