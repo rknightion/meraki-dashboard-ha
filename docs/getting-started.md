@@ -75,16 +75,15 @@ custom_components/
 
 2. **Configure the Integration**:
    - In Home Assistant, go to Settings → Devices & Services
-   - Click "Add Integration" and search for "Meraki Dashboard"
-   - Enter your API key when prompted
+   - Click "Add Integration" and search for "Meraki MT Sensors"
+   - Enter your API key and choose your API region if it differs from the default
 
-### Organization and Device Selection
+### Organisation and sensor selection
 
 After entering your API key:
 
-1. Select the organizations you want to monitor
-2. Choose which networks to include
-3. Optionally select specific MT devices, or monitor all MT sensors in the organization
+1. Select the organisation you want to monitor.
+2. If sensors were found, select specific MT sensors or leave the selection empty to monitor all of them.
 
 ### Advanced Configuration Options
 

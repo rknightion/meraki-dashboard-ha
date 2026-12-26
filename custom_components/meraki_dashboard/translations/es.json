@@ -3,16 +3,14 @@
     "step": {
       "user": {
         "title": "Integración de Meraki Dashboard",
-        "description": "Conecta tu Cisco Meraki Dashboard con Home Assistant para supervisar tus sensores ambientales Meraki MT.\n\n**Necesitarás:**\n• Una clave API de Meraki Dashboard (genérala en: Organization > Settings > Dashboard API access)\n• Tu ID de organización de Meraki (lo encontrarás en la URL del Dashboard o en la configuración de la API)\n\nEsta integración solo admite MT (sensores ambientales).",
+        "description": "Introduce tu clave API de Meraki Dashboard y elige la región de la API de tu panel. Esta integración solo supervisa sensores ambientales Meraki MT.",
         "data": {
           "api_key": "Clave API",
-          "organization_id": "ID de organización",
-          "base_url": "URL base (opcional)"
+          "base_url": "Región de la API"
         },
         "data_description": {
           "api_key": "Tu clave API de Meraki Dashboard. Genérala en: Dashboard > Organization > Settings > Dashboard API access. La clave API debe disponer de acceso de solo lectura completo a tu organización.",
-          "organization_id": "Tu ID de organización de Meraki. Puedes encontrarlo en la URL del Dashboard (p. ej., {dashboard_url}) o en la página de configuración de la API.",
-          "base_url": "Opcional: URL base personalizada de la API de Meraki. Déjala en blanco para usar la predeterminada ({default_api_url}). Solo cámbiala si utilizas una instancia especial de Meraki o un entorno de pruebas."
+          "base_url": "Elige tu región en la lista o conserva la opción predeterminada, Global."
         }
       },
       "organization": {
