@@ -196,10 +196,10 @@ await helper.unload_integration()
 ```python
 async def test_single_device(hass):
     helper = IntegrationTestHelper(hass)
-    
+
     device = MerakiDeviceBuilder().as_mt_device().build()
     await helper.setup_meraki_integration(devices=[device])
-    
+
     # Test device was created
     device_registry = helper.get_device_registry()
     assert len(device_registry.devices) > 0
