@@ -4,7 +4,6 @@ import asyncio
 from unittest.mock import MagicMock
 
 import pytest
-from homeassistant.core import HomeAssistant
 
 from custom_components.meraki_dashboard.const import SENSOR_TYPE_MT
 from custom_components.meraki_dashboard.utils.cache import (
@@ -20,7 +19,6 @@ from custom_components.meraki_dashboard.utils.device_info import (
     get_device_status_info,
     should_create_entity,
 )
-from custom_components.meraki_dashboard.utils.helpers import batch_api_calls
 from custom_components.meraki_dashboard.utils.performance import (
     get_performance_metrics,
     performance_monitor,
@@ -548,89 +546,6 @@ class TestApiCaching:
 
         retrieved_data = get_cached_api_response("test_key")
         assert retrieved_data == "new_value"
-
-
-class TestBatchApiCalls:
-    """Test batch API calls functionality."""
-
-    @pytest.mark.asyncio
-    async def test_batch_api_calls_success(self):
-        """Test successful batch API calls."""
-        hass = MagicMock(spec=HomeAssistant)
-
-        # Regular functions (not async)
-        def mock_func1(arg1):
-            return f"result1_{arg1}"
-
-        def mock_func2(arg1, arg2):
-            return f"result2_{arg1}_{arg2}"
-
-        def mock_func3():
-            return "result3"
-
-        api_calls = [
-            (mock_func1, ("test1",), {}),
-            (mock_func2, ("test2", "test3"), {}),
-            (mock_func3, (), {}),
-        ]
-
-        results = await batch_api_calls(hass, api_calls, max_concurrent=2, delay_between_batches=0)
-
-        assert len(results) == 3
-        assert results[0] == "result1_test1"
-        assert results[1] == "result2_test2_test3"
-        assert results[2] == "result3"
-
-    @pytest.mark.asyncio
-    async def test_batch_api_calls_with_errors(self):
-        """Test batch API calls with some errors."""
-        hass = MagicMock(spec=HomeAssistant)
-
-        def mock_success():
-            return "success"
-
-        def mock_error():
-            raise ValueError("Test error")
-
-        api_calls = [
-            (mock_success, (), {}),
-            (mock_error, (), {}),
-            (mock_success, (), {}),
-        ]
-
-        results = await batch_api_calls(hass, api_calls, delay_between_batches=0)
-
-        assert len(results) == 3
-        assert results[0] == "success"
-        assert isinstance(results[1], ValueError)
-        assert str(results[1]) == "Test error"
-        assert results[2] == "success"
-
-    @pytest.mark.asyncio
-    async def test_batch_api_calls_empty_list(self):
-        """Test batch API calls with empty list."""
-        hass = MagicMock(spec=HomeAssistant)
-
-        results = await batch_api_calls(hass, [])
-
-        assert results == []
-
-    @pytest.mark.asyncio
-    async def test_batch_api_calls_with_kwargs(self):
-        """Test batch API calls with keyword arguments."""
-        hass = MagicMock(spec=HomeAssistant)
-
-        def mock_func(arg1, arg2=None, arg3=None):
-            return f"result_{arg1}_{arg2}_{arg3}"
-
-        api_calls = [
-            (mock_func, ("pos1",), {"arg2": "kw1", "arg3": "kw2"}),
-        ]
-
-        results = await batch_api_calls(hass, api_calls, delay_between_batches=0)
-
-        assert len(results) == 1
-        assert results[0] == "result_pos1_kw1_kw2"
 
 
 class TestDeviceTypeResolution:

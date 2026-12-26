@@ -33,9 +33,6 @@ from .error_handling import (
     handle_api_errors,
 )
 
-# Import from helpers module
-from .helpers import batch_api_calls
-
 # Import from performance module
 from .performance import (
     get_performance_metrics,
@@ -81,8 +78,6 @@ __all__ = [  # noqa: RUF022 - Group re-exports by their defining module.
     "MerakiConnectionError",
     "MerakiRateLimitError",
     "handle_api_errors",
-    # Helpers
-    "batch_api_calls",
     # Performance monitoring
     "get_performance_metrics",
     "performance_monitor",

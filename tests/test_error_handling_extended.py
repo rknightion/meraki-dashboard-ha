@@ -8,12 +8,7 @@ from meraki.exceptions import APIError
 from custom_components.meraki_dashboard.utils.error_handling import (
     handle_api_errors,
 )
-from custom_components.meraki_dashboard.utils.retry import (
-    RetryStrategies,
-    calculate_retry_delay,
-    should_retry,
-    with_standard_retries,
-)
+from custom_components.meraki_dashboard.utils.retry import with_standard_retries
 
 
 class TestHandleAPIErrors:
@@ -86,76 +81,6 @@ class TestHandleAPIErrors:
 
         with pytest.raises(ValueError):
             await api_call()
-
-
-class TestShouldRetryError:
-    """Test error retry logic."""
-
-    def test_should_retry_500_error(self, api_error_500):
-        """Test that 500 errors should be retried."""
-        config = RetryStrategies.DEFAULT
-        result = should_retry(api_error_500, config, attempt=1)
-        # 500 errors are typically retried
-        assert isinstance(result, bool)
-
-    def test_should_not_retry_401_error(self, api_error_401):
-        """Test that 401 errors should not be retried."""
-        config = RetryStrategies.DEFAULT
-        result = should_retry(api_error_401, config, attempt=1)
-        # 401 errors should not be retried (auth errors)
-        assert isinstance(result, bool)
-
-    def test_should_retry_429_error(self, api_error_429):
-        """Test that 429 rate limit errors should be retried."""
-        config = RetryStrategies.DEFAULT
-        result = should_retry(api_error_429, config, attempt=1)
-        # 429 errors should be retried
-        assert isinstance(result, bool)
-
-    def test_should_not_retry_403_error(self, api_error_403):
-        """Test that 403 errors should not be retried."""
-        config = RetryStrategies.DEFAULT
-        result = should_retry(api_error_403, config, attempt=1)
-        # 403 errors should not be retried (forbidden)
-        assert isinstance(result, bool)
-
-
-class TestRetryDelay:
-    """Test retry delay calculation."""
-
-    def test_delay_increases(self):
-        """Test that delay time increases with attempts."""
-        config = RetryStrategies.DEFAULT
-        delays = [calculate_retry_delay(attempt=i, config=config) for i in range(5)]
-
-        # Generally delays should increase
-        # (implementation may vary)
-        assert all(d >= 0 for d in delays)
-
-    def test_delay_initial_value(self):
-        """Test initial delay value."""
-        config = RetryStrategies.DEFAULT
-        first_delay = calculate_retry_delay(attempt=0, config=config)
-        # First delay should be reasonable
-        assert first_delay >= 0
-        assert first_delay < 60  # Less than 1 minute
-
-    def test_delay_max_value(self):
-        """Test delay has a reasonable maximum."""
-        config = RetryStrategies.DEFAULT
-        # Even with many retries, delay shouldn't be excessive
-        max_delay = calculate_retry_delay(attempt=100, config=config)
-        assert max_delay < 3600  # Less than 1 hour
-
-    def test_delay_with_different_attempts(self):
-        """Test delay calculation for different attempt numbers."""
-        config = RetryStrategies.DEFAULT
-        delays = {}
-        for attempt in [0, 1, 2, 5, 10]:
-            delays[attempt] = calculate_retry_delay(attempt=attempt, config=config)
-
-        # All should be non-negative
-        assert all(d >= 0 for d in delays.values())
 
 
 class TestWithStandardRetries:

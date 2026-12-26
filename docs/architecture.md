@@ -74,7 +74,7 @@ graph TB
 ### Data Flow
 
 1. **Configuration Entry** → Integration setup
-2. **Organization Hub** → Discovers networks and MT devices; makes a single org-wide sensor-readings call (and a single org-wide gateway-connections call) per refresh, cached with a short TTL
+2. **Organization Hub** → Discovers networks and MT devices; shares organisation-wide sensor readings and gateway connections between hubs using a short-lived cache
 3. **Network Hubs** → Created for networks with MT devices; filter the org-wide result to their own devices
 4. **Update Coordinator** → Manages polling and updates (one per network hub)
 5. **Data Transformer** → Normalizes API responses
@@ -140,7 +140,7 @@ Comprehensive error handling with decorators:
    - Configuration changes
    - Network topology
 
-3. **Dynamic Data** (5-10 minutes, short-TTL for org-wide reads)
+3. **Dynamic Data** (short-TTL for org-wide reads)
    - MT sensor readings
    - Gateway-connection (RSSI, last-seen) data
 
