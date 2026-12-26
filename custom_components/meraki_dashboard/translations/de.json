@@ -41,7 +41,7 @@
         "data_description": {
           "name": "Optional: Individueller Name für diese Integrationsinstanz. Wenn nichts angegeben ist, wird der Name deiner Organisation verwendet.",
           "selected_devices": "Optional: Wähle bestimmte Geräte zur Überwachung aus. Lasse das Feld leer, um alle Geräte der ausgewählten Typen automatisch zu überwachen und neue Geräte beim Hinzufügen zu entdecken.",
-          "scan_interval": "Wie oft aktualisierte Daten von deinen Geräten abgerufen werden (in Minuten). MT-Sensoren verwenden standardmäßig 0,5 Minuten (30 Sekunden), um die MT15/MT40-Schnellaktualisierung zu unterstützen. Andere Gerätetypen verwenden standardmäßig 5-10 Minuten.",
+          "scan_interval": "Wie oft aktualisierte Daten von deinen Geräten abgerufen werden (in Minuten). MT-Sensoren verwenden standardmäßig 0,5 Minuten (30 Sekunden), um die MT15/MT40-Schnellaktualisierung zu unterstützen.",
           "mt_refresh_enabled": "Aktiviert schnelle Sensoraktualisierungen für MT15- und MT40-Umweltsensoren, indem gebündelte Aktualisierungskommandos gesendet werden. Dadurch erhältst du nahezu Echtzeitdaten, statt auf Merakis standardmäßiges 20-Minuten-Intervall zu warten. Verwendet Merakis Action Batches API, um die API-Nutzung zu minimieren. Empfohlen: aktiviert (Standard).",
           "auto_discovery": "Wenn aktiviert, entdeckt und fügt die Integration automatisch neue Geräte hinzu, sobald sie deinen Meraki-Netzwerken hinzugefügt werden. Empfohlen: aktiviert.",
           "discovery_interval": "Wie oft nach neuen Geräten gesucht wird, wenn die automatische Erkennung aktiviert ist (in Minuten). Standardwert ist 60 Minuten. Niedrigere Werte finden neue Geräte schneller, erhöhen aber die API-Nutzung."
@@ -101,7 +101,7 @@
           "standard_cache_ttl": "Wartezeit in Minuten, bevor ein nicht verfügbares MT-Alarmprofil erneut abgefragt wird. Standard: 15 Minuten.",
           "extended_cache_ttl": "Speicherdauer in Minuten für erfolgreich abgerufene MT-Alarmprofile. Standard: 30 Minuten.",
           "update_api_key": "Aktiviere dieses Kontrollkästchen, um deinen Meraki Dashboard-API-Schlüssel zu aktualisieren. Du wirst im nächsten Schritt zur Eingabe des neuen Schlüssels aufgefordert.",
-          "scan_interval": "Wie häufig Sensordaten aktualisiert werden (in Sekunden). Beispiele: 30 = 30 s, 60 = 1 min, 300 = 5 min, 600 = 10 min. MT-Sensoren können mit aktivierter Schnellaktualisierung bis auf 1 Sekunde heruntergehen. Andere Gerätetypen haben ein Minimum von 60 Sekunden (1 Minute).",
+          "scan_interval": "Wie häufig Sensordaten aktualisiert werden (in Sekunden). Beispiele: 30 = 30 s, 60 = 1 min, 300 = 5 min, 600 = 10 min. MT-Sensoren können mit aktivierter Schnellaktualisierung bis auf 1 Sekunde heruntergehen.",
           "discovery_interval": "Wie häufig in deinen Netzwerken nach neuen Geräten gesucht wird (in Minuten). Standardwert ist 60 Minuten. Niedrigere Werte finden neue Geräte schneller, erhöhen aber die API-Nutzung.",
           "auto_discovery": "Wenn aktiviert, werden neue Geräte automatisch entdeckt und hinzugefügt, sobald sie in deinen Meraki-Netzwerken erscheinen. Empfohlen: aktiviert.",
           "selected_devices": "Optional: Wähle die MT-Sensoren aus, die du überwachen möchtest. Lasse das Feld leer, um alle MT-Sensoren zu überwachen.",

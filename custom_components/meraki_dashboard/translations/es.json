@@ -40,8 +40,8 @@
         },
         "data_description": {
           "name": "Opcional: Nombre personalizado para esta instancia de la integración. Si no se indica, se utilizará el nombre de tu organización.",
-          "selected_devices": "Opcional: Selecciona dispositivos específicos para supervisar. Déjalo vacío para supervisar automáticamente todos los dispositivos de los tipos seleccionados y descubrir nuevos cuando se añadan.",
-          "scan_interval": "Frecuencia con la que se obtienen datos actualizados de tus dispositivos (en minutos). Los sensores MT se actualizan por defecto cada 0,5 minutos (30 segundos) para admitir la función de actualización rápida MT15/MT40. Otros tipos de dispositivo se actualizan por defecto cada 5-10 minutos.",
+          "selected_devices": "Opcional: Selecciona los sensores MT que quieres supervisar. Deja el campo vacío para supervisar todos los sensores MT y descubrir nuevos cuando se añadan.",
+          "scan_interval": "Frecuencia con la que se obtienen datos actualizados de tus dispositivos (en minutos). Los sensores MT se actualizan por defecto cada 0,5 minutos (30 segundos) para admitir la función de actualización rápida MT15/MT40.",
           "mt_refresh_enabled": "Habilita actualizaciones rápidas de los sensores MT15 y MT40 enviando comandos de actualización en lotes. Esto permite datos casi en tiempo real en lugar de esperar el intervalo predeterminado de 20 minutos de Meraki. Utiliza la API de Action Batches de Meraki para minimizar el uso de la API. Recomendado: habilitado (predeterminado).",
           "auto_discovery": "Cuando está habilitado, la integración descubrirá y añadirá automáticamente nuevos dispositivos a medida que se incorporen a tus redes Meraki. Recomendado: habilitado.",
           "discovery_interval": "Frecuencia con la que se buscan nuevos dispositivos cuando el descubrimiento automático está habilitado (en minutos). El valor predeterminado es 60 minutos. Valores inferiores encuentran dispositivos más rápido pero aumentan el uso de la API."
@@ -107,7 +107,7 @@
           "selected_devices": "Opcional: Selecciona los sensores MT que quieres supervisar. Deja el campo vacío para supervisar todos los sensores MT.",
           "static_data_interval": "Frecuencia con la que se actualiza la información a nivel de organización, como licencias y datos de administradores (en minutos). Estos datos cambian rara vez, por lo que se recomiendan intervalos más largos. Predeterminado: 240 minutos (4 horas).",
           "semi_static_data_interval": "Frecuencia con la que se actualizan la configuración de red y el inventario de dispositivos (en minutos). Incluye configuraciones de red y modelos de dispositivo. Predeterminado: 60 minutos (1 hora).",
-          "dynamic_data_interval": "Frecuencia con la que se actualizan las lecturas en tiempo real de los sensores y las métricas de los dispositivos (en minutos). Incluye temperatura, humedad, conteo de clientes, etc. Predeterminado: 5-10 minutos según el tipo de dispositivo."
+          "dynamic_data_interval": "Frecuencia con la que se actualizan las lecturas en tiempo real de los sensores y las métricas de los dispositivos (en minutos). Incluye temperatura, humedad y otras métricas MT. Valor predeterminado: 5-10 minutos."
         }
       },
       "api_key": {

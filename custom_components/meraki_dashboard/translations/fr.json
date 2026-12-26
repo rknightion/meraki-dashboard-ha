@@ -40,7 +40,7 @@
         },
         "data_description": {
           "name": "Facultatif : Nom personnalisé pour cette instance de l'intégration. S'il n'est pas renseigné, le nom de votre organisation sera utilisé.",
-          "selected_devices": "Facultatif : Sélectionnez des appareils spécifiques à surveiller. Laissez vide pour surveiller automatiquement tous les appareils des types sélectionnés et découvrir les nouveaux lorsqu'ils sont ajoutés.",
+          "selected_devices": "Facultatif : Sélectionnez les capteurs MT à surveiller. Laissez vide pour surveiller tous les capteurs MT et découvrir les nouveaux capteurs lorsqu'ils sont ajoutés.",
           "scan_interval": "Fréquence à laquelle récupérer les données mises à jour de vos appareils (en minutes). Les capteurs MT sont configurés par défaut à 0,5 minute (30 secondes) pour prendre en charge la fonction d'actualisation rapide MT15/MT40.",
           "mt_refresh_enabled": "Active des mises à jour rapides des capteurs MT15 et MT40 en envoyant des commandes d'actualisation groupées. Cela permet d'obtenir des données quasi en temps réel au lieu d'attendre l'intervalle par défaut de 20 minutes de Meraki. Utilise l'API Action Batches de Meraki pour minimiser l'utilisation de l'API. Recommandé : activée (par défaut).",
           "auto_discovery": "Lorsqu'elle est activée, l'intégration découvre et ajoute automatiquement les nouveaux appareils lorsqu'ils apparaissent dans vos réseaux Meraki. Recommandé : activée.",
@@ -107,7 +107,7 @@
           "selected_devices": "Facultatif : Sélectionnez les capteurs MT à surveiller. Laissez ce champ vide pour surveiller tous les capteurs MT.",
           "static_data_interval": "Fréquence de mise à jour des informations au niveau de l'organisation comme les licences et les détails des administrateurs (en minutes). Ces données changent rarement, des intervalles plus longs sont donc recommandés. Par défaut : 240 minutes (4 heures).",
           "semi_static_data_interval": "Fréquence de mise à jour de la configuration réseau et de l'inventaire des appareils (en minutes). Inclut les paramètres réseau et les modèles d'appareil. Par défaut : 60 minutes (1 heure).",
-          "dynamic_data_interval": "Fréquence de mise à jour des relevés en temps réel et des métriques des appareils (en minutes). Inclut la température, l'humidité, le nombre de clients, etc. Par défaut : 5 à 10 minutes selon le type d'appareil."
+          "dynamic_data_interval": "Fréquence de mise à jour des relevés en temps réel et des métriques des appareils (en minutes). Inclut la température, l'humidité et d'autres mesures MT. Par défaut : 5 à 10 minutes."
         }
       },
       "api_key": {
