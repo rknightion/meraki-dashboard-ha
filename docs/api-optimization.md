@@ -15,24 +15,30 @@ The integration uses device-specific refresh intervals optimized for each device
 
 | Device Type | Interval | Notes |
 |---|---|---|
-| Environmental Sensors (MT), with MT15/MT40 | 30 seconds | Fast refresh mode with automatic refresh commands |
-| Environmental Sensors (MT), without MT15/MT40 | 10 minutes (recommended) | Standard temperature, humidity, air quality readings |
-| Device Discovery | 1 hour | Finds new MT devices and updates network topology |
+| Environmental Sensors (MT) | 30 seconds by default | Polling interval is configurable per hub |
+| Device Discovery | 1 hour | Checks existing MT network hubs for devices |
 
-A single org-wide sensor-readings call (and a single org-wide gateway-connections call) is made
-per refresh cycle and shared across all MT network hubs via a short-TTL cache, rather than one
-call per network hub.
+Network hubs poll on independent schedules. Overlapping requests share an organisation-wide
+sensor-readings fetch and an organisation-wide gateway-connections fetch. Successful results are
+cached for 30 seconds from the start of the request; a later hub can use the cached result. A slow
+fetch that outlives the cache duration can therefore be followed by another fetch immediately.
 
 ### MT device discovery
 
-At setup, the integration fetches one organisation-wide inventory of MT sensors. Each network hub
+When the integration loads, it fetches one organisation-wide inventory of MT sensors. Each network hub
 starts from its own slice of that snapshot and applies your device selection. During rediscovery,
-hubs that need a fresh inventory can share a recent organisation-wide snapshot. Each hub keeps its
-own discovery schedule.
+hubs that need a fresh inventory can share an organisation-wide snapshot cached for 15 seconds.
+Each hub keeps its own discovery schedule and, when auto-discovery is enabled, caches its device
+list for that interval. Manual discovery skips the hub's device-list cache, but can use the shared
+snapshot. Discovery is skipped if it is already running or the hub completed discovery less than
+30 seconds ago.
 
 If a temporary inventory error prevents setup, Home Assistant waits to retry instead of loading the
 entry with no network hubs. If Meraki rejects the credentials, Home Assistant asks you to
 reauthenticate instead.
+
+For a rate-limited SDK request through the organisation hub, the integration retries once after the
+`Retry-After` delay, capped at 30 seconds. If the delay is missing or invalid, it waits 30 seconds.
 
 ### Organisation assurance alerts
 
@@ -52,13 +58,12 @@ MT sensor readings.
 
 ### MT Fast Refresh Mode
 For MT15 and MT40 devices, the integration provides ultra-fast sensor updates:
-- **Data Updates:** Every 30 seconds via standard API polling
-- **Refresh Commands:** Automatic refresh commands sent every 30 seconds to MT15/MT40 devices
+- **Data Updates:** Every 30 seconds by default via standard API polling
+- **Refresh Commands:** Automatic refresh commands sent every 30 seconds by default to MT15/MT40 devices
 - **Smart Error Handling:** Per-device error tracking prevents log flooding
 - **Automatic Detection:** Refresh service only runs when MT15/MT40 devices are present
 
 ### Benefits
-- ~67% reduction in org-level API calls (for non-fast-refresh devices)
 - Near real-time updates for supported MT sensors
 - Improved performance and reliability
 - Per-hub intervals for device types

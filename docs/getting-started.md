@@ -85,6 +85,9 @@ After entering your API key:
 1. Select the organisation you want to monitor.
 2. If sensors were found, select specific MT sensors or leave the selection empty to monitor all of them.
 
+You can change the selection under **Configure**. The picker includes discovered sensors even
+when they were excluded from the current selection.
+
 ### Advanced Configuration Options
 
 #### Scan Intervals
@@ -93,7 +96,10 @@ Configure how often the integration polls for updates:
 
 | Device Type | Default Scan Interval |
 |---|---|
-| MT (Environmental Sensors) | 10 minutes |
+| MT (Environmental Sensors) | 30 seconds |
+
+To change the polling interval, set the scan interval for each network hub under **Configure**.
+The interval chosen during setup does not override the MT hub default.
 
 #### Regional API Endpoints
 
@@ -111,7 +117,27 @@ If you're using a regional Meraki dashboard:
 
 - **Auto-discovery**: Automatically detect new devices
 - **Discovery interval**: How often to check for new devices (default: 1 hour).
-- **Discover devices**: Check for new sensors on demand, even when auto-discovery is off.
+- **Discover devices**: Check existing network hubs on demand, even when auto-discovery is off.
+  See [adding devices or networks](faq.md#what-if-i-add-new-devices-or-networks) for the limits
+  and the steps needed to create entities.
+
+#### Alert profile cache
+
+Under **Configure**, the cache settings control MT alert profile requests:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `standard_cache_ttl` | 15 minutes | Wait before retrying unavailable profiles. |
+| `extended_cache_ttl` | 30 minutes | Cache successfully fetched profiles. |
+
+Longer cache durations delay retries or visibility of profile changes. The former long cache TTL
+control is no longer used; adjust the two settings above instead.
+
+#### Updating the API key
+
+Under **Configure**, select **Update API Key** and enter a key with access to the configured
+organisation. The integration validates it before saving the key and other edits made on the
+options screen. If validation fails, the existing key and options remain in place.
 
 ## Post-Installation Verification
 
@@ -128,8 +154,7 @@ After installation and configuration:
 
 The integration uses intelligent caching and batching:
 
-- Configuration and discovery data cached for 5 minutes
-- Sensor readings use a short-lived cache shared across network hubs; see
+- Discovery and sensor readings use caches shared across network hubs; see
   [API Optimization](api-optimization.md#tiered-refresh-system)
 - Device-specific scan intervals optimize API usage
 

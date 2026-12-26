@@ -127,22 +127,17 @@ integration's own polling or from other tools sharing the same key/org.
 
 **What to check and fix:**
 
-- **Fast refresh cost.** MT15/MT40 fast refresh sends a device refresh command and polls every 30
-  seconds, which adds up to roughly 3,600 calls/hour per fast-refresh device - see
-  [MT Fast Refresh Mode](device-support.md#mt-fast-refresh-mode-mt15-mt40-only). If you have
-  several MT15/MT40 devices, this is the first thing to check.
+- **Fast refresh cost.** MT15/MT40 fast refresh sends an action batch per network every 30 seconds
+  by default. See [MT Fast Refresh Mode](device-support.md#mt-fast-refresh-mode-mt15-mt40-only).
 - **Increase hub intervals.** Longer per-hub scan and discovery intervals reduce call volume -
   see [Advanced Configuration Options](getting-started.md#advanced-configuration-options).
 - **Reduce discovery frequency.** Auto-discovery runs on its own interval (default 1 hour); if
   your device inventory is stable, a longer discovery interval costs nothing.
 - **Check for other API consumers.** Other integrations, scripts, or Dashboard automations using
   the same API key share the same organization-wide quota.
-- **Confirm the shared-call design isn't the issue.** Regular (non-fast-refresh) polling already
-  shares one org-wide sensor-readings call and one org-wide gateway-connections call across all
-  network hubs per cycle, rather than issuing one call per hub - see
-  [API Optimization](api-optimization.md#tiered-refresh-system). If you're still hitting limits
-  with this shared design and no fast-refresh devices, that points at another consumer of the
-  same key.
+- **Check shared polling.** Hubs share overlapping organisation-wide requests and cached results;
+  see [API Optimization](api-optimization.md#tiered-refresh-system). Different schedules can still
+  cause separate requests.
 
 ## Unsupported device types
 
