@@ -370,62 +370,6 @@ class TestMerakiOrganizationHub:
         # Should return empty dict when setup fails
         assert result == {}
 
-    async def test_async_update_organization_data(self, organization_hub, mock_dashboard_api):
-        """Test organization data update.
-
-        Under the MT-only minimal-health set, ``async_update_organization_data``
-        is a stable no-op that just returns org identity metadata - there is no
-        license/alert/clients/memory/device-status data left to refresh (those
-        fetchers were removed with the MR/MS/MV device families).
-        """
-        organization_hub.dashboard = mock_dashboard_api
-        organization_hub.organization_name = "Test Organization"
-
-        result = await organization_hub.async_update_organization_data()
-
-        assert result == {"id": "test_org_id", "name": "Test Organization"}
-
-    async def test_async_update_organization_data_unknown_name(
-        self, organization_hub, mock_dashboard_api
-    ):
-        """Test organization data update falls back to 'Unknown' name."""
-        organization_hub.dashboard = mock_dashboard_api
-        organization_hub.organization_name = None
-
-        result = await organization_hub.async_update_organization_data()
-
-        assert result == {"id": "test_org_id", "name": "Unknown"}
-
-    async def test_network_has_device_type_success(self, organization_hub, mock_dashboard_api):
-        """Test checking if network has device type.
-
-        MT-only: ``device_matches_type`` now only recognises ``SENSOR_TYPE_MT``
-        (via the ``MT`` model prefix or the ``sensor`` productType), so a
-        formerly-wireless device like the CW9172I AP no longer resolves to any
-        device type.
-        """
-        organization_hub.dashboard = mock_dashboard_api
-        mock_dashboard_api.organizations.getOrganizationDevices.return_value = [
-            {"serial": "device1", "model": "MT40", "productType": "sensor"},
-            {"serial": "device2", "model": "CW9172I", "productType": "wireless"},
-        ]
-
-        result = await organization_hub._network_has_device_type("network1", SENSOR_TYPE_MT)
-        assert result is True
-
-        result = await organization_hub._network_has_device_type("network1", "MR")
-        assert result is False
-
-    async def test_network_has_device_type_api_error(self, organization_hub, mock_dashboard_api):
-        """Test checking device type with API error."""
-        organization_hub.dashboard = mock_dashboard_api
-        mock_dashboard_api.organizations.getOrganizationDevices.side_effect = create_mock_api_error(
-            "Network devices API error", 404
-        )
-
-        result = await organization_hub._network_has_device_type("network1", SENSOR_TYPE_MT)
-        assert result is False
-
     async def test_async_unload(self, organization_hub):
         """Test organization hub unload."""
         # Set up some state to unload
@@ -540,13 +484,7 @@ class TestOrganizationHubEdgeCases:
         }
         mock_dashboard_api.organizations.getOrganizationNetworks.return_value = []
 
-        # Mock the data fetching methods to prevent API calls
-        with (
-            patch.object(
-                organization_hub, "async_update_organization_data", new_callable=AsyncMock
-            ),
-            patch.object(organization_hub, "async_create_network_hubs") as mock_create_hubs,
-        ):
+        with patch.object(organization_hub, "async_create_network_hubs") as mock_create_hubs:
             mock_create_hubs.return_value = {}
             result = await organization_hub.async_setup()
 

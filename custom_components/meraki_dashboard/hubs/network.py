@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, cast
 
@@ -164,68 +164,6 @@ class MerakiNetworkHub:
         if identifier:
             return f"{self.network_id}_{data_type}_{identifier}"
         return f"{self.network_id}_{data_type}"
-
-    def _is_device_online(self, device_serial: str) -> bool:
-        """Check if a device is online based on organization hub device statuses.
-
-        Args:
-            device_serial: The device serial number to check
-
-        Returns:
-            True if device is online or alerting (can still respond to API calls),
-            False if offline or dormant
-        """
-        # Default to True if we can't determine status (conservative approach)
-        if not hasattr(self, "organization_hub") or not self.organization_hub:
-            return True
-
-        device_statuses = getattr(self.organization_hub, "device_statuses", [])
-        if not device_statuses:
-            return True
-
-        # Find the device in the status list
-        for status in device_statuses:
-            if status.get("serial") == device_serial:
-                device_status = status.get("status", "online")
-                # Online and alerting devices can respond to API calls
-                # Offline and dormant devices cannot
-                return device_status in ("online", "alerting")
-
-        # Device not found in status list - assume online
-        return True
-
-    def _get_online_devices(
-        self, devices: Sequence[dict[str, Any] | MerakiDeviceData]
-    ) -> tuple[list[dict[str, Any] | MerakiDeviceData], list[str]]:
-        """Filter devices to only include those that are online.
-
-        Args:
-            devices: List of device dictionaries
-
-        Returns:
-            Tuple of (online_devices, offline_serials)
-        """
-        online_devices = []
-        offline_serials = []
-
-        for device in devices:
-            device_serial = device.get("serial")
-            if not device_serial:
-                continue
-
-            if self._is_device_online(device_serial):
-                online_devices.append(device)
-            else:
-                offline_serials.append(device_serial)
-
-        if offline_serials:
-            _LOGGER.debug(
-                "Skipping %d offline/dormant devices for detailed API calls: %s",
-                len(offline_serials),
-                offline_serials[:5],  # Log first 5 serials
-            )
-
-        return online_devices, offline_serials
 
     @with_standard_retries("setup")
     async def async_setup(self, *, initial_devices: list[MerakiDeviceData] | None = None) -> bool:

@@ -48,7 +48,6 @@ def mock_organization_hub():
     org_hub.async_get_all_sensor_readings = AsyncMock(return_value={})
     org_hub.async_get_all_gateway_connections = AsyncMock(return_value={})
     org_hub.networks = []
-    org_hub.device_statuses = []
     return org_hub
 
 

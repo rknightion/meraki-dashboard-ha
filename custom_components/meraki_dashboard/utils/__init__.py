@@ -20,7 +20,6 @@ from .device_info import (
     discover_device_capabilities_from_readings,
     get_device_capabilities,
     get_device_display_name,
-    get_device_status_info,
     should_create_entity,
 )
 
@@ -70,7 +69,6 @@ __all__ = [  # noqa: RUF022 - Group re-exports by their defining module.
     "discover_device_capabilities_from_readings",
     "get_device_capabilities",
     "get_device_display_name",
-    "get_device_status_info",
     "should_create_entity",
     # Error handling
     "MerakiApiError",

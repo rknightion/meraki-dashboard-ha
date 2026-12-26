@@ -639,29 +639,3 @@ def should_create_entity(
 
     # Check if this metric is in the device's capabilities
     return metric_key in capabilities
-
-
-def get_device_status_info(org_hub: Any, device_serial: str) -> dict[str, Any] | None:
-    """Get status information for a specific device.
-
-    Args:
-        org_hub: Organization hub object with device_statuses attribute
-        device_serial: Serial number to look for
-
-    Returns:
-        Status dictionary or None if not found
-    """
-    if org_hub is None:
-        return None
-
-    if not hasattr(org_hub, "device_statuses"):
-        return None
-
-    device_statuses = org_hub.device_statuses
-    if not device_statuses:
-        return None
-
-    for status in device_statuses:
-        if status.get("serial") == device_serial:
-            return status
-    return None
