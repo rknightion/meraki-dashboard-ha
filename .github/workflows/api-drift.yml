@@ -15,7 +15,6 @@ jobs:
     permissions:
       contents: read
       issues: write
-      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -59,6 +58,8 @@ jobs:
 
       - name: oasdiff breaking on reduced specs
         id: oasdiff
+        env:
+          OASDIFF_IMAGE: tufin/oasdiff:v1.46.0@sha256:67581554d27e2ea46d16723da327be473d4d5480541f57dabb91fee8a7ae06cf
         run: |
           set +e
           {
@@ -66,7 +67,7 @@ jobs:
             echo '## oasdiff breaking changes (consumed surface)'
             echo '```'
           } >> /tmp/drift.md
-          docker run --rm -v /tmp/reduced:/specs -v "$PWD/spec:/cfg" tufin/oasdiff breaking \
+          docker run --rm -v /tmp/reduced:/specs -v "$PWD/spec:/cfg" "$OASDIFF_IMAGE" breaking \
             /specs/baseline.json /specs/live.json \
             --fail-on WARN \
             --err-ignore /cfg/oasdiff-ignore.txt \
