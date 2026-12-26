@@ -13,9 +13,11 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.meraki_dashboard.config_flow import MerakiDashboardConfigFlow
 from custom_components.meraki_dashboard.const import (
+    CONF_HUB_DISCOVERY_INTERVALS,
     CONF_SELECTED_DEVICES,
     DOMAIN,
     MT_SENSOR_TEMPERATURE,
+    SENSOR_TYPE_MT,
 )
 from custom_components.meraki_dashboard.hubs.organization import MerakiOrganizationHub
 from tests.builders import HubBuilder, MerakiDeviceBuilder, SensorDataBuilder
@@ -118,7 +120,15 @@ async def test_mt_inventory_shared_by_setup_and_rediscovery(hass: HomeAssistant,
         network_builder.build_mock_api().organizations.getOrganizationNetworks.return_value
     )
     hass.config_entries.async_update_entry(
-        entry, options={**entry.options, CONF_SELECTED_DEVICES: [SERIAL, serial_b]}
+        entry,
+        options={
+            **entry.options,
+            CONF_SELECTED_DEVICES: [SERIAL, serial_b],
+            CONF_HUB_DISCOVERY_INTERVALS: {
+                f"{NETWORK}_{SENSOR_TYPE_MT}": 120,
+                f"{second_network}_{SENSOR_TYPE_MT}": 180,
+            },
+        },
     )
     devices = [
         *sdk.organizations.getOrganizationDevices.return_value,
@@ -159,7 +169,7 @@ async def test_mt_inventory_shared_by_setup_and_rediscovery(hass: HomeAssistant,
     inventory_api.reset_mock()
     devices[0]["name"] = "Rediscovered sensor"
     devices[1]["name"] = "Rediscovered second sensor"
-    later = datetime.now(UTC) + timedelta(hours=2)
+    later = datetime.now(UTC) + timedelta(seconds=200)
     with (
         patch(
             "custom_components.meraki_dashboard.hubs.network.datetime", wraps=datetime
