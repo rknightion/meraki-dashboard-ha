@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
@@ -431,7 +430,7 @@ class TestMerakiOrganizationHub:
         """Test organization hub unload."""
         # Set up some state to unload
         mock_unsub = Mock()
-        organization_hub._organization_data_unsub = mock_unsub
+        organization_hub._dynamic_data_unsub = mock_unsub
 
         # Create separate mock objects for the hubs
         mock_hub1 = Mock()
@@ -451,38 +450,11 @@ class TestMerakiOrganizationHub:
         mock_hub1.async_unload.assert_called_once()
         mock_hub2.async_unload.assert_called_once()
         assert organization_hub.network_hubs == {}
-        assert organization_hub._organization_data_unsub is None
+        assert organization_hub._dynamic_data_unsub is None
 
     async def test_async_unload_no_timer(self, organization_hub):
         """Test unload with no timer set."""
-        organization_hub._organization_data_unsub = None
-
-        # Should not raise exception
         await organization_hub.async_unload()
-
-    async def test_tiered_refresh_diagnostic_properties_none(self, organization_hub):
-        """Test diagnostic properties when no updates have occurred."""
-        # Should return None when no updates have occurred
-        assert organization_hub.last_license_update_age_minutes is None
-        assert organization_hub.last_device_status_update_age_minutes is None
-        assert organization_hub.last_alerts_update_age_minutes is None
-        assert organization_hub.last_clients_update_age_minutes is None
-        assert organization_hub.last_bluetooth_clients_update_age_minutes is None
-        assert organization_hub.last_memory_usage_update_age_minutes is None
-
-    async def test_clients_overview_update_age_tracking(self, organization_hub):
-        """Test that clients overview update age is tracked correctly."""
-        # Initially should be None
-        assert organization_hub.last_clients_update_age_minutes is None
-
-        # Set a mock update time 5 minutes ago
-        five_minutes_ago = datetime.now(UTC) - timedelta(minutes=5)
-        organization_hub._last_clients_update = five_minutes_ago
-
-        # Should return approximately 5 minutes
-        age = organization_hub.last_clients_update_age_minutes
-        assert age is not None
-        assert 4 <= age <= 6  # Allow for small timing variations
 
 
 class TestLoggingConfiguration:

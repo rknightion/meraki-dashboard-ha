@@ -212,48 +212,9 @@ class MerakiOrganizationHub:
         self._sensor_inventory_lock = asyncio.Lock()
         self.network_hubs: dict[str, MerakiNetworkHub] = {}
 
-        # Organization-level monitoring data
-        self.licenses_info: dict[str, Any] = {}
-        self.licenses_expiring_count = 0
-        self.recent_alerts: list[dict[str, str]] = []
-        self.active_alerts_count = 0
+        # Assurance polling state
         self.assurance_alerts = AssuranceAlertsData()
         self._assurance_refresh_task: asyncio.Task[None] | None = None
-        self.device_statuses: list[dict[str, Any]] = []
-        self.device_status_overview: dict[str, Any] = {}
-
-        # Clients overview data (1-hour timespan)
-        self.clients_total_count = 0
-        self.clients_usage_overall_total = 0.0  # Total usage in KB
-        self.clients_usage_overall_downstream = 0.0  # Downstream usage in KB
-        self.clients_usage_overall_upstream = 0.0  # Upstream usage in KB
-        self.clients_usage_average_total = 0.0  # Average usage per client in KB
-
-        # Bluetooth clients data - total count across all networks
-        self.bluetooth_clients_total_count = 0
-
-        # Device memory usage data (retained as an empty default for readers;
-        # no fetcher populates it under the MT-only minimal-health set).
-        self.device_memory_usage: dict[str, Any] = {}
-
-        # Device ethernet status data (for MR devices)
-        self.device_ethernet_status: dict[str, dict[str, Any]] = {}
-
-        # Organization data update timer
-        self._organization_data_unsub: Callable[[], None] | None = None
-
-        # Tiered refresh tracking - track last update time for each data type
-        self._last_license_update: datetime | None = None
-        self._last_device_status_update: datetime | None = None
-        self._last_alerts_update: datetime | None = None
-        self._last_clients_update: datetime | None = None
-        self._last_bluetooth_clients_update: datetime | None = None
-        self._last_memory_usage_update: datetime | None = None
-        self._last_ethernet_status_update: datetime | None = None
-
-        # Tiered refresh unsubscribe handlers
-        self._static_data_unsub: Callable[[], None] | None = None
-        self._semi_static_data_unsub: Callable[[], None] | None = None
         self._dynamic_data_unsub: Callable[[], None] | None = None
 
     @property
@@ -297,48 +258,6 @@ class MerakiOrganizationHub:
     def api_throttle_window_minutes(self) -> int:
         """Return the throttle window length in minutes."""
         return API_THROTTLE_WINDOW_MINUTES
-
-    @property
-    def last_license_update_age_minutes(self) -> int | None:
-        """Get the age of the last license update in minutes."""
-        if not self._last_license_update:
-            return None
-        return int((datetime.now(UTC) - self._last_license_update).total_seconds() / 60)
-
-    @property
-    def last_device_status_update_age_minutes(self) -> int | None:
-        """Get the age of the last device status update in minutes."""
-        if not self._last_device_status_update:
-            return None
-        return int((datetime.now(UTC) - self._last_device_status_update).total_seconds() / 60)
-
-    @property
-    def last_alerts_update_age_minutes(self) -> int | None:
-        """Get the age of the last alerts update in minutes."""
-        if not self._last_alerts_update:
-            return None
-        return int((datetime.now(UTC) - self._last_alerts_update).total_seconds() / 60)
-
-    @property
-    def last_clients_update_age_minutes(self) -> int | None:
-        """Get the age of the last clients update in minutes."""
-        if not self._last_clients_update:
-            return None
-        return int((datetime.now(UTC) - self._last_clients_update).total_seconds() / 60)
-
-    @property
-    def last_bluetooth_clients_update_age_minutes(self) -> int | None:
-        """Get the age of the last Bluetooth clients update in minutes."""
-        if not self._last_bluetooth_clients_update:
-            return None
-        return int((datetime.now(UTC) - self._last_bluetooth_clients_update).total_seconds() / 60)
-
-    @property
-    def last_memory_usage_update_age_minutes(self) -> int | None:
-        """Get the age of the last memory usage update in minutes."""
-        if not self._last_memory_usage_update:
-            return None
-        return int((datetime.now(UTC) - self._last_memory_usage_update).total_seconds() / 60)
 
     @property
     def base_url(self) -> str:
@@ -956,15 +875,7 @@ class MerakiOrganizationHub:
         """Unload the organization hub and clean up resources."""
         _LOGGER.debug("Unloading organization hub")
 
-        # Cancel tiered refresh timers
-        if self._static_data_unsub:
-            self._static_data_unsub()
-            self._static_data_unsub = None
-
-        if self._semi_static_data_unsub:
-            self._semi_static_data_unsub()
-            self._semi_static_data_unsub = None
-
+        # Cancel assurance polling
         if self._dynamic_data_unsub:
             self._dynamic_data_unsub()
             self._dynamic_data_unsub = None
@@ -974,11 +885,6 @@ class MerakiOrganizationHub:
                 self._assurance_refresh_task.cancel()
                 await asyncio.gather(self._assurance_refresh_task, return_exceptions=True)
             self._assurance_refresh_task = None
-
-        # Cancel legacy organization data timer if it exists
-        if self._organization_data_unsub:
-            self._organization_data_unsub()
-            self._organization_data_unsub = None
 
         # Unload all network hubs
         for hub in self.network_hubs.values():
