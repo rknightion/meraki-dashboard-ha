@@ -7,6 +7,9 @@ from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
+from pytest_homeassistant.common import MockConfigEntry, async_capture_events
 
 from custom_components.meraki_dashboard.const import (
     CONF_AUTO_DISCOVERY,
@@ -14,9 +17,18 @@ from custom_components.meraki_dashboard.const import (
     CONF_HUB_AUTO_DISCOVERY,
     CONF_HUB_DISCOVERY_INTERVALS,
     CONF_SELECTED_DEVICES,
+    DOMAIN,
+    EVENT_BUTTON_PRESSED,
+    EVENT_DEVICE_ID,
+    EVENT_TYPE,
+    EVENT_VALUE,
+    MT_SENSOR_BUTTON,
+    MT_SENSOR_DOOR,
+    MT_SENSOR_WATER,
     SENSOR_TYPE_MT,
 )
 from custom_components.meraki_dashboard.hubs.network import MerakiNetworkHub
+from tests.builders import MerakiDeviceBuilder, SensorDataBuilder
 
 
 @pytest.fixture
@@ -68,6 +80,79 @@ def network_hub(mock_organization_hub, mock_config_entry):
         device_type=SENSOR_TYPE_MT,
         config_entry=mock_config_entry,
     )
+
+
+async def test_poll_emits_mt_events_without_registry_iteration(
+    hass: HomeAssistant, mock_organization_hub
+):
+    """Deliver door, water and late-registered button events without scanning HA devices."""
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    other_entry = MockConfigEntry(domain=DOMAIN)
+    other_entry.add_to_hass(hass)
+    mock_organization_hub.hass = hass
+    mock_organization_hub.async_api_call.return_value = []
+    hub = MerakiNetworkHub(
+        mock_organization_hub, "test-network", "Test Network", SENSOR_TYPE_MT, entry
+    )
+    registry = dr.async_get(hass)
+    events = async_capture_events(hass, EVENT_TYPE)
+    registry_iterations = 0
+    registry_devices_type = type(registry.devices)
+    original_iter = registry_devices_type.__iter__
+
+    def count_registry_iteration(devices):
+        nonlocal registry_iterations
+        registry_iterations += 1
+        return original_iter(devices)
+
+    def register(owner: ConfigEntry, serial: str) -> str:
+        return registry.async_get_or_create(
+            config_entry_id=owner.entry_id, identifiers={(DOMAIN, f"{owner.entry_id}_{serial}")}
+        ).id
+
+    # An earlier registration of the same serial must not receive this entry's events.
+    register(other_entry, "test-sensor-MT20")
+
+    before = {}
+    after = {}
+    expected = {}
+    for model, metric, field, initial_value, changed_value, event_type in (
+        ("MT20", MT_SENSOR_DOOR, "open", False, True, "door_opened"),
+        ("MT12", MT_SENSOR_WATER, "present", False, True, "water_detected"),
+        ("MT30", MT_SENSOR_BUTTON, "pressType", "short", "long", EVENT_BUTTON_PRESSED),
+    ):
+        serial = f"test-sensor-{model}"
+        hub.devices.append(
+            MerakiDeviceBuilder().as_mt_device().with_model(model).with_serial(serial).build()
+        )
+        builder = SensorDataBuilder().with_serial(serial).with_metric(metric)
+        for snapshot, ts, value in (
+            (before, "2024-01-01T00:00:00Z", initial_value),
+            (after, "2024-01-01T00:01:00Z", changed_value),
+        ):
+            reading = builder.with_timestamp(ts).build_api_reading(**{field: value})
+            snapshot[serial] = builder.build_api_device(reading)
+        if metric != MT_SENSOR_BUTTON:
+            expected[register(entry, serial)] = (event_type, changed_value)
+
+    async def poll(readings):
+        mock_organization_hub.async_get_all_sensor_readings.return_value = readings
+        with patch.object(registry_devices_type, "__iter__", count_registry_iteration):
+            assert (await hub.async_get_sensor_data()).keys() == readings.keys()
+        await hass.async_block_till_done()
+
+    await poll(before)
+    assert not events
+    expected[register(entry, "test-sensor-MT30")] = (EVENT_BUTTON_PRESSED, "long")
+    await poll(after)
+
+    assert registry_iterations == 0, "MT polls must not iterate the device registry"
+    assert len(events) == len(expected)
+    assert {
+        event.data[EVENT_DEVICE_ID]: (event.data[EVENT_TYPE], event.data[EVENT_VALUE])
+        for event in events
+    } == expected
 
 
 class TestMerakiNetworkHub:
