@@ -319,10 +319,18 @@ class MerakiHubEntity(MerakiEntity):
         """Generate unique ID for hub entities."""
         if self._hub_type == "org":
             return f"{self._config_entry_id}_org_{self.entity_description.key}"
-        elif hasattr(self._hub, "hub_name"):
-            return f"{self._config_entry_id}_{self._hub.hub_name}_{self.entity_description.key}"
-        else:
-            return f"{self._config_entry_id}_{self._hub_type}_{self.entity_description.key}"
+        network_id = getattr(self._hub, "network_id", None)
+        device_type = getattr(self._hub, "device_type", None)
+        if (
+            isinstance(network_id, str)
+            and network_id
+            and isinstance(device_type, str)
+            and device_type
+        ):
+            return (
+                f"{self._config_entry_id}_{network_id}_{device_type}_{self.entity_description.key}"
+            )
+        return f"{self._config_entry_id}_{self._hub_type}_{self.entity_description.key}"
 
     # Hub entities supply their own availability instead of HA's cached field.
     @property

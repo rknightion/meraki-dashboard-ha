@@ -8,7 +8,7 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -386,6 +386,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                     hub_scan_interval,
                 )
 
+        # Migrate legacy name-based network hub entity unique IDs before loading platforms
+        _async_migrate_network_hub_entities(hass, entry, network_hubs)
+
         # Listen for option updates
         entry.async_on_unload(entry.add_update_listener(async_update_options))
 
@@ -431,6 +434,124 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             raise
         _LOGGER.error("Failed to set up Meraki Dashboard integration: %s", err, exc_info=err)
         return False
+
+
+def _extract_legacy_network_hub_entity_key(
+    unique_id: str,
+    entry_id: str,
+    device_type: str,
+) -> str | None:
+    """Extract the entity key from a network hub entity unique ID."""
+    entry_prefix = f"{entry_id}_"
+    if not unique_id.startswith(entry_prefix):
+        return None
+    suffix = unique_id[len(entry_prefix) :]
+    marker = f"_{device_type}_"
+    if marker not in suffix:
+        return None
+    _, key = suffix.rsplit(marker, 1)
+    return key or None
+
+
+@callback
+def _async_migrate_network_hub_entities(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    network_hubs: dict[str, MerakiNetworkHub],
+) -> None:
+    """Migrate network hub entity unique IDs from display name to network ID in place."""
+    if not network_hubs:
+        return
+
+    device_registry = dr.async_get(hass)
+    entity_registry = er.async_get(hass)
+
+    for hub in network_hubs.values():
+        hub_device_entry = device_registry.async_get_device_by_identifier(
+            (DOMAIN, f"{hub.network_id}_{hub.device_type}"),
+            entry.entry_id,
+        )
+        if hub_device_entry is None:
+            continue
+
+        device_entities = er.async_entries_for_device(
+            entity_registry,
+            hub_device_entry.id,
+            include_disabled_entities=True,
+        )
+
+        groups: dict[tuple[str, str, str], tuple[str, list[er.RegistryEntry]]] = {}
+        for entity_entry in device_entities:
+            if entity_entry.config_entry_id != entry.entry_id or entity_entry.platform != DOMAIN:
+                continue
+            key = _extract_legacy_network_hub_entity_key(
+                entity_entry.unique_id,
+                entry.entry_id,
+                hub.device_type,
+            )
+            if key is None:
+                continue
+            target_unique_id = f"{entry.entry_id}_{hub.network_id}_{hub.device_type}_{key}"
+            group_key = (entity_entry.domain, entity_entry.platform, target_unique_id)
+            if group_key not in groups:
+                groups[group_key] = (key, [])
+            groups[group_key][1].append(entity_entry)
+
+        for (domain, platform, target_unique_id), (key, candidates) in groups.items():
+            existing_target_entity_id = entity_registry.async_get_entity_id(
+                domain, platform, target_unique_id
+            )
+            existing_target_entry = (
+                entity_registry.async_get(existing_target_entity_id)
+                if existing_target_entity_id is not None
+                else None
+            )
+
+            if (
+                existing_target_entry is not None
+                and existing_target_entry.config_entry_id == entry.entry_id
+            ):
+                keeper = existing_target_entry
+            else:
+                current_legacy_unique_id = f"{entry.entry_id}_{hub.hub_name}_{key}"
+                keeper = min(
+                    candidates,
+                    key=lambda candidate: (
+                        0 if candidate.unique_id == current_legacy_unique_id else 1,
+                        candidate.created_at,
+                        candidate.entity_id,
+                    ),
+                )
+
+            for candidate in candidates:
+                if candidate.entity_id != keeper.entity_id:
+                    _LOGGER.debug(
+                        "Removing duplicate network hub entity %s (unique_id=%s) in favor of %s",
+                        candidate.entity_id,
+                        candidate.unique_id,
+                        keeper.entity_id,
+                    )
+                    entity_registry.async_remove(candidate.entity_id)
+
+            if keeper.unique_id != target_unique_id:
+                if existing_target_entity_id is not None:
+                    _LOGGER.warning(
+                        "Skipping unique_id migration for %s: %s is already used by %s",
+                        keeper.entity_id,
+                        target_unique_id,
+                        existing_target_entity_id,
+                    )
+                    continue
+                _LOGGER.debug(
+                    "Migrating network hub entity %s unique_id from %s to %s",
+                    keeper.entity_id,
+                    keeper.unique_id,
+                    target_unique_id,
+                )
+                entity_registry.async_update_entity(
+                    keeper.entity_id,
+                    new_unique_id=target_unique_id,
+                )
 
 
 async def async_update_options(hass: HomeAssistant, entry: ConfigEntry) -> None:
