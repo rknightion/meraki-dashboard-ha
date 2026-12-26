@@ -175,13 +175,15 @@ class MerakiMTBinarySensor(MerakiBinarySensorEntity):
             return False
 
         readings = device_data.get("readings", [])
-        if self.entity_description.key == MT_SENSOR_DOWNSTREAM_POWER:
+        key = self.entity_description.key
+        if key == MT_SENSOR_DOWNSTREAM_POWER:
             return any(
                 reading.get("metric") == MT_SENSOR_DOWNSTREAM_POWER and is_fresh_reading(reading)
                 for reading in readings
             )
-        # Event-driven and configuration-state sensors retain their semantics.
-        return len(readings) > 0
+        # Event-driven and configuration-state sensors stay available once a
+        # reading for their own metric has arrived, regardless of age.
+        return any(reading.get("metric") == key for reading in readings)
 
     # extra_state_attributes property is inherited from base class
 

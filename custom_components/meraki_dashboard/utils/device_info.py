@@ -702,7 +702,13 @@ def should_create_entity(
     # The metric_key comes from sensor descriptions which use EntityType values
     # These need to be mapped to the API metric names for capability checking
     if device_type == SENSOR_TYPE_MT:
-        # Get model-based capabilities first as the source of truth
+        # Known MT models have a fixed capability map, so create every supported
+        # entity even when the first readings payload omits some metrics.
+        if isinstance(device_model, str) and device_model in _MT_MODEL_CAPABILITIES:
+            return metric_key in _MT_MODEL_CAPABILITIES[device_model]
+
+        # Unknown MT models fall back to _MT_ALL_CAPABILITIES, so keep
+        # intersecting with discovered readings when any are present.
         model_capabilities = create_device_capability_filter(device_model, "MT")
 
         # Get dynamically discovered capabilities
