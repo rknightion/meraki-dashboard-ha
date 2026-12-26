@@ -1,8 +1,6 @@
 """Entity factory for Meraki Dashboard integration.
 
-This module provides a comprehensive factory pattern for creating all entity types
-in the Meraki Dashboard integration. It handles device discovery, capability detection,
-and entity instantiation for all supported device types.
+This module registers entity constructors for the Meraki Dashboard integration.
 """
 
 from __future__ import annotations
@@ -46,7 +44,6 @@ from ..const import (
     SENSOR_TYPE_MT,
 )
 from ..coordinator import MerakiSensorCoordinator
-from ..utils.device_info import determine_device_type
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -71,8 +68,6 @@ class EntityFactory:
 
     This factory provides:
     - Registration of entity creation functions by device type and metric type
-    - Discovery of available entities for a device
-    - Batch entity creation for devices
     - Type-safe entity instantiation
     """
 
@@ -133,79 +128,6 @@ class EntityFactory:
         except Exception as e:
             _LOGGER.error("Failed to create entity %s: %s", key, e)
             raise
-
-    @classmethod
-    def create_entities(
-        cls,
-        coordinator: MerakiSensorCoordinator,
-        device_data: dict[str, Any],
-        config_entry_id: str,
-    ) -> list[Entity]:
-        """Create all applicable entities for a device.
-
-        This method:
-        1. Determines device type from device data
-        2. Checks device capabilities against sensor readings
-        3. Creates all supported entities
-
-        Args:
-            coordinator: The data coordinator
-            device_data: Device information and sensor data
-            config_entry_id: Config entry ID
-
-        Returns:
-            List of created entities
-        """
-        entities: list[Entity] = []
-        device_type = cls._get_device_type(device_data)
-
-        if not device_type:
-            _LOGGER.warning("Could not determine device type for %s", device_data.get("serial"))
-            return entities
-
-        # Get available metrics for this device
-        available_metrics = cls._get_available_metrics(device_type, device_data)
-
-        for metric_type in available_metrics:
-            try:
-                entity = cls.create_entity(
-                    device_type, metric_type, coordinator, device_data, config_entry_id
-                )
-                entities.append(entity)
-            except Exception as e:  # noqa: BLE001 - One failed entity must not block the rest.
-                _LOGGER.error(
-                    "Failed to create %s entity for device %s: %s",
-                    metric_type,
-                    device_data.get("serial"),
-                    e,
-                )
-
-        return entities
-
-    @classmethod
-    def _get_device_type(cls, device_data: dict[str, Any]) -> str | None:
-        """Determine device type from device data."""
-        return determine_device_type(device_data)
-
-    @classmethod
-    def _get_available_metrics(cls, device_type: str, device_data: dict[str, Any]) -> list[str]:
-        """Get available metrics for a device based on its capabilities."""
-        # Start with all registered metrics for this device type
-        potential_metrics = cls._device_capabilities.get(device_type, [])
-        available_metrics = []
-
-        # Check each metric against device capabilities
-        sensor_data = device_data.get("sensor", {})
-
-        for metric in potential_metrics:
-            # Check if device reports this metric
-            if metric in sensor_data or (
-                metric == MT_SENSOR_INDOOR_AIR_QUALITY and "tvoc" in sensor_data
-            ):
-                available_metrics.append(metric)
-            # Add more special cases as needed
-
-        return available_metrics
 
     @classmethod
     def get_registered_types(cls) -> list[str]:

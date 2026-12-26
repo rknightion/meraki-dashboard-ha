@@ -46,7 +46,6 @@ from ..types import (
     MerakiApiClient,
     MerakiDeviceData,
     NetworkData,
-    OrganizationData,
 )
 from ..utils import cache_api_response, get_cached_api_response
 from ..utils.device_info import device_matches_type
@@ -830,46 +829,6 @@ class MerakiOrganizationHub:
         async_dispatcher_send(
             self.hass, f"{SIGNAL_ASSURANCE_ALERTS_UPDATED}_{self.config_entry.entry_id}"
         )
-
-    @handle_api_errors(log_errors=True, convert_connection_errors=False)
-    async def async_update_organization_data(self) -> OrganizationData:
-        """Return organization identity metadata.
-
-        Assurance telemetry refreshes separately on the dynamic tier.
-        """
-        return OrganizationData(id=self.organization_id, name=self.organization_name or "Unknown")
-
-    @with_standard_retries("discovery")
-    async def _network_has_device_type(self, network_id: str, device_type: str) -> bool:
-        """Check if a network has devices of a specific type.
-
-        Args:
-            network_id: Network ID to check
-            device_type: Device type to check for
-
-        Returns:
-            bool: True if network has devices of this type
-        """
-        try:
-            if self.dashboard is None:
-                return False
-
-            # Get devices for the network
-            network_devices = await self.async_api_call(
-                self.dashboard.organizations.getOrganizationDevices,
-                self.organization_id,
-                priority=API_PRIORITY_LOW,
-                networkIds=[network_id],
-                perPage=1000,
-                total_pages="all",
-            )
-
-            # Check if any devices match the type prefixes or productType mapping
-            return any(device_matches_type(device, device_type) for device in network_devices)
-
-        except Exception as err:  # noqa: BLE001 - A failed lookup leaves eligibility unconfirmed.
-            _LOGGER.error("Error checking device types for network %s: %s", network_id, err)
-            return False
 
     async def async_unload(self) -> None:
         """Unload the organization hub and clean up resources."""

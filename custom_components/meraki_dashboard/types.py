@@ -188,17 +188,6 @@ class AssuranceAlertsData:
     recent_alerts: tuple[AssuranceAlertSummary, ...] = ()
 
 
-class OrganizationData(TypedDict, total=False):
-    """Type definition for organization data."""
-
-    id: str
-    name: str
-    url: str | None
-    api: dict[str, Any] | None
-    licensing: dict[str, Any] | None
-    cloud: dict[str, Any] | None
-
-
 class DeviceStatus(TypedDict, total=False):
     """Type definition for device status."""
 
