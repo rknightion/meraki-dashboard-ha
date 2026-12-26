@@ -110,6 +110,12 @@ def _configure_third_party_logging() -> None:
         _LOGGING_CONFIGURED_FOR_LEVELS[component_level] = True
 
 
+def _observe_poll_failure(task: asyncio.Task[Any]) -> None:
+    """Retrieve any failure even if all shielded waiters were cancelled."""
+    if not task.cancelled():
+        task.exception()
+
+
 def _parse_api_time(value: Any) -> datetime | None:
     """Parse an ISO 8601 API timestamp, or return None."""
     if not isinstance(value, str):
@@ -185,8 +191,8 @@ class MerakiOrganizationHub:
 
         # Short-TTL caches for the org-wide MT reads. There is one coordinator
         # per network hub on an independent timer (no shared refresh tick), so
-        # N back-to-back consumer calls within the TTL must coalesce to ONE API
-        # call via the TTL rather than a per-tick flag. TTL floors at 30s.
+        # Overlapping misses share one task per endpoint. The TTL starts at
+        # request time, so a slow fetch does not skip the next 30-second poll.
         self._org_cache_ttl: float = float(
             max(MIN_SCAN_INTERVAL, DEVICE_TYPE_SCAN_INTERVALS.get(SENSOR_TYPE_MT, 30))
         )
@@ -194,6 +200,8 @@ class MerakiOrganizationHub:
         self._gateway_connections_cache: tuple[float, dict[str, GatewayConnectionData]] | None = (
             None
         )
+        self._sensor_readings_task: asyncio.Task[dict[str, MTDeviceData]] | None = None
+        self._gateway_connections_task: asyncio.Task[dict[str, GatewayConnectionData]] | None = None
 
         # Network hubs managed by this organization hub
         self.network_hubs: dict[str, MerakiNetworkHub] = {}
@@ -449,8 +457,21 @@ class MerakiOrganizationHub:
             if now - fetched_at < self._org_cache_ttl:
                 return cached
 
+        task = self._sensor_readings_task
+        if task is None or task.done():
+            task = self.hass.async_create_task(
+                self._async_fetch_sensor_readings(self.dashboard, now)
+            )
+            task.add_done_callback(_observe_poll_failure)
+            self._sensor_readings_task = task
+        return await asyncio.shield(task)
+
+    async def _async_fetch_sensor_readings(
+        self, dashboard: MerakiApiClient, requested_at: float
+    ) -> dict[str, MTDeviceData]:
+        """Fetch and cache readings on behalf of all waiting hubs."""
         readings = await self.async_api_call(
-            self.dashboard.sensor.getOrganizationSensorReadingsLatest,
+            dashboard.sensor.getOrganizationSensorReadingsLatest,
             self.organization_id,
             priority=API_PRIORITY_HIGH,
             total_pages="all",
@@ -468,7 +489,7 @@ class MerakiOrganizationHub:
             for r in readings
             if isinstance(r, dict) and r.get("serial")
         }
-        self._sensor_readings_cache = (now, result)
+        self._sensor_readings_cache = (requested_at, result)
         return result
 
     async def async_get_all_gateway_connections(
@@ -491,8 +512,21 @@ class MerakiOrganizationHub:
             if now - fetched_at < self._org_cache_ttl:
                 return cached
 
+        task = self._gateway_connections_task
+        if task is None or task.done():
+            task = self.hass.async_create_task(
+                self._async_fetch_gateway_connections(self.dashboard, now)
+            )
+            task.add_done_callback(_observe_poll_failure)
+            self._gateway_connections_task = task
+        return await asyncio.shield(task)
+
+    async def _async_fetch_gateway_connections(
+        self, dashboard: MerakiApiClient, requested_at: float
+    ) -> dict[str, GatewayConnectionData]:
+        """Fetch and cache gateway connections on behalf of all waiting hubs."""
         rows = await self.async_api_call(
-            self.dashboard.sensor.getOrganizationSensorGatewaysConnectionsLatest,
+            dashboard.sensor.getOrganizationSensorGatewaysConnectionsLatest,
             self.organization_id,
             priority=API_PRIORITY_LOW,
             total_pages="all",
@@ -539,7 +573,7 @@ class MerakiOrganizationHub:
                 "rssi": row.get("rssi"),
                 "last_connected_at": row.get("lastConnectedAt") or row.get("lastReportedAt"),
             }
-        self._gateway_connections_cache = (now, result)
+        self._gateway_connections_cache = (requested_at, result)
         return result
 
     @with_standard_retries("setup")
@@ -906,6 +940,19 @@ class MerakiOrganizationHub:
             self._initial_refresh_task.cancel()
             await asyncio.gather(self._initial_refresh_task, return_exceptions=True)
         self._initial_refresh_task = None
+
+        # Shared polls can outlive a cancelled coordinator refresh.
+        pending_polls = [
+            task
+            for task in (self._sensor_readings_task, self._gateway_connections_task)
+            if task is not None and not task.done()
+        ]
+        for task in pending_polls:
+            task.cancel()
+        if pending_polls:
+            await asyncio.gather(*pending_polls, return_exceptions=True)
+        self._sensor_readings_task = None
+        self._gateway_connections_task = None
 
         # Stop rate limiter workers
         await self._rate_limiter.stop()
