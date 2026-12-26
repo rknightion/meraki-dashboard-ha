@@ -41,6 +41,7 @@ from ..types import (
 from ..utils import (
     cache_api_response,
     get_cached_api_response,
+    invalidate_api_cache,
     performance_monitor,
 )
 from ..utils.device_info import device_matches_type
@@ -544,3 +545,5 @@ class MerakiNetworkHub:
         if self.mt_refresh_service and self.mt_refresh_service.is_running:
             await self.mt_refresh_service.async_stop()
             _LOGGER.debug("Stopped MT refresh service for %s", self.hub_name)
+
+        invalidate_api_cache(self._cache_key("alert_profiles", self.config_entry.entry_id))
