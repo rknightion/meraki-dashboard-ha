@@ -67,10 +67,9 @@ control, not the integration's.
 ## Diagnostics downloads
 
 Home Assistant's built-in diagnostics download (Settings → Devices & Services → Meraki Dashboard →
-Download Diagnostics) excludes the API key by name from the config entry data it dumps, but
-includes organization name, network names, device models and counts, and coordinator/entity
-metadata. Treat a diagnostics file as containing your network topology, not as safe to post
-publicly without review.
+Download Diagnostics) reports device models and counts, entity counts, and whether the most recent
+coordinator update succeeded. Hub labels let you match a hub to its coordinator within one report.
+The download does not include your API key. Review the file before sharing it publicly.
 
 ## Logging
 
