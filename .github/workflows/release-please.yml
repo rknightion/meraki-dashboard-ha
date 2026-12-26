@@ -15,7 +15,7 @@ on:
 
 concurrency:
   group: release-please-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions: {}
 
@@ -67,9 +67,10 @@ jobs:
     permissions:
       contents: write # upload release zip and edit release notes
     steps:
-      - name: Checkout code
+      - name: Checkout release tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: refs/tags/${{ needs.release-please.outputs.tag_name }}
           persist-credentials: false
 
       - name: Create integration zip
@@ -98,7 +99,7 @@ jobs:
 
           gh release upload "${TAG_NAME}" "${ZIP_FILE}" --clobber
 
-      - name: Comment on release
+      - name: Add installation instructions to release notes
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NEEDS_RELEASE_PLEASE_OUTPUTS_TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
@@ -106,14 +107,17 @@ jobs:
           TAG_NAME="${NEEDS_RELEASE_PLEASE_OUTPUTS_TAG_NAME}"
 
           gh release view "${TAG_NAME}" --json body -q '.body' > release_body.txt
+          if grep -Eq '^## Installation[[:space:]]*$' release_body.txt; then
+            exit 0
+          fi
 
-          cat >> release_body.txt <<EOF
+          cat >> release_body.txt <<'EOF'
 
           ---
 
           ## Installation
 
-          Download \`meraki_dashboard.zip\` and extract to your Home Assistant \`custom_components\` directory.
+          Download `meraki_dashboard.zip` and extract its contents into `custom_components/meraki_dashboard/` in your Home Assistant configuration directory.
 
           Or use HACS to install this integration.
           EOF
