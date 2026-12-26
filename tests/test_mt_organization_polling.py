@@ -184,15 +184,14 @@ async def test_org_poll_coalescing_cancels_shared_fetch_on_unload(polling_org):
     readings_api.side_effect = get_readings
     poll = asyncio.create_task(org.async_get_all_sensor_readings())
     try:
-        async with asyncio.timeout(5):
-            await entered.wait()
-            unload = asyncio.create_task(org.async_unload())
-            try:
-                with pytest.raises(asyncio.CancelledError):
-                    await asyncio.shield(poll)
-            finally:
-                release.set()
-                await unload
+        await asyncio.wait_for(entered.wait(), timeout=5)
+        unload = asyncio.create_task(org.async_unload())
+        try:
+            with pytest.raises(asyncio.CancelledError):
+                await asyncio.wait_for(asyncio.shield(poll), timeout=2)
+        finally:
+            release.set()
+            await unload
     finally:
         release.set()
         await asyncio.gather(poll, return_exceptions=True)
