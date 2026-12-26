@@ -136,7 +136,6 @@ Comprehensive error handling with decorators:
    - Network configuration
 
 2. **Semi-Static Data** (1 hour)
-   - Device status
    - Configuration changes
    - Network topology
 
@@ -171,7 +170,6 @@ Example: `sensor.q2qv_wxyz_1234_temperature`
 
 ### Intelligent Polling
 - Device-type specific intervals
-- Skips offline devices
 - Prioritizes active metrics
 
 ### Memory Management
