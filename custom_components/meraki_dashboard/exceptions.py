@@ -115,20 +115,6 @@ class ConfigurationError(MerakiError):
         super().__init__(message, config_key=config_key, config_value=safe_value, **context)
 
 
-class DeviceError(MerakiError):
-    """Device-related errors with device context."""
-
-    def __init__(
-        self,
-        message: str,
-        device_serial: str | None = None,
-        device_type: str | None = None,
-        **context: Any,
-    ) -> None:
-        """Initialize device error with device details."""
-        super().__init__(message, device_serial=device_serial, device_type=device_type, **context)
-
-
 # Legacy compatibility - keep these for backward compatibility
 class MerakiApiError(APIError):
     """Legacy alias for APIError."""
@@ -159,69 +145,3 @@ class MerakiRateLimitError(APIError):
         """Initialize rate limit error."""
         super().__init__(message, status_code=429, retry_after=retry_after)
         self.retry_after = retry_after
-
-
-def log_and_raise(error_class: type[MerakiError], message: str, **context: Any) -> None:
-    """Helper to log and raise an error with context.
-
-    This is useful for adding debug context throughout the codebase.
-
-    Args:
-        error_class: The error class to raise
-        message: Error message
-        **context: Additional context for debugging
-
-    Raises:
-        The specified error class
-
-    Example:
-        >>> log_and_raise(
-        ...     DeviceError,
-        ...     "Device not responding",
-        ...     device_serial="Q2XX-XXXX-XXXX",
-        ...     retry_count=3
-        ... )
-    """
-    raise error_class(message, **context)
-
-
-def wrap_api_call(func_name: str, **context: Any):
-    """Decorator to wrap API calls with error handling and logging.
-
-    Args:
-        func_name: Name of the function being called
-        **context: Additional context for debugging
-
-    Example:
-        >>> @wrap_api_call("get_device_info", device_serial="Q2XX-XXXX-XXXX")
-        ... def get_device_info():
-        ...     # API call here
-        ...     pass
-    """
-
-    def decorator(func):
-        def wrapper(*args, **kwargs):
-            try:
-                _LOGGER.debug("Starting API call: %s | Context: %s", func_name, context)
-                result = func(*args, **kwargs)
-                _LOGGER.debug("API call successful: %s", func_name)
-                return result
-            except Exception as e:
-                _LOGGER.debug(
-                    "API call failed: %s | Error: %s | Context: %s",
-                    func_name,
-                    str(e),
-                    context,
-                    exc_info=True,
-                )
-                # Re-raise as APIError with context
-                raise APIError(
-                    f"API call {func_name} failed: {e!s}",
-                    function_name=func_name,
-                    original_error=str(e),
-                    **context,
-                ) from e
-
-        return wrapper
-
-    return decorator

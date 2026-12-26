@@ -1,18 +1,14 @@
 """Tests for enhanced exception classes with debugging support."""
 
-import pytest
-
 from custom_components.meraki_dashboard.exceptions import (
     APIError,
     ConfigurationError,
-    DeviceError,
     # Legacy aliases
     MerakiApiError,
     MerakiAuthenticationError,
     MerakiConnectionError,
     MerakiError,
     MerakiRateLimitError,
-    log_and_raise,
 )
 
 
@@ -105,19 +101,6 @@ class TestConfigurationError:
         assert error.context["config_value"] == "***REDACTED***"
 
 
-class TestDeviceError:
-    """Test the DeviceError class."""
-
-    def test_device_error_creation(self):
-        """Test creating device error with device context."""
-        error = DeviceError(
-            "Device not responding", device_serial="Q2XX-XXXX-XXXX", device_type="MT"
-        )
-
-        assert error.context["device_serial"] == "Q2XX-XXXX-XXXX"
-        assert error.context["device_type"] == "MT"
-
-
 class TestLegacyErrorAliases:
     """Test legacy error aliases for backward compatibility."""
 
@@ -146,22 +129,3 @@ class TestLegacyErrorAliases:
         assert isinstance(error, APIError)
         assert error.status_code == 429
         assert error.context["retry_after"] == 60
-
-
-class TestUtilityFunctions:
-    """Test utility functions for error handling."""
-
-    def test_log_and_raise(self):
-        """Test log_and_raise helper function."""
-        with pytest.raises(DeviceError) as exc_info:
-            log_and_raise(
-                DeviceError,
-                "Device offline",
-                device_serial="Q2XX-XXXX-XXXX",
-                last_seen="2024-01-01T12:00:00Z",
-            )
-
-        error = exc_info.value
-        assert "Device offline" in str(error)
-        assert error.context["device_serial"] == "Q2XX-XXXX-XXXX"
-        assert error.context["last_seen"] == "2024-01-01T12:00:00Z"
