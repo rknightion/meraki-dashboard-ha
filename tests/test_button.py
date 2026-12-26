@@ -3,33 +3,38 @@
 import asyncio
 from datetime import UTC, datetime, timedelta
 from typing import cast
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from freezegun import freeze_time
 from homeassistant.components.button.const import DATA_COMPONENT, ButtonService
 from homeassistant.components.button.const import DOMAIN as BUTTON_DOMAIN
-from homeassistant.const import ATTR_ENTITY_ID
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import ATTR_ENTITY_ID, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant.common import async_fire_time_changed
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.meraki_dashboard.button import (
     MerakiDiscoverDevicesButton,
     MerakiUpdateSensorDataButton,
     async_setup_entry,
 )
+from custom_components.meraki_dashboard.config_flow import MerakiDashboardConfigFlow
 from custom_components.meraki_dashboard.const import (
     CONF_AUTO_DISCOVERY,
+    CONF_MT_REFRESH_ENABLED,
     DEFAULT_BASE_URL,
     DOMAIN,
+    MT_SENSOR_TEMPERATURE,
     SENSOR_TYPE_MT,
 )
 from custom_components.meraki_dashboard.coordinator import MerakiSensorCoordinator
 from custom_components.meraki_dashboard.hubs.network import MerakiNetworkHub
 from custom_components.meraki_dashboard.types import MerakiDeviceData
-from tests.builders import MerakiDeviceBuilder
+from tests.builders import HubBuilder, MerakiDeviceBuilder, SensorDataBuilder
 
 
 @pytest.fixture(name="mock_org_hub")
@@ -275,6 +280,217 @@ class TestMerakiDiscoverDevicesButton:
 
         with pytest.raises(HomeAssistantError, match="discover devices"):
             await press()
+
+    @pytest.mark.usefixtures("enable_custom_integrations")
+    @pytest.mark.parametrize("with_existing_hub", [True, False])
+    async def test_manual_discovery_throttles_repeated_presses_before_inventory_fetch(
+        self, hass: HomeAssistant, with_existing_hub: bool
+    ):
+        """Repeated presses within 30 seconds do not issue organization inventory API calls."""
+        network_id = "synthetic-network-throttle"
+        existing_device = (
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_model("MT11")
+            .with_serial("SYNTHETIC-MT-THROTTLE-1")
+            .with_network_id(network_id)
+            .build()
+        )
+        added_device = (
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_model("MT11")
+            .with_serial("SYNTHETIC-MT-THROTTLE-2")
+            .with_network_id(network_id)
+            .build()
+        )
+        builder = HubBuilder().with_organization("synthetic-organisation").add_network(network_id)
+        sdk = builder.build_mock_api()
+        initial_devices = [existing_device] if with_existing_hub else []
+        sdk.organizations.getOrganizationDevices.return_value = initial_devices
+        sdk.sensor.getOrganizationSensorGatewaysConnectionsLatest = AsyncMock(return_value=[])
+        sdk.sensor.getOrganizationSensorReadingsLatest.return_value = []
+
+        config = builder.build_config_entry(hass)
+        options = dict(config.options)
+        options[CONF_AUTO_DISCOVERY] = False
+        options[CONF_MT_REFRESH_ENABLED] = False
+        entry = MockConfigEntry(
+            domain=DOMAIN,
+            data=dict(config.data),
+            options=options,
+            version=MerakiDashboardConfigFlow.VERSION,
+            minor_version=MerakiDashboardConfigFlow.MINOR_VERSION,
+        )
+        entry.add_to_hass(hass)
+        context = AsyncMock()
+        context.__aenter__.return_value = sdk
+        context.__aexit__.return_value = None
+
+        try:
+            with patch("meraki.aio.AsyncDashboardAPI", return_value=context):
+                assert await hass.config_entries.async_setup(entry.entry_id)
+                await hass.async_block_till_done()
+
+                discover_button_id = er.async_get(hass).async_get_entity_id(
+                    Platform.BUTTON, DOMAIN, f"{entry.entry_id}_discover_devices"
+                )
+                assert discover_button_id is not None
+
+                sdk.organizations.getOrganizationDevices.reset_mock()
+                sdk.organizations.getOrganizationDevices.return_value = [
+                    *initial_devices,
+                    added_device,
+                ]
+
+                with freeze_time(
+                    datetime.now(UTC) + timedelta(seconds=5), real_asyncio=True
+                ) as clock:
+                    # Press within 30s of setup: throttled before calling getOrganizationDevices.
+                    await hass.services.async_call(
+                        BUTTON_DOMAIN,
+                        ButtonService.PRESS,
+                        {ATTR_ENTITY_ID: discover_button_id},
+                        blocking=True,
+                    )
+                    await hass.async_block_till_done()
+                    assert sdk.organizations.getOrganizationDevices.await_count == 0
+
+                    # Press after 30s: performs exactly one organization-wide inventory fetch.
+                    clock.tick(timedelta(seconds=60))
+                    await hass.services.async_call(
+                        BUTTON_DOMAIN,
+                        ButtonService.PRESS,
+                        {ATTR_ENTITY_ID: discover_button_id},
+                        blocking=True,
+                    )
+                    await hass.async_block_till_done()
+                    assert sdk.organizations.getOrganizationDevices.await_count == 1
+
+                    # Repeat press within 30s of the completed discovery: zero extra API calls.
+                    clock.tick(timedelta(seconds=10))
+                    await hass.services.async_call(
+                        BUTTON_DOMAIN,
+                        ButtonService.PRESS,
+                        {ATTR_ENTITY_ID: discover_button_id},
+                        blocking=True,
+                    )
+                    await hass.async_block_till_done()
+                    assert sdk.organizations.getOrganizationDevices.await_count == 1
+        finally:
+            if entry.state is ConfigEntryState.LOADED:
+                assert await hass.config_entries.async_unload(entry.entry_id)
+                await hass.async_block_till_done()
+
+    @pytest.mark.usefixtures("enable_custom_integrations")
+    async def test_manual_discovery_coalesces_concurrent_presses(self, hass: HomeAssistant):
+        """Concurrent presses share a single in-flight discovery and one inventory request."""
+        network_id = "synthetic-network-concurrent"
+        existing_device = (
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_model("MT11")
+            .with_serial("SYNTHETIC-MT-CONCURRENT-1")
+            .with_network_id(network_id)
+            .build()
+        )
+        added_device = (
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_model("MT11")
+            .with_serial("SYNTHETIC-MT-CONCURRENT-2")
+            .with_network_id(network_id)
+            .build()
+        )
+        builder = HubBuilder().with_organization("synthetic-organisation").add_network(network_id)
+        sdk = builder.build_mock_api()
+        sdk.organizations.getOrganizationDevices.return_value = [existing_device]
+        sdk.sensor.getOrganizationSensorGatewaysConnectionsLatest = AsyncMock(return_value=[])
+        temp = (
+            SensorDataBuilder()
+            .with_serial(added_device["serial"])
+            .with_metric(MT_SENSOR_TEMPERATURE)
+            .with_current_timestamp()
+        )
+        sdk.sensor.getOrganizationSensorReadingsLatest.return_value = [
+            temp.build_api_device(temp.build_api_reading(celsius=20.0))
+        ]
+
+        config = builder.build_config_entry(hass)
+        options = dict(config.options)
+        options[CONF_AUTO_DISCOVERY] = False
+        options[CONF_MT_REFRESH_ENABLED] = False
+        entry = MockConfigEntry(
+            domain=DOMAIN,
+            data=dict(config.data),
+            options=options,
+            version=MerakiDashboardConfigFlow.VERSION,
+            minor_version=MerakiDashboardConfigFlow.MINOR_VERSION,
+        )
+        entry.add_to_hass(hass)
+        context = AsyncMock()
+        context.__aenter__.return_value = sdk
+        context.__aexit__.return_value = None
+
+        try:
+            with patch("meraki.aio.AsyncDashboardAPI", return_value=context):
+                assert await hass.config_entries.async_setup(entry.entry_id)
+                await hass.async_block_till_done()
+
+                discover_button_id = er.async_get(hass).async_get_entity_id(
+                    Platform.BUTTON, DOMAIN, f"{entry.entry_id}_discover_devices"
+                )
+                assert discover_button_id is not None
+
+                sdk.organizations.getOrganizationDevices.reset_mock()
+
+                entered = asyncio.Event()
+                release = asyncio.Event()
+
+                async def _slow_inventory(*_args, **_kwargs):
+                    entered.set()
+                    await release.wait()
+                    return [existing_device, added_device]
+
+                sdk.organizations.getOrganizationDevices.side_effect = _slow_inventory
+
+                with freeze_time(datetime.now(UTC) + timedelta(minutes=1), real_asyncio=True):
+                    press_one = hass.async_create_task(
+                        hass.services.async_call(
+                            BUTTON_DOMAIN,
+                            ButtonService.PRESS,
+                            {ATTR_ENTITY_ID: discover_button_id},
+                            blocking=True,
+                        )
+                    )
+                    await asyncio.wait_for(entered.wait(), timeout=2)
+
+                    press_two = hass.async_create_task(
+                        hass.services.async_call(
+                            BUTTON_DOMAIN,
+                            ButtonService.PRESS,
+                            {ATTR_ENTITY_ID: discover_button_id},
+                            blocking=True,
+                        )
+                    )
+                    await asyncio.sleep(0)
+                    release.set()
+
+                    await asyncio.wait_for(asyncio.gather(press_one, press_two), timeout=5)
+                    await hass.async_block_till_done()
+
+                assert sdk.organizations.getOrganizationDevices.await_count == 1
+                hub = hass.data[DOMAIN][entry.entry_id]["network_hubs"][
+                    f"{network_id}_{SENSOR_TYPE_MT}"
+                ]
+                assert {device["serial"] for device in hub.devices} == {
+                    existing_device["serial"],
+                    added_device["serial"],
+                }
+        finally:
+            if entry.state is ConfigEntryState.LOADED:
+                assert await hass.config_entries.async_unload(entry.entry_id)
+                await hass.async_block_till_done()
 
 
 class TestButtonSetup:

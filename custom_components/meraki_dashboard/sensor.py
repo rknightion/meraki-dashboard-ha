@@ -7,6 +7,7 @@ from typing import Any, cast
 
 from homeassistant.components.sensor import PLATFORM_SCHEMA, SensorEntity
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -25,6 +26,7 @@ from .devices.organization import (
     NETWORK_HUB_SENSOR_DESCRIPTIONS,
     ORG_HUB_SENSOR_DESCRIPTIONS,
 )
+from .entities.base import PlatformEntityTracker
 from .entities.factory import (
     EntityFactory,
     create_device_entity,
@@ -56,7 +58,7 @@ async def async_setup_entry(
     # Get the domain data
     domain_data = hass.data[DOMAIN][config_entry.entry_id]
     organization_hub = domain_data["organization_hub"]
-    added_unique_ids: set[str] = set()
+    entity_tracker = PlatformEntityTracker[SensorEntity](hass, Platform.SENSOR)
 
     def _collect_entities(*, include_org: bool) -> list[SensorEntity]:
         candidates: list[SensorEntity] = []
@@ -94,15 +96,7 @@ async def async_setup_entry(
             if network_hub.device_type == SENSOR_TYPE_MT:
                 _collect_mt_sensors(hass, network_hub, config_entry, candidates)
 
-        new_entities: list[SensorEntity] = []
-        for entity in candidates:
-            unique_id = entity.unique_id
-            if unique_id is not None and unique_id in added_unique_ids:
-                continue
-            if unique_id is not None:
-                added_unique_ids.add(unique_id)
-            new_entities.append(entity)
-        return new_entities
+        return entity_tracker.filter_new(candidates)
 
     def _log_button_deprecation(entities_to_check: list[SensorEntity]) -> None:
         if any(entity.entity_description.key == MT_SENSOR_BUTTON for entity in entities_to_check):

@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, cast
 
 from homeassistant.components.event import EventDeviceClass, EventEntity, EventEntityDescription
+from homeassistant.const import Platform
 from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
@@ -18,7 +19,7 @@ from .const import (
     SENSOR_TYPE_MT,
     SIGNAL_DEVICES_DISCOVERED,
 )
-from .entities.base import MerakiCoordinatorEntity
+from .entities.base import MerakiCoordinatorEntity, PlatformEntityTracker
 from .entities.factory import EntityFactory
 from .services import EventFilter, EventSubscriber
 from .utils.device_info import should_create_entity
@@ -46,7 +47,7 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up physical button press entities for this config entry."""
-    added_unique_ids: set[str] = set()
+    entity_tracker = PlatformEntityTracker[EventEntity](hass, Platform.EVENT)
 
     def _collect_entities() -> list[EventEntity]:
         candidates = [
@@ -66,15 +67,7 @@ async def async_setup_entry(
             # Use model capabilities alone. A button can be idle at setup.
             if device.get("serial") and should_create_entity(device, MT_SENSOR_BUTTON)
         ]
-        new_entities: list[EventEntity] = []
-        for entity in candidates:
-            unique_id = entity.unique_id
-            if unique_id is not None and unique_id in added_unique_ids:
-                continue
-            if unique_id is not None:
-                added_unique_ids.add(unique_id)
-            new_entities.append(entity)
-        return new_entities
+        return entity_tracker.filter_new(candidates)
 
     async_add_entities(_collect_entities())
 

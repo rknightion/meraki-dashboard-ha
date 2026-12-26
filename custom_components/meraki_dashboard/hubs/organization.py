@@ -210,6 +210,7 @@ class MerakiOrganizationHub:
 
         # Network hubs managed by this organization hub
         self._sensor_inventory_lock = asyncio.Lock()
+        self._last_inventory_discovery_time: datetime | None = None
         self.network_hubs: dict[str, MerakiNetworkHub] = {}
 
         # Assurance polling state
@@ -698,10 +699,36 @@ class MerakiOrganizationHub:
                         cast("MerakiDeviceData", device)
                     )
             cache_api_response(cache_key, devices_by_network, ttl=_SENSOR_INVENTORY_CACHE_TTL)
+            self._last_inventory_discovery_time = datetime.now(UTC)
             return devices_by_network
 
+    def should_discover_inventory(self) -> bool:
+        """Return True when the discovery throttle permits a fresh org-wide inventory fetch."""
+        from .network import MIN_DISCOVERY_INTERVAL_SECONDS
+
+        if self._sensor_inventory_lock.locked():
+            return False
+        if self._last_inventory_discovery_time is None:
+            return True
+        elapsed = (datetime.now(UTC) - self._last_inventory_discovery_time).total_seconds()
+        return elapsed >= MIN_DISCOVERY_INTERVAL_SECONDS
+
+    def has_untracked_mt_networks(self, network_hubs: Mapping[str, Any]) -> bool:
+        """Return True if any organization network does not yet have an MT hub."""
+        enabled_device_types = self.config_entry.options.get(
+            "enabled_device_types", [SENSOR_TYPE_MT]
+        )
+        if SENSOR_TYPE_MT not in enabled_device_types:
+            return False
+        return any(
+            f"{network['id']}_{SENSOR_TYPE_MT}" not in network_hubs for network in self.networks
+        )
+
     async def async_create_network_hubs(
-        self, *, refresh: bool = True
+        self,
+        *,
+        refresh: bool = True,
+        devices_by_network: dict[str, list[MerakiDeviceData]] | None = None,
     ) -> dict[str, MerakiNetworkHub]:
         """Create network hubs for each network with MT devices not yet tracked.
 
@@ -720,12 +747,13 @@ class MerakiOrganizationHub:
         if SENSOR_TYPE_MT not in enabled_device_types:
             return self.network_hubs
 
-        try:
-            devices_by_network = await self.async_get_sensor_inventory(refresh=refresh)
-        except (ConfigEntryAuthFailed, ConfigEntryNotReady):
-            raise
-        except Exception as err:
-            raise ConfigEntryNotReady("Unable to fetch Meraki sensor inventory") from err
+        if devices_by_network is None:
+            try:
+                devices_by_network = await self.async_get_sensor_inventory(refresh=refresh)
+            except (ConfigEntryAuthFailed, ConfigEntryNotReady):
+                raise
+            except Exception as err:
+                raise ConfigEntryNotReady("Unable to fetch Meraki sensor inventory") from err
 
         created_count = 0
         domain_hubs: dict[str, MerakiNetworkHub] | None = None

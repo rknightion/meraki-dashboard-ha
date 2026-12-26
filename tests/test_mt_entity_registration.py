@@ -1073,3 +1073,164 @@ async def test_dynamic_mt_discovery_all_networks_initially_empty(hass: HomeAssis
         if entry.state is ConfigEntryState.LOADED:
             assert await hass.config_entries.async_unload(entry.entry_id)
             await hass.async_block_till_done()
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+async def test_removed_mt_sensor_reregisters_when_it_returns_without_reload(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+):
+    """Sensors removed by orphan cleanup re-register across all platforms when they return."""
+    org_id = "synthetic-organisation"
+    network_id = "synthetic-network-returning"
+    stay_serial = "SYNTHETIC-MT-STAY"
+    returning_mt40_serial = "SYNTHETIC-MT-RETURN-MT40"
+    returning_mt30_serial = "SYNTHETIC-MT-RETURN-MT30"
+
+    stay_device = _mt_device(stay_serial, "MT11", network_id)
+    returning_mt40 = _mt_device(returning_mt40_serial, "MT40", network_id)
+    returning_mt30 = _mt_device(returning_mt30_serial, "MT30", network_id)
+
+    builder = HubBuilder().with_organization(org_id).add_network(network_id, "Returning Network")
+    sdk = builder.build_mock_api()
+    sdk.organizations.getOrganizationDevices.return_value = [
+        stay_device,
+        returning_mt40,
+        returning_mt30,
+    ]
+    sdk.sensor.getOrganizationSensorGatewaysConnectionsLatest = AsyncMock(return_value=[])
+
+    def _readings_for(include_returning: bool) -> list[dict[str, object]]:
+        stay_temp = (
+            SensorDataBuilder()
+            .with_serial(stay_serial)
+            .with_metric(MT_SENSOR_TEMPERATURE)
+            .with_current_timestamp()
+        )
+        rows = [stay_temp.build_api_device(stay_temp.build_api_reading(celsius=21.0))]
+        if include_returning:
+            mt40_builder = SensorDataBuilder().with_serial(returning_mt40_serial)
+            mt30_builder = SensorDataBuilder().with_serial(returning_mt30_serial)
+            rows.extend(
+                [
+                    mt40_builder.build_api_device(
+                        mt40_builder.with_metric(MT_SENSOR_REAL_POWER)
+                        .with_current_timestamp()
+                        .build_api_reading(draw=50.0),
+                        mt40_builder.with_metric(MT_SENSOR_DOWNSTREAM_POWER)
+                        .with_current_timestamp()
+                        .build_api_reading(enabled=True),
+                        mt40_builder.with_metric(MT_SENSOR_REMOTE_LOCKOUT_SWITCH)
+                        .with_current_timestamp()
+                        .build_api_reading(locked=False),
+                    ),
+                    mt30_builder.build_api_device(
+                        mt30_builder.with_metric(MT_SENSOR_BATTERY)
+                        .with_current_timestamp()
+                        .build_api_reading(percentage=88),
+                    ),
+                ]
+            )
+        return rows
+
+    sdk.sensor.getOrganizationSensorReadingsLatest.return_value = _readings_for(True)
+
+    config = builder.build_config_entry(hass)
+    options = dict(config.options)
+    options[CONF_AUTO_DISCOVERY] = False
+    options[CONF_MT_REFRESH_ENABLED] = False
+    options[CONF_MT40_OUTLET_CONTROL] = True
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data=dict(config.data),
+        options=options,
+        version=MerakiDashboardConfigFlow.VERSION,
+        minor_version=MerakiDashboardConfigFlow.MINOR_VERSION,
+    )
+    entry.add_to_hass(hass)
+    context = AsyncMock()
+    context.__aenter__.return_value = sdk
+    context.__aexit__.return_value = None
+
+    try:
+        with patch("meraki.aio.AsyncDashboardAPI", return_value=context):
+            assert await hass.config_entries.async_setup(entry.entry_id)
+            await hass.async_block_till_done()
+
+            entry_data = hass.data[DOMAIN][entry.entry_id]
+            initial_org_hub = entry_data["organization_hub"]
+            hub_id = f"{network_id}_{SENSOR_TYPE_MT}"
+            coordinator = entry_data["coordinators"][hub_id]
+            discover_button_id = er.async_get(hass).async_get_entity_id(
+                Platform.BUTTON, DOMAIN, f"{entry.entry_id}_discover_devices"
+            )
+            assert discover_button_id is not None
+
+            mt40_uid = f"{entry.entry_id}_{returning_mt40_serial}"
+            mt30_uid = f"{entry.entry_id}_{returning_mt30_serial}"
+            expected_mt40_entities = {
+                (Platform.SENSOR, f"{mt40_uid}_{MT_SENSOR_REAL_POWER}"),
+                (Platform.SENSOR, f"{mt40_uid}_{MT_SENSOR_ALERT_THRESHOLDS}"),
+                (Platform.BINARY_SENSOR, f"{mt40_uid}_{MT_SENSOR_DOWNSTREAM_POWER}"),
+                (Platform.BINARY_SENSOR, f"{mt40_uid}_{MT_SENSOR_THRESHOLD_EXCEEDED}"),
+                (Platform.SWITCH, f"{mt40_uid}_{MT_SWITCH_OUTLET}"),
+            }
+            expected_mt30_entities = {
+                (Platform.SENSOR, f"{mt30_uid}_{MT_SENSOR_BATTERY}"),
+                (Platform.BINARY_SENSOR, f"{mt30_uid}_{MT_SENSOR_THRESHOLD_EXCEEDED}"),
+                (Platform.EVENT, f"{mt30_uid}_{MT_EVENT_BUTTON_PRESS}"),
+            }
+            assert expected_mt40_entities.issubset(
+                _device_entity_keys(hass, entry.entry_id, returning_mt40_serial)
+            )
+            assert expected_mt30_entities.issubset(
+                _device_entity_keys(hass, entry.entry_id, returning_mt30_serial)
+            )
+
+            # Remove both sensors for two discovery + cleanup cycles so orphan cleanup deletes them.
+            sdk.organizations.getOrganizationDevices.return_value = [stay_device]
+            sdk.sensor.getOrganizationSensorReadingsLatest.return_value = _readings_for(False)
+
+            with freeze_time(datetime.now(UTC) + timedelta(minutes=1), real_asyncio=True) as clock:
+                for _ in range(2):
+                    await hass.services.async_call(
+                        BUTTON_DOMAIN,
+                        ButtonService.PRESS,
+                        {ATTR_ENTITY_ID: discover_button_id},
+                        blocking=True,
+                    )
+                    await coordinator.async_refresh()
+                    await hass.async_block_till_done()
+                    clock.tick(timedelta(minutes=1))
+
+                assert _device_entity_keys(hass, entry.entry_id, returning_mt40_serial) == set()
+                assert _device_entity_keys(hass, entry.entry_id, returning_mt30_serial) == set()
+
+                # Return both sensors and discover again without reloading the config entry.
+                sdk.organizations.getOrganizationDevices.return_value = [
+                    stay_device,
+                    returning_mt40,
+                    returning_mt30,
+                ]
+                sdk.sensor.getOrganizationSensorReadingsLatest.return_value = _readings_for(True)
+
+                await hass.services.async_call(
+                    BUTTON_DOMAIN,
+                    ButtonService.PRESS,
+                    {ATTR_ENTITY_ID: discover_button_id},
+                    blocking=True,
+                )
+                await hass.async_block_till_done()
+
+            assert entry.state is ConfigEntryState.LOADED
+            assert hass.data[DOMAIN][entry.entry_id]["organization_hub"] is initial_org_hub
+            assert expected_mt40_entities.issubset(
+                _device_entity_keys(hass, entry.entry_id, returning_mt40_serial)
+            )
+            assert expected_mt30_entities.issubset(
+                _device_entity_keys(hass, entry.entry_id, returning_mt30_serial)
+            )
+            assert "does not generate unique IDs" not in caplog.text
+    finally:
+        if entry.state is ConfigEntryState.LOADED:
+            assert await hass.config_entries.async_unload(entry.entry_id)
+            await hass.async_block_till_done()

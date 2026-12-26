@@ -6,6 +6,7 @@ from typing import Any, cast
 
 from homeassistant.components.switch import SwitchDeviceClass, SwitchEntity, SwitchEntityDescription
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -22,7 +23,7 @@ from .const import (
 )
 from .coordinator import MerakiSensorCoordinator
 from .data.transformers import transformer_registry
-from .entities.base import MerakiCoordinatorEntity
+from .entities.base import MerakiCoordinatorEntity, PlatformEntityTracker
 from .entities.factory import EntityFactory
 from .utils.mt_readings import is_fresh_reading
 
@@ -34,7 +35,7 @@ async def async_setup_entry(
     if config_entry.options.get(CONF_MT40_OUTLET_CONTROL) is not True:
         return
 
-    added_unique_ids: set[str] = set()
+    entity_tracker = PlatformEntityTracker[SwitchEntity](hass, Platform.SWITCH)
 
     def _collect_entities() -> list[SwitchEntity]:
         candidates = [
@@ -49,15 +50,7 @@ async def async_setup_entry(
             for device in coordinator.network_hub.devices
             if device.get("serial") and device.get("model") == "MT40"
         ]
-        new_entities: list[SwitchEntity] = []
-        for entity in candidates:
-            unique_id = entity.unique_id
-            if unique_id is not None and unique_id in added_unique_ids:
-                continue
-            if unique_id is not None:
-                added_unique_ids.add(unique_id)
-            new_entities.append(entity)
-        return new_entities
+        return entity_tracker.filter_new(candidates)
 
     async_add_entities(_collect_entities())
 

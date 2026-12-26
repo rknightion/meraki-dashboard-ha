@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any, cast
 
@@ -16,10 +17,17 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from . import async_setup_network_hub_runtime
 from .const import DOMAIN, SIGNAL_DEVICES_DISCOVERED
 from .entities.base import MerakiButtonEntity
+from .hubs.network import MIN_DISCOVERY_INTERVAL_SECONDS, MerakiNetworkHub
 from .hubs.organization import MerakiOrganizationHub
 from .utils.device_info import DeviceInfoBuilder
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _observe_discovery_failure(task: asyncio.Task[None]) -> None:
+    """Retrieve any failure even if all shielded button waiters were cancelled."""
+    if not task.cancelled():
+        task.exception()
 
 
 async def async_setup_entry(
@@ -145,6 +153,7 @@ class MerakiDiscoverDevicesButton(MerakiButtonEntity):
         self.org_hub = org_hub
         self._config_entry = config_entry
         self.hass = org_hub.hass
+        self._discovery_task: asyncio.Task[None] | None = None
 
         # Initialize parent with domain data
         domain_data = self.hass.data[DOMAIN][config_entry.entry_id]
@@ -164,6 +173,21 @@ class MerakiDiscoverDevicesButton(MerakiButtonEntity):
 
     async def async_press(self) -> None:
         """Handle button press to discover devices."""
+        task = self._discovery_task
+        if task is None or task.done():
+            task = self.hass.async_create_task(self._async_run_discovery())
+
+            def _cleanup(finished: asyncio.Task[None]) -> None:
+                if self._discovery_task is finished:
+                    self._discovery_task = None
+                _observe_discovery_failure(finished)
+
+            task.add_done_callback(_cleanup)
+            self._discovery_task = task
+        await asyncio.shield(task)
+
+    async def _async_run_discovery(self) -> None:
+        """Execute one throttled, organization-wide manual discovery pass."""
         try:
             _LOGGER.info("Manual organization-wide device discovery requested")
 
@@ -172,17 +196,45 @@ class MerakiDiscoverDevicesButton(MerakiButtonEntity):
             network_hubs = domain_data.get("network_hubs", {})
             is_real_org_hub = isinstance(self.org_hub, MerakiOrganizationHub)
 
-            if is_real_org_hub:
-                await self.org_hub.async_get_sensor_inventory(refresh=True)
-
+            existing_hubs = list(network_hubs.values())
             existing_hub_ids = set(network_hubs)
+            has_untracked = is_real_org_hub and self.org_hub.has_untracked_mt_networks(network_hubs)
+
+            if not existing_hubs and not has_untracked:
+                _LOGGER.warning("No network hubs found for device discovery")
+                return
+
+            eligible_hubs = [
+                hub
+                for hub in existing_hubs
+                if not isinstance(hub, MerakiNetworkHub) or hub._should_discover_devices()
+            ]
+            can_refresh_inventory = is_real_org_hub and self.org_hub.should_discover_inventory()
+            can_discover_untracked = has_untracked and can_refresh_inventory
+
+            if not eligible_hubs and not can_discover_untracked:
+                _LOGGER.debug(
+                    "Manual device discovery skipped: discovery throttle (%ds) is active",
+                    MIN_DISCOVERY_INTERVAL_SECONDS,
+                )
+                return
+
+            inventory = None
+            if is_real_org_hub:
+                inventory = await self.org_hub.async_get_sensor_inventory(
+                    refresh=can_refresh_inventory
+                )
+
             discovery_count = 0
-            for network_hub in list(network_hubs.values()):
+            for network_hub in eligible_hubs:
                 await network_hub._async_discover_devices(manual=True)
                 discovery_count += 1
 
-            if is_real_org_hub:
-                all_hubs = await self.org_hub.async_create_network_hubs(refresh=False)
+            if can_discover_untracked:
+                all_hubs = await self.org_hub.async_create_network_hubs(
+                    refresh=False,
+                    devices_by_network=inventory,
+                )
                 new_hubs = {
                     hub_id: hub
                     for hub_id, hub in all_hubs.items()
@@ -202,10 +254,6 @@ class MerakiDiscoverDevicesButton(MerakiButtonEntity):
                         f"{SIGNAL_DEVICES_DISCOVERED}_{self._config_entry.entry_id}",
                     )
                     discovery_count += len(new_hubs)
-
-            if discovery_count == 0:
-                _LOGGER.warning("No network hubs found for device discovery")
-                return
 
             _LOGGER.info("Completed device discovery for %d network hubs", discovery_count)
 

@@ -11,6 +11,7 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntityDescription,
 )
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -24,7 +25,7 @@ from .const import (
     SIGNAL_DEVICES_DISCOVERED,
 )
 from .coordinator import MerakiSensorCoordinator
-from .entities.base import MerakiBinarySensorEntity
+from .entities.base import MerakiBinarySensorEntity, PlatformEntityTracker
 from .entities.factory import EntityFactory
 from .utils import should_create_entity
 from .utils.mt_readings import is_fresh_reading
@@ -76,7 +77,7 @@ async def async_setup_entry(
 
     # Get the domain data
     domain_data = hass.data[DOMAIN][config_entry.entry_id]
-    added_unique_ids: set[str] = set()
+    entity_tracker = PlatformEntityTracker[BinarySensorEntity](hass, Platform.BINARY_SENSOR)
 
     def _collect_entities() -> list[BinarySensorEntity]:
         candidates: list[BinarySensorEntity] = []
@@ -108,15 +109,7 @@ async def async_setup_entry(
                 network_hub,
             )
 
-        new_entities: list[BinarySensorEntity] = []
-        for entity in candidates:
-            unique_id = entity.unique_id
-            if unique_id is not None and unique_id in added_unique_ids:
-                continue
-            if unique_id is not None:
-                added_unique_ids.add(unique_id)
-            new_entities.append(entity)
-        return new_entities
+        return entity_tracker.filter_new(candidates)
 
     entities = _collect_entities()
     _LOGGER.debug("Created %d binary sensor entities", len(entities))

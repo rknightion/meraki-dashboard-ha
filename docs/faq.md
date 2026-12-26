@@ -154,20 +154,26 @@ After setup, you'll see your hubs in **Settings → Devices & Services**:
 ### Can I control individual hubs?
 
 You can configure intervals for each hub. The organisation device provides **Update sensor data**
-and **Discover devices** buttons for all existing hubs. A failed manual update or discovery
+and **Discover devices** buttons across your organisation. A failed manual update or discovery
 reports an error in Home Assistant; check the integration logs for details. A manual update can
 use cached readings, as described in [API Optimization](api-optimization.md#tiered-refresh-system).
-The buttons are unavailable when there are no coordinators or network hubs respectively.
+**Update sensor data** is unavailable when there are no coordinators, and **Discover devices** is
+unavailable when there are neither network hubs nor networks in the organisation.
 
 ### What if I add new devices or networks?
 
-Auto-discovery checks existing hubs at the configured interval. You can also use the organisation
-device's **Discover devices** button, even when auto-discovery is off. It skips a hub if discovery
-is already running or completed less than 30 seconds ago.
+Auto-discovery checks existing hubs at the configured interval and registers entities for newly
+found MT sensors without reloading the integration. You can also press the organisation device's
+**Discover devices** button, even when auto-discovery is off.
 
-Discovery updates the inventory of an existing hub but does not create entities for newly found
-sensors. It does not create hubs for networks that had no MT sensors at setup. Reload the
-integration to create the hubs and entities. If you selected specific devices, include the new
+Manual discovery skips hubs where discovery is already running or completed less than 30 seconds
+ago, skips repeated organisation-wide inventory fetches within 30 seconds, and shares one in-flight
+run across concurrent presses. When eligible, it updates existing hubs, creates hubs for previously
+empty networks in the organisation that now have MT sensors, and registers new entities without
+reloading the integration.
+
+If you create a new network in Meraki Dashboard after setup, reload the integration so the
+organisation hub picks up the new network list. If you selected specific devices, include the new
 sensors under **Configure** as well.
 
 ### Can I disable specific hubs?
