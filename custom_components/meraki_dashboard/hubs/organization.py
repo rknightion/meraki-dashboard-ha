@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import threading
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, cast
 
@@ -357,14 +358,14 @@ class MerakiOrganizationHub:
         response = getattr(err, "response", None)
         headers = getattr(response, "headers", None)
         retry_after: float | None = None
-        if isinstance(headers, dict):
+        if isinstance(headers, Mapping):
             raw = headers.get("Retry-After") or headers.get("retry-after")
             if raw is not None:
                 try:
                     retry_after = float(raw)
                 except (ValueError, TypeError):
                     retry_after = None
-        if retry_after is None or retry_after < 0:
+        if retry_after is None or math.isnan(retry_after) or retry_after < 0:
             retry_after = float(cap_seconds)
         # Cap so a hostile/huge header can never stall the coordinator.
         return min(retry_after, float(cap_seconds))
