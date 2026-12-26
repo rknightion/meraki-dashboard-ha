@@ -1,14 +1,31 @@
 """Extended error handling tests using pytest-homeassistant."""
 
 import asyncio
+import inspect
 
 import pytest
 from meraki.exceptions import APIError
 
-from custom_components.meraki_dashboard.utils.error_handling import (
-    handle_api_errors,
-)
+from custom_components.meraki_dashboard.utils.error_handling import api_retry, handle_api_errors
 from custom_components.meraki_dashboard.utils.retry import with_standard_retries
+
+
+@pytest.mark.filterwarnings("error:.*asyncio\\.iscoroutinefunction.*:DeprecationWarning")
+@pytest.mark.parametrize("decorate", [handle_api_errors(), api_retry()], ids=["handle", "retry"])
+async def test_coroutine_dispatch_without_deprecation(decorate):
+    """Both decorators preserve sync and async dispatch without deprecated detection."""
+
+    @decorate
+    def sync_call(value):
+        return f"sync {value}"
+
+    @decorate
+    async def async_call(value):
+        return f"async {value}"
+
+    assert sync_call("result") == "sync result"
+    assert inspect.iscoroutinefunction(async_call)
+    assert await async_call("result") == "async result"
 
 
 class TestHandleAPIErrors:
