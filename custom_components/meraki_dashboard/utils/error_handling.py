@@ -35,6 +35,9 @@ from ..types import NamedCallable
 
 _LOGGER = logging.getLogger(__name__)
 
+# Keep SDK error translation but never turn a failed operation into a result.
+RAISE_ON_ERROR = object()
+
 # Type variable for decorated functions
 F = TypeVar("F", bound=NamedCallable[..., Any])
 
@@ -49,7 +52,7 @@ def handle_api_errors(
     """Decorator to handle API errors consistently.
 
     Args:
-        default_return: Value to return if an error occurs (None by default)
+        default_return: Fallback value (None by default), or RAISE_ON_ERROR to propagate.
         log_errors: Whether to log errors (True by default)
         reraise_on: Tuple of exception types to reraise instead of handling
         convert_auth_errors: Convert 401/403 errors to ConfigEntryAuthFailed
@@ -121,6 +124,8 @@ def handle_api_errors(
                         convert_connection_errors,
                     )
                 else:
+                    if default_return is RAISE_ON_ERROR:
+                        raise
                     # Wrap unexpected error with enhanced context
                     enhanced_error = APIError(
                         f"Unexpected error in {func.__name__}: {err!s}",
@@ -184,6 +189,8 @@ def handle_api_errors(
                         convert_connection_errors,
                     )
                 else:
+                    if default_return is RAISE_ON_ERROR:
+                        raise
                     # Log unexpected error with enhanced context
                     _LOGGER.debug(
                         "Unexpected error in %s: %s",
@@ -313,6 +320,8 @@ def _handle_meraki_api_error(
         # Generic MerakiApiError
         if log_errors:
             _LOGGER.error("API error in %s: %s", func_name, err)
+        if default_return is RAISE_ON_ERROR:
+            raise  # noqa: PLE0704 - Preserve the original failure from the wrapper.
     return default_return
 
 

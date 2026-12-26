@@ -90,48 +90,42 @@ class TestIntegrationSetupWithBuilders:
         assert config_entry.entry_id in hass.data[DOMAIN]
         assert helper.get_organization_hub() is not None
 
-    @pytest.mark.asyncio
-    async def test_setup_with_api_error(self, hass: HomeAssistant):
-        """Test setup with API error."""
-        from unittest.mock import MagicMock, patch
+    @pytest.mark.usefixtures("enable_custom_integrations")
+    async def test_setup_with_api_error(self, hass: HomeAssistant, api_error_500):
+        """An organisation lookup failure closes the session and schedules a setup retry."""
+        from unittest.mock import AsyncMock, patch
 
-        from meraki.exceptions import APIError
+        from homeassistant.config_entries import ConfigEntryState
+        from pytest_homeassistant.common import MockConfigEntry
 
-        helper = IntegrationTestHelper(hass)
+        from custom_components.meraki_dashboard.config_flow import MerakiDashboardConfigFlow
+        from tests.builders import HubBuilder
 
-        # Create a mock response for APIError
-        mock_response = MagicMock()
-        mock_response.status_code = 500
-        mock_response.text = '{"message": "Internal Server Error"}'
-
-        # Create mock API that raises APIError on getOrganization
-        mock_api = MagicMock()
-        mock_api.organizations = MagicMock()
-        mock_api.organizations.getOrganization.side_effect = APIError(
-            {
-                "message": "Internal Server Error",
-                "status": 500,
-                "operation": "getOrganization",
-                "tags": ["organizations"],
-            },
-            mock_response,
+        builder = HubBuilder().with_organization("synthetic-organisation")
+        config = builder.build_config_entry(hass)
+        entry = MockConfigEntry(
+            domain=DOMAIN,
+            data=dict(config.data),
+            options=dict(config.options),
+            version=MerakiDashboardConfigFlow.VERSION,
+            minor_version=MerakiDashboardConfigFlow.MINOR_VERSION,
         )
-        # Set up other required mocks
-        mock_api.organizations.getOrganizationNetworks.return_value = []
-        mock_api.organizations.getOrganizationDevices.return_value = []
-        mock_api.organizations.getOrganizationDevicesAvailabilities.return_value = []
-        mock_api.organizations.getOrganizationDevicesStatusesOverview.return_value = {
-            "counts": {"byStatus": {}}
-        }
-
-        # Setup should fail when the organization lookup errors.
-        with (
-            patch(
-                "tests.builders.integration_helper.HubBuilder.build_mock_api", return_value=mock_api
-            ),
-            pytest.raises(RuntimeError, match="Failed to set up integration"),
-        ):
-            await helper.setup_meraki_integration(organization_id="123456")
+        entry.add_to_hass(hass)
+        sdk = builder.build_mock_api()
+        sdk.organizations.getOrganization.side_effect = api_error_500
+        context = AsyncMock()
+        context.__aenter__.return_value = sdk
+        entry_id = entry.entry_id
+        try:
+            with patch("meraki.aio.AsyncDashboardAPI", return_value=context):
+                assert not await hass.config_entries.async_setup(entry_id)
+            sdk.organizations.getOrganization.assert_awaited()
+            assert entry.state is ConfigEntryState.SETUP_RETRY
+            assert entry_id not in hass.data.get(DOMAIN, {})
+            context.__aexit__.assert_awaited_once()
+        finally:
+            if entry.state in (ConfigEntryState.SETUP_RETRY, ConfigEntryState.LOADED):
+                await hass.config_entries.async_unload(entry_id)
 
     @pytest.mark.asyncio
     async def test_unload_integration(self, hass: HomeAssistant):

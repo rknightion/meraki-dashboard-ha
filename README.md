@@ -142,7 +142,8 @@ logger:
 ### Common issues
 
 - **No devices found:** Confirm the API key has organisation-level access, MT devices are online in Meraki Dashboard and they have reported data recently.
-- **Authentication errors:** Regenerate the API key in Meraki Dashboard and reconfigure the integration.
+- **Authentication errors:** If Meraki rejects the API key during setup or polling, follow the Home Assistant reauthentication prompt to enter a valid key.
+- **Connection errors:** Home Assistant retries setup automatically. If a poll fails, the integration keeps the previous readings, but entities may be unavailable until the next successful poll.
 - **Missing sensor readings:** Entities are created only for metrics reported by that MT model; periodic metrics become unavailable if readings go stale.
 - **Slow updates or missed door/button events:** Standard MT sensors report every 20 minutes by default, and MT20/MT30 events are polled rather than pushed. Lower the update interval or enable MT15/MT40 fast refresh where supported.
 - **MR, MS or MV devices disappeared after upgrading:** Expected in v0.38.0 and later - see the breaking-change notice above and the repair notice in **Settings -> Repairs**.

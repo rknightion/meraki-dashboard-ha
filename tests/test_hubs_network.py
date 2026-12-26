@@ -390,38 +390,14 @@ class TestMerakiNetworkHub:
 
         assert result == {}
 
-    async def test_async_get_sensor_data_api_error(self, network_hub):
-        """Test sensor data retrieval when the org hub's org-wide fetch raises.
-
-        ``async_get_sensor_data`` now delegates entirely to
-        ``organization_hub.async_get_all_sensor_readings()`` - it no longer
-        calls the Meraki API directly - so the error path is exercised by
-        having that delegate raise, which ``@handle_api_errors`` on
-        ``async_get_sensor_data`` still converts to the default ``{}``.
-        """
-        from meraki.exceptions import APIError
+    async def test_async_get_sensor_data_api_error(self, network_hub, api_error_500):
+        """A server failure must reach the coordinator rather than look like no devices."""
+        from custom_components.meraki_dashboard.exceptions import MerakiApiError
 
         network_hub.devices = [{"serial": "device1", "name": "MT Device 1"}]
-
-        def mock_api_error(*args, **kwargs):
-            mock_response = Mock()
-            mock_response.status_code = 500
-            mock_response.text = '{"message": "Sensor data not available"}'
-            raise APIError(
-                {
-                    "message": "Sensor data not available",
-                    "status": 500,
-                    "tags": ["sensor"],
-                },
-                mock_response,
-            )
-
-        network_hub.organization_hub.async_get_all_sensor_readings = AsyncMock(
-            side_effect=mock_api_error
-        )
-        result = await network_hub.async_get_sensor_data()
-
-        assert result == {}
+        network_hub.organization_hub.async_get_all_sensor_readings.side_effect = api_error_500
+        with pytest.raises(MerakiApiError):
+            await network_hub.async_get_sensor_data()
 
     def test_is_recent_reading_true(self, network_hub):
         """Test is_recent_reading returns True for recent reading."""

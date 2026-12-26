@@ -9,7 +9,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
@@ -254,6 +254,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         entry.domain,
     )
 
+    org_hub: MerakiOrganizationHub | None = None
     try:
         # Validate configuration before setup
         try:
@@ -281,6 +282,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         _LOGGER.debug("Setting up organization hub")
         if not await org_hub.async_setup():
             _LOGGER.error("Failed to set up organization hub")
+            await org_hub.async_unload()
             return False
 
         # Initialize domain data storage
@@ -386,6 +388,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         # Set up platforms
         try:
             await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+        except (ConfigEntryAuthFailed, ConfigEntryNotReady):
+            raise
         except Exception as platform_err:
             _LOGGER.error("Failed to set up platforms: %s", platform_err, exc_info=platform_err)
             # Platform setup failure should not fail the entire integration
@@ -413,18 +417,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         return True
 
     except Exception as err:
+        data = hass.data.get(DOMAIN, {}).pop(entry.entry_id, {})
+        for timer in data.get("timers", []):
+            timer.cancel()
+        # The SDK session can open before the hub is stored in hass.data.
+        if org_hub is not None:
+            await org_hub.async_unload()
+        if isinstance(err, (ConfigEntryAuthFailed, ConfigEntryNotReady)):
+            raise
         _LOGGER.error("Failed to set up Meraki Dashboard integration: %s", err, exc_info=err)
-        # Clean up any partial setup
-        if DOMAIN in hass.data and entry.entry_id in hass.data[DOMAIN]:
-            data = hass.data[DOMAIN].pop(entry.entry_id, {})
-
-            # Cancel any pending timers
-            for timer in data.get("timers", []):
-                timer.cancel()
-
-            org_hub = data.get("organization_hub")
-            if org_hub:
-                await org_hub.async_unload()
         return False
 
 

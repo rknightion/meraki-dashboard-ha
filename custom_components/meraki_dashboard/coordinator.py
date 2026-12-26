@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -95,7 +96,7 @@ class MerakiSensorCoordinator(DataUpdateCoordinator[CoordinatorData]):
 
     @performance_monitor("coordinator_update")
     @with_standard_retries("realtime")
-    @handle_api_errors(reraise_on=(UpdateFailed,))
+    @handle_api_errors(reraise_on=(ConfigEntryAuthFailed, UpdateFailed))
     async def _async_update_data(self) -> CoordinatorData:
         """Fetch data from Meraki Dashboard API.
 
@@ -164,6 +165,8 @@ class MerakiSensorCoordinator(DataUpdateCoordinator[CoordinatorData]):
                 err,
                 exc_info=err,
             )
+            if isinstance(err, ConfigEntryAuthFailed):
+                raise
             raise UpdateFailed(f"Error communicating with API: {err}") from err
 
     async def async_request_refresh_delayed(self, delay_seconds: int = 5) -> None:
