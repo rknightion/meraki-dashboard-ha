@@ -44,10 +44,10 @@ This write path only runs when MT15 or MT40 devices are present and fast refresh
 
 ## Where the API key is stored
 
-Home Assistant stores the API key in its own encrypted config entry storage, the same mechanism
-every other credential-based integration uses - it is not written to `configuration.yaml` or any
-file you'd typically back up in plain text. [Diagnostics](#diagnostics-downloads) explicitly
-excludes the API key from its output.
+Home Assistant stores the API key as plain text in the integration's config entry, not in
+`configuration.yaml`. Backups that include your Home Assistant configuration can also contain the
+key. Keep those backups private and enable backup encryption where available.
+[Diagnostics downloads](#diagnostics-downloads) do not include the API key.
 
 - Never share your API key in logs, screenshots, or issue reports.
 - Consider IP restrictions on the API key at the Meraki Dashboard level if your Home Assistant
