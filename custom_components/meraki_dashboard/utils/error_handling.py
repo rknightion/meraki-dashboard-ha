@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import inspect
 import logging
 from collections.abc import Callable
 from functools import wraps
@@ -207,8 +208,7 @@ def handle_api_errors(
 
                     return default_return
 
-        # Preserve asyncio's legacy marker support on the 3.11 runtime floor.
-        if asyncio.iscoroutinefunction(func):  # ty: ignore[deprecated]
+        if inspect.iscoroutinefunction(func):
             return cast(F, async_wrapper)
         else:
             return cast(F, sync_wrapper)
@@ -452,8 +452,7 @@ def api_retry(
             # Just call the function directly
             return func(*args, **kwargs)
 
-        # Preserve asyncio's legacy marker support on the 3.11 runtime floor.
-        if asyncio.iscoroutinefunction(func):  # ty: ignore[deprecated]
+        if inspect.iscoroutinefunction(func):
             return cast(F, async_wrapper)
         else:
             return cast(F, sync_wrapper)
