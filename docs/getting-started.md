@@ -49,8 +49,8 @@ The Meraki Dashboard integration is available in the **default HACS repository**
 
 If you prefer to install manually or HACS is not available:
 
-1. Download the latest release from the [GitHub releases page](https://github.com/rknightion/meraki-dashboard-ha/releases)
-2. Extract the `meraki_dashboard` folder to your `custom_components` directory
+1. Download `meraki_dashboard.zip` from the [latest GitHub release](https://github.com/rknightion/meraki-dashboard-ha/releases/latest)
+2. Extract the archive's contents into `custom_components/meraki_dashboard/` in your Home Assistant configuration directory
 3. Restart Home Assistant
 
 **Directory Structure:**
