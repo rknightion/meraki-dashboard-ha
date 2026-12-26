@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import json
 from pathlib import Path
 from typing import Any
 
@@ -99,6 +100,14 @@ BUTTON_TABLE_COLUMNS = [
     ("Name", "name"),
     ("Key", "key"),
     ("Description", "description"),
+    ("Icon", "icon"),
+]
+
+SWITCH_TABLE_COLUMNS = [
+    ("Name", "name"),
+    ("Key", "key"),
+    ("Device Class", "device_class"),
+    ("Category", "entity_category"),
     ("Icon", "icon"),
 ]
 
@@ -252,6 +261,8 @@ def parse_description_call(call: ast.Call, values: dict[str, Any]) -> dict[str, 
             info["key"] = render_value(keyword.value, values, "key")
         elif keyword.arg == "name":
             info["name"] = render_value(keyword.value, values, "name")
+        elif keyword.arg == "translation_key":
+            info["translation_key"] = render_value(keyword.value, values, "translation_key")
         elif keyword.arg == "device_class":
             info["device_class"] = render_value(keyword.value, values, "device_class")
         elif keyword.arg == "state_class":
@@ -382,6 +393,155 @@ def extract_button_descriptions(file_path: Path, values: dict[str, Any]) -> list
     return extractor.results
 
 
+def _registered_device_type(decorators: list[ast.expr], values: dict[str, Any]) -> str | None:
+    """Extract device type from an @EntityFactory.register(...) decorator."""
+    for decorator in decorators:
+        if not isinstance(decorator, ast.Call):
+            continue
+        func = decorator.func
+        if (
+            isinstance(func, ast.Attribute)
+            and func.attr == "register"
+            and isinstance(func.value, ast.Name)
+            and func.value.id == "EntityFactory"
+        ):
+            if decorator.args:
+                resolved = render_value(decorator.args[0], values, "device_type")
+                if isinstance(resolved, str):
+                    return resolved
+            for keyword in decorator.keywords:
+                if keyword.arg == "device_type":
+                    resolved = render_value(keyword.value, values, "device_type")
+                    if isinstance(resolved, str):
+                        return resolved
+    return None
+
+
+class SwitchDescriptionExtractor(ast.NodeVisitor):
+    """Extract inline SwitchEntityDescription calls outside *_DESCRIPTIONS dicts."""
+
+    def __init__(self, values: dict[str, Any]) -> None:
+        """Initialize with resolved constant values."""
+        self._values = values
+        self._device_type_stack: list[str | None] = []
+        self.results: list[dict[str, Any]] = []
+
+    def visit_Assign(self, node: ast.Assign) -> None:
+        """Skip *_DESCRIPTIONS dicts handled by gather_description_dicts."""
+        if any(
+            isinstance(target, ast.Name) and target.id.endswith("DESCRIPTIONS")
+            for target in node.targets
+        ):
+            return
+        self.generic_visit(node)
+
+    def visit_AnnAssign(self, node: ast.AnnAssign) -> None:
+        """Skip annotated *_DESCRIPTIONS dicts handled by gather_description_dicts."""
+        if isinstance(node.target, ast.Name) and node.target.id.endswith("DESCRIPTIONS"):
+            return
+        self.generic_visit(node)
+
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
+        """Track @EntityFactory.register device type for nested switch descriptions."""
+        self._device_type_stack.append(_registered_device_type(node.decorator_list, self._values))
+        self.generic_visit(node)
+        self._device_type_stack.pop()
+
+    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
+        """Track @EntityFactory.register device type for async switch factories."""
+        self._device_type_stack.append(_registered_device_type(node.decorator_list, self._values))
+        self.generic_visit(node)
+        self._device_type_stack.pop()
+
+    def visit_Call(self, node: ast.Call) -> None:
+        """Extract SwitchEntityDescription(...) calls."""
+        if get_call_name(node.func) == "SwitchEntityDescription":
+            info = parse_description_call(node, self._values)
+            if self._device_type_stack and self._device_type_stack[-1]:
+                info["device_type"] = self._device_type_stack[-1]
+            self.results.append(info)
+        self.generic_visit(node)
+
+
+def load_entity_translations(translations_path: Path) -> dict[str, dict[str, str]]:
+    """Load English entity names keyed by platform and translation key."""
+    if not translations_path.is_file():
+        return {}
+    try:
+        data = json.loads(translations_path.read_text(encoding="utf-8"))
+    except Exception as err:  # noqa: BLE001 - Fall back to keys when translations fail to load.
+        print(f"Error reading {translations_path}: {err}")
+        return {}
+
+    entity_section = data.get("entity", {})
+    if not isinstance(entity_section, dict):
+        return {}
+
+    names_by_platform: dict[str, dict[str, str]] = {}
+    for platform, entries in entity_section.items():
+        if not isinstance(platform, str) or not isinstance(entries, dict):
+            continue
+        platform_names = {
+            key: value["name"]
+            for key, value in entries.items()
+            if isinstance(key, str)
+            and isinstance(value, dict)
+            and isinstance(value.get("name"), str)
+            and value["name"]
+        }
+        if platform_names:
+            names_by_platform[platform] = platform_names
+    return names_by_platform
+
+
+def gather_switch_descriptions(
+    root: Path,
+    values: dict[str, Any],
+    switch_translations: dict[str, str],
+) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    """Gather switch descriptions and per-device-type counts across the integration."""
+    by_key: dict[str, dict[str, Any]] = {}
+
+    switch_dicts = gather_description_dicts(root, "SwitchEntityDescription", values)
+    for dict_name, entries in switch_dicts.items():
+        device_type = dict_name.split("_", 1)[0] if "_" in dict_name else None
+        for entry in entries:
+            key = str(entry.get("key") or entry.get("name") or "unknown")
+            if key in by_key:
+                continue
+            item = dict(entry)
+            if device_type and "device_type" not in item:
+                item["device_type"] = device_type
+            by_key[key] = item
+
+    for file_path in sorted(root.rglob("*.py")):
+        tree = parse_python_file(file_path)
+        if not tree:
+            continue
+        extractor = SwitchDescriptionExtractor(values)
+        extractor.visit(tree)
+        for entry in extractor.results:
+            key = str(entry.get("key") or entry.get("name") or "unknown")
+            if key in by_key:
+                continue
+            by_key[key] = dict(entry)
+
+    entries_list: list[dict[str, Any]] = []
+    counts_by_device_type: dict[str, int] = {}
+    for item in by_key.values():
+        translation_key = item.get("translation_key")
+        if not item.get("name") and isinstance(translation_key, str):
+            translated_name = switch_translations.get(translation_key)
+            if translated_name:
+                item["name"] = translated_name
+        device_type = item.get("device_type")
+        if isinstance(device_type, str) and device_type:
+            counts_by_device_type[device_type] = counts_by_device_type.get(device_type, 0) + 1
+        entries_list.append(item)
+
+    return entries_list, counts_by_device_type
+
+
 def generate_table(rows: list[dict[str, Any]], columns: list[tuple[str, str]]) -> str:
     """Generate a markdown table with optional columns."""
     if not rows:
@@ -458,11 +618,16 @@ def has_device_entities(
     device_type: str,
     sensor_dicts: dict[str, list[dict[str, Any]]],
     binary_dicts: dict[str, list[dict[str, Any]]],
+    event_dicts: dict[str, list[dict[str, Any]]] | None = None,
+    switch_counts: dict[str, int] | None = None,
 ) -> bool:
-    """Return True if any description dicts exist for a device type."""
+    """Return True if any description dicts or entities exist for a device type."""
     prefix = f"{device_type.upper()}_"
-    return any(name.startswith(prefix) for name in sensor_dicts) or any(
-        name.startswith(prefix) for name in binary_dicts
+    return (
+        any(name.startswith(prefix) for name in sensor_dicts)
+        or any(name.startswith(prefix) for name in binary_dicts)
+        or any(name.startswith(prefix) for name in (event_dicts or {}))
+        or (switch_counts or {}).get(device_type, 0) > 0
     )
 
 
@@ -476,6 +641,7 @@ def main() -> int:
     integration_path = Path(__file__).parent.parent / "custom_components" / "meraki_dashboard"
 
     const_values = load_const_values(integration_path / "const.py")
+    entity_translations = load_entity_translations(integration_path / "translations" / "en.json")
 
     sensor_description_dicts = gather_description_dicts(
         integration_path, "SensorEntityDescription", const_values
@@ -490,6 +656,10 @@ def main() -> int:
     event_descriptions = [
         entry for entries in event_description_dicts.values() for entry in entries
     ]
+
+    switch_descriptions, switch_counts_by_device_type = gather_switch_descriptions(
+        integration_path, const_values, entity_translations.get("switch", {})
+    )
 
     button_file = integration_path / "button.py"
     button_descriptions: list[dict[str, Any]] = []
@@ -542,7 +712,11 @@ def main() -> int:
             if prefixes:
                 details = f"{details} (model prefixes: {prefixes})"
             if not has_device_entities(
-                device_type, sensor_description_dicts, binary_description_dicts
+                device_type,
+                sensor_description_dicts,
+                binary_description_dicts,
+                event_description_dicts,
+                switch_counts_by_device_type,
             ):
                 details = f"{details} (no entities defined yet)"
             docs_lines.append(f"- **{device_type}** - {details}")
@@ -632,11 +806,28 @@ def main() -> int:
             ]
         )
 
+    if switch_descriptions:
+        docs_lines.extend(
+            [
+                "## Switches",
+                "",
+                (
+                    "Opt-in control for MT40 devices. See "
+                    "[MT40 outlet control](security.md#mt40-outlet-control-can-cut-power) "
+                    "for configuration and write-access requirements."
+                ),
+                "",
+                generate_table(sort_entries(switch_descriptions), SWITCH_TABLE_COLUMNS),
+                "",
+            ]
+        )
+
     docs_lines.append("## Coverage Summary")
     docs_lines.append("")
     total_sensors = sum(len(entries) for entries in sensor_description_dicts.values())
     total_binary_sensors = sum(len(entries) for entries in binary_description_dicts.values())
     total_buttons = len(button_descriptions)
+    total_switches = len(switch_descriptions)
     docs_lines.append("Totals by platform:")
     docs_lines.append("")
     docs_lines.append("| Platform | Count |")
@@ -645,12 +836,13 @@ def main() -> int:
     docs_lines.append(f"| Binary Sensors | {total_binary_sensors} |")
     docs_lines.append(f"| Buttons | {total_buttons} |")
     docs_lines.append(f"| Events | {len(event_descriptions)} |")
+    docs_lines.append(f"| Switches | {total_switches} |")
     docs_lines.append("")
 
     docs_lines.append("Totals by device type:")
     docs_lines.append("")
-    docs_lines.append("| Device Type | Sensors | Binary Sensors | Events | Total |")
-    docs_lines.append("|----------|----------|----------|----------|----------|")
+    docs_lines.append("| Device Type | Sensors | Binary Sensors | Events | Switches | Total |")
+    docs_lines.append("|----------|----------|----------|----------|----------|----------|")
     for device_type in device_type_order:
         sensor_total = sum(
             len(entries)
@@ -667,16 +859,23 @@ def main() -> int:
             for name, entries in event_description_dicts.items()
             if name.startswith(f"{device_type}_")
         )
-        total = sensor_total + binary_total + event_total
+        switch_total = switch_counts_by_device_type.get(device_type, 0)
+        total = sensor_total + binary_total + event_total + switch_total
         docs_lines.append(
-            f"| {device_type} | {sensor_total} | {binary_total} | {event_total} | {total} |"
+            f"| {device_type} | {sensor_total} | {binary_total} | {event_total} | {switch_total} | {total} |"
         )
     docs_lines.append("")
 
     missing_device_types = [
         device_type
         for device_type in device_type_order
-        if not has_device_entities(device_type, sensor_description_dicts, binary_description_dicts)
+        if not has_device_entities(
+            device_type,
+            sensor_description_dicts,
+            binary_description_dicts,
+            event_description_dicts,
+            switch_counts_by_device_type,
+        )
     ]
     if missing_device_types:
         docs_lines.append(
@@ -798,6 +997,7 @@ def main() -> int:
     for name, entries in sorted(binary_description_dicts.items()):
         print(f"  - {name}: {len(entries)} entries")
     print(f"Found {len(button_descriptions)} button descriptions")
+    print(f"Found {len(switch_descriptions)} switch descriptions")
     return 0
 
 
