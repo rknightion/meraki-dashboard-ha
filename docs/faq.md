@@ -94,40 +94,37 @@ Try these steps:
 
 ### What are the default intervals?
 
-- **MT Environmental Sensors**:
-  - With MT15/MT40 devices: 30 seconds (fast refresh mode)
-  - Without MT15/MT40 devices: 10 minutes recommended
+- **MT Environmental Sensors**: 30 seconds per hub, regardless of model
 - **Discovery**: 1 hour (how often to scan for new devices)
 
 ### Can I configure different intervals for each hub?
 
 Yes! You can set **individual hub intervals**:
 1. Go to Settings → Devices & Services → Meraki Dashboard → Configure
-2. Set **per-hub scan intervals** (in minutes)
+2. Set **per-hub scan intervals** (in seconds)
 3. Set **per-hub discovery intervals** (in minutes)
 
 Example configuration:
 ```text
-Main Office - MT: 0.5 minutes (30 seconds with MT15/MT40)
-Branch Office - MT: 10 minutes (standard monitoring)
+Main Office - MT: 30 seconds
+Branch Office - MT: 600 seconds
 ```
 
 ### How often do sensors actually update?
 
 **MT Sensors:**
-- MT15/MT40 devices: Every 30 seconds with fast refresh mode
+- MT15/MT40 devices: Every 30 seconds by default with fast refresh mode
 - Other MT models: Every 2-20 minutes (configurable in Meraki Dashboard)
-- Integration defaults:
-  - With MT15/MT40: 30 seconds (automatically sends refresh commands)
-  - Without MT15/MT40: 10 minutes recommended
+- Integration polling defaults to 30 seconds for all MT models. Fast refresh also sends
+  commands to MT15/MT40 devices when enabled.
 - You can adjust both the sensor reporting interval and integration polling
 
 ### What is MT Fast Refresh Mode?
 
 For MT15 and MT40 devices only, the integration provides ultra-fast sensor updates:
 - **Automatic Detection**: Enabled automatically when MT15/MT40 devices are present
-- **Refresh Commands**: Sends API commands every 30 seconds to trigger sensor updates
-- **Data Polling**: Fetches updated data every 30 seconds
+- **Refresh Commands**: Sends API commands every 30 seconds by default to trigger sensor updates
+- **Data Polling**: Fetches updated data every 30 seconds by default
 - **Smart Error Handling**: Tracks errors per device to prevent log flooding
 - **No Manual Configuration**: Works out of the box with supported devices
 
@@ -156,21 +153,22 @@ After setup, you'll see your hubs in **Settings → Devices & Services**:
 
 ### Can I control individual hubs?
 
-Yes! Each hub provides:
-- **Update Hub Data**: Force immediate refresh for that hub
-- **Discover Devices**: Scan for new MT devices in that hub
-- **Organization Controls**: Update all hubs or discover across all networks
+You can configure intervals for each hub. The organisation device provides **Update sensor data**
+and **Discover devices** buttons for all existing hubs. A failed manual update or discovery
+reports an error in Home Assistant; check the integration logs for details. A manual update can
+use cached readings, as described in [API Optimization](api-optimization.md#tiered-refresh-system).
+The buttons are unavailable when there are no coordinators or network hubs respectively.
 
 ### What if I add new devices or networks?
 
-**Auto-Discovery (Enabled by Default):**
-- Automatically discovers new MT devices at the configured interval
-- Creates new hubs when MT devices appear in a new network
-- Adds devices to appropriate existing hubs
+Auto-discovery checks existing hubs at the configured interval. You can also use the organisation
+device's **Discover devices** button, even when auto-discovery is off. It skips a hub if discovery
+is already running or completed less than 30 seconds ago.
 
-**Manual Discovery:**
-- Use the "Discover Devices" buttons on individual hubs
-- Use organization-wide discovery for comprehensive scans
+Discovery updates the inventory of an existing hub but does not create entities for newly found
+sensors. It does not create hubs for networks that had no MT sensors at setup. Reload the
+integration to create the hubs and entities. If you selected specific devices, include the new
+sensors under **Configure** as well.
 
 ### Can I disable specific hubs?
 
@@ -243,9 +241,8 @@ Try these steps:
 
 The architecture is designed for efficiency:
 - **Initial setup**: A handful of calls to discover devices and create hubs
-- **Regular updates**: One org-wide sensor-readings call plus one org-wide gateway-connections call
-  per refresh cycle, shared across all network hubs (not one call per hub)
-- **Auto-discovery**: 1 additional call per hub per discovery interval (if enabled)
+- **Regular updates and discovery**: Hubs share organisation-wide requests and cached results.
+  See [API Optimization](api-optimization.md#tiered-refresh-system) for the cache behaviour.
 
 ### How do I optimize for a large organization?
 
@@ -264,7 +261,8 @@ Each integration instance uses one API key. For multiple organizations:
 
 ### Will this affect my Meraki Dashboard performance?
 
-No, the integration uses read-only API calls that don't affect Dashboard performance or device operation.
+The integration makes API requests and can send fast refresh commands to MT15 and MT40 devices.
+See [Security](security.md#mt-fast-refresh-writes-to-the-dashboard) for the write operation.
 
 ## Advanced Usage
 

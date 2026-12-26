@@ -33,7 +33,7 @@ Install through HACS, then add the integration:
 2. Get an API key from the [Meraki Dashboard](https://dashboard.meraki.com) —
    your profile, then **API access**.
 3. In Home Assistant go to **Settings → Devices & Services → Add Integration**,
-   search for **Meraki Dashboard**, and enter the API key.
+   search for **Meraki MT Sensors**, and enter the API key.
 4. Pick your organization, then optionally narrow to specific MT devices.
 
 See the [Home Assistant requirement and upgrade guidance](getting-started.md#prerequisites).

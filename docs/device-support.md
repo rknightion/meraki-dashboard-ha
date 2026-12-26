@@ -68,17 +68,18 @@ MT15 and MT40 devices support ultra-fast sensor updates through a special refres
 
 **How It Works:**
 1. **Automatic Detection** - The integration detects MT15/MT40 devices at startup
-2. **Refresh Service** - Sends refresh commands every 30 seconds to trigger sensor updates
-3. **Data Polling** - Fetches updated data every 30 seconds
+2. **Refresh Service** - Sends refresh commands every 30 seconds by default to trigger sensor updates
+3. **Data Polling** - Fetches updated data every 30 seconds by default
 4. **Smart Error Handling** - Tracks errors per device, only warns after 3 consecutive failures
 
 **Configuration:**
-- **With MT15/MT40**: Set update interval to 0.5 minutes (30 seconds)
-- **Without MT15/MT40**: Set update interval to 10 minutes
+- **With MT15/MT40**: Set the per-hub update interval to 30 seconds
+- **Without MT15/MT40**: Set the per-hub update interval to 600 seconds
 - The refresh service starts automatically - no manual configuration needed
 
 **Performance Notes:**
-- Fast refresh increases API usage significantly (~3,600 calls/hour per MT15/MT40)
+- Fast refresh sends one action batch per network at each refresh interval, with commands for its
+  selected MT15 and MT40 devices
 - Monitor your Meraki Dashboard API rate limits
 - Consider using fast refresh only for critical sensors
 
@@ -151,7 +152,8 @@ Certain MT metrics create binary sensors:
 ### MT alert profiles
 
 Set thresholds and assign your sensors to a profile in Meraki Dashboard. Home Assistant
-reads the profiles for each MT network and caches them using the extended cache duration.
+reads the profiles for each MT network and caches them. See the
+[alert profile cache settings](getting-started.md#alert-profile-cache).
 
 The **Alert thresholds** sensor counts the configured conditions for metrics your device
 reports. Its `thresholds` attribute lists the limits with their original units or field
