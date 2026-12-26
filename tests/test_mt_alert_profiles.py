@@ -3,10 +3,17 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from unittest.mock import AsyncMock, patch
 
 import pytest
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import STATE_UNAVAILABLE, Platform
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.meraki_dashboard import binary_sensor, sensor
+from custom_components.meraki_dashboard.config_flow import MerakiDashboardConfigFlow
 from custom_components.meraki_dashboard.const import (
     ATTR_THRESHOLDS,
     DOMAIN,
@@ -182,3 +189,137 @@ async def test_door_condition_uses_boolean_equality(profile_device, opened):
     threshold = entities[MT_SENSOR_THRESHOLD_EXCEEDED]
     assert threshold.available
     assert threshold.is_on is opened
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+async def test_reload_clears_cached_alert_profile_failure_for_entry_only(hass: HomeAssistant):
+    """Reloading an entry drops its cached alert profile failure without touching other entries."""
+    shared_network = "synthetic-network-shared"
+    serial_a = "SYNTHETIC-MT-A"
+    serial_b = "SYNTHETIC-MT-B"
+    key_a = "0" * 39 + "1"
+    key_b = "0" * 39 + "2"
+
+    def build_entry_and_sdk(org_id: str, api_key: str, serial: str):
+        builder = (
+            HubBuilder().with_api_key(api_key).with_organization(org_id).add_network(shared_network)
+        )
+        config = builder.build_config_entry(hass)
+        entry = MockConfigEntry(
+            domain=DOMAIN,
+            data=dict(config.data),
+            options=dict(config.options),
+            version=MerakiDashboardConfigFlow.VERSION,
+            minor_version=MerakiDashboardConfigFlow.MINOR_VERSION,
+        )
+
+        sdk = builder.build_mock_api()
+        sdk.organizations.getOrganizationDevices.return_value = [
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_model("MT10")
+            .with_serial(serial)
+            .with_network_id(shared_network)
+            .build()
+        ]
+        sdk.sensor.getOrganizationSensorGatewaysConnectionsLatest = AsyncMock(return_value=[])
+        sdk.sensor.getOrganizationSensorReadingsLatest.return_value = [
+            SensorDataBuilder()
+            .with_serial(serial)
+            .build_api_device(reading(MT_SENSOR_TEMPERATURE, celsius=25))
+        ]
+        context = AsyncMock()
+        context.__aenter__.return_value = sdk
+        context.__aexit__.return_value = None
+        return entry, sdk, context
+
+    entry_a, sdk_a, context_a = build_entry_and_sdk("synthetic-org-a", key_a, serial_a)
+    entry_b, sdk_b, context_b = build_entry_and_sdk("synthetic-org-b", key_b, serial_b)
+    sdk_a.sensor.getNetworkSensorAlertsProfiles.return_value = {"errors": ["synthetic failure"]}
+    sdk_b.sensor.getNetworkSensorAlertsProfiles.return_value = [
+        AlertProfileBuilder(serial_b)
+        .with_condition(MT_SENSOR_TEMPERATURE, direction=MT_ALERT_ABOVE, celsius=20)
+        .build()
+    ]
+    contexts = {key_a: context_a, key_b: context_b}
+
+    try:
+        with patch(
+            "meraki.aio.AsyncDashboardAPI",
+            side_effect=lambda api_key, **_kwargs: contexts[api_key],
+        ):
+            entry_a.add_to_hass(hass)
+            assert await hass.config_entries.async_setup(entry_a.entry_id)
+            entry_b.add_to_hass(hass)
+            assert await hass.config_entries.async_setup(entry_b.entry_id)
+            await hass.async_block_till_done()
+
+            entity_reg = er.async_get(hass)
+            limits_a_id = entity_reg.async_get_entity_id(
+                Platform.SENSOR,
+                DOMAIN,
+                f"{entry_a.entry_id}_{serial_a}_{MT_SENSOR_ALERT_THRESHOLDS}",
+            )
+            exceeded_a_id = entity_reg.async_get_entity_id(
+                Platform.BINARY_SENSOR,
+                DOMAIN,
+                f"{entry_a.entry_id}_{serial_a}_{MT_SENSOR_THRESHOLD_EXCEEDED}",
+            )
+            limits_b_id = entity_reg.async_get_entity_id(
+                Platform.SENSOR,
+                DOMAIN,
+                f"{entry_b.entry_id}_{serial_b}_{MT_SENSOR_ALERT_THRESHOLDS}",
+            )
+            exceeded_b_id = entity_reg.async_get_entity_id(
+                Platform.BINARY_SENSOR,
+                DOMAIN,
+                f"{entry_b.entry_id}_{serial_b}_{MT_SENSOR_THRESHOLD_EXCEEDED}",
+            )
+            assert limits_a_id is not None
+            assert exceeded_a_id is not None
+            assert limits_b_id is not None
+            assert exceeded_b_id is not None
+
+            def state_of(entity_id: str) -> str:
+                state = hass.states.get(entity_id)
+                assert state is not None
+                return state.state
+
+            assert sdk_a.sensor.getNetworkSensorAlertsProfiles.await_count == 1
+            assert state_of(limits_a_id) == STATE_UNAVAILABLE
+            assert state_of(exceeded_a_id) == STATE_UNAVAILABLE
+            assert sdk_b.sensor.getNetworkSensorAlertsProfiles.await_count == 1
+            assert state_of(limits_b_id) == "1"
+            assert state_of(exceeded_b_id) == "on"
+
+            # Recover the API and verify normal polling keeps the deliberate cache TTL delay.
+            sdk_a.sensor.getNetworkSensorAlertsProfiles.return_value = [
+                AlertProfileBuilder(serial_a)
+                .with_condition(MT_SENSOR_TEMPERATURE, direction=MT_ALERT_ABOVE, celsius=20)
+                .build()
+            ]
+            (coord_a,) = hass.data[DOMAIN][entry_a.entry_id]["coordinators"].values()
+            await coord_a.async_refresh()
+            await hass.async_block_till_done()
+            assert sdk_a.sensor.getNetworkSensorAlertsProfiles.await_count == 1
+            assert state_of(limits_a_id) == STATE_UNAVAILABLE
+
+            # Reloading entry A drops its cached failure and restores alert entities.
+            assert await hass.config_entries.async_reload(entry_a.entry_id)
+            await hass.async_block_till_done()
+            assert sdk_a.sensor.getNetworkSensorAlertsProfiles.await_count == 2
+            assert state_of(limits_a_id) == "1"
+            assert state_of(exceeded_a_id) == "on"
+
+            # Entry B's cached alert data remains untouched across entry A's reload.
+            (coord_b,) = hass.data[DOMAIN][entry_b.entry_id]["coordinators"].values()
+            await coord_b.async_refresh()
+            await hass.async_block_till_done()
+            assert sdk_b.sensor.getNetworkSensorAlertsProfiles.await_count == 1
+            assert state_of(limits_b_id) == "1"
+            assert state_of(exceeded_b_id) == "on"
+    finally:
+        for entry in (entry_a, entry_b):
+            if entry.state is ConfigEntryState.LOADED:
+                assert await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
