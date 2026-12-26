@@ -47,7 +47,7 @@ from ..utils import (
     performance_monitor,
 )
 from ..utils.device_info import device_matches_type
-from ..utils.error_handling import handle_api_errors
+from ..utils.error_handling import RAISE_ON_ERROR, handle_api_errors
 from ..utils.retry import with_standard_retries
 
 if TYPE_CHECKING:
@@ -511,7 +511,7 @@ class MerakiNetworkHub:
 
     @performance_monitor("sensor_data_fetch")
     @with_standard_retries("realtime")
-    @handle_api_errors(default_return={}, log_errors=True, convert_connection_errors=False)
+    @handle_api_errors(default_return=RAISE_ON_ERROR, convert_connection_errors=False)
     async def async_get_sensor_data(self) -> dict[str, MTDeviceData]:
         """Get MT sensor data for this hub's devices from the org-wide fetch.
 
@@ -529,9 +529,7 @@ class MerakiNetworkHub:
         serials = {device["serial"] for device in self.devices}
 
         # One org-wide readings fetch (short-TTL cached on the org hub), then
-        # filter to our serials. On failure the org hub raises, which the
-        # @handle_api_errors decorator turns into the default empty dict while
-        # keeping prior entity state (no fabricated 0).
+        # filter to our serials. Only a successful poll may replace prior data.
         all_readings = await self.organization_hub.async_get_all_sensor_readings()
         # Gateway connectivity (RSSI + last-seen) is diagnostic-only. Never let a
         # failure here wipe out the primary readings for the whole hub — degrade to

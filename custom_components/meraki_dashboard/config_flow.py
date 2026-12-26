@@ -484,7 +484,9 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         # Get the config entry that needs reauthentication
         reauth_entry = self._get_reauth_entry()
 
-        if user_input is not None:
+        # Native reauth starts with the full entry data, including the rejected key.
+        # Only the form submission contains the key without the organisation ID.
+        if user_input is not None and CONF_ORGANIZATION_ID not in user_input:
             # Test the new API key
             api_key = user_input[CONF_API_KEY]
             base_url = reauth_entry.data.get(CONF_BASE_URL, DEFAULT_BASE_URL)
