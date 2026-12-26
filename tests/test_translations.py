@@ -25,6 +25,7 @@ from custom_components.meraki_dashboard.const import (
     DOMAIN,
     SENSOR_TYPE_MT,
 )
+from tests.builders import MerakiDeviceBuilder
 
 INTEGRATION_DIR = Path(__file__).parents[1] / "custom_components" / "meraki_dashboard"
 TRANSLATIONS_DIR = INTEGRATION_DIR / "translations"
@@ -167,7 +168,12 @@ async def test_options_flow_localized_hub_list_and_finish_option(
         network_name="Main Site",
         devices=[MagicMock()],
         discovered_devices=[
-            {"serial": "Q2XX-0001-0001", "model": "MT11", "name": "Temp Sensor"},
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_serial("Q2XX-0001-0001")
+            .with_model("MT11")
+            .with_name("Temp Sensor")
+            .build(),
         ],
     )
 
