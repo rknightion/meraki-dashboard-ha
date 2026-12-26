@@ -86,34 +86,173 @@ async def test_networks_share_one_organization_poll_without_losing_devices(polli
         for serial, celsius in values.items()
     ]
 
-    def get_devices(_org_id, *, networkIds, **_kwargs):  # noqa: N803 - Meraki SDK keyword.
-        return [device for network in networkIds for device in inventory[network]]
+    def get_devices(_org_id, *, networkIds=None, **_kwargs):  # noqa: N803 - Meraki SDK keyword.
+        return [device for network in networkIds or inventory for device in inventory[network]]
 
-    def get_readings(_org_id, *, total_pages=1, **_kwargs):
+    async def get_readings(_org_id, *, total_pages=1, **_kwargs):
+        await asyncio.sleep(0)
         return rows if total_pages == "all" else rows[:page_size]
+
+    async def get_gateways(*_args, **_kwargs):
+        await asyncio.sleep(0)
+        return []
 
     api.organizations.getOrganizationDevices.side_effect = get_devices
     readings_api = api.sensor.getOrganizationSensorReadingsLatest
     readings_api.side_effect = get_readings
+    gateways_api = api.sensor.getOrganizationSensorGatewaysConnectionsLatest
+    gateways_api.side_effect = get_gateways
 
     hubs = await org.async_create_network_hubs()
     by_network = {hub.network_id: hub for hub in hubs.values()}
     assert by_network.keys() == expected.keys()
-    for network, hub in by_network.items():
-        data = await hub.async_get_sensor_data()
+    results = await asyncio.gather(*(hub.async_get_sensor_data() for hub in by_network.values()))
+    for network, data in zip(by_network, results, strict=True):
         assert {
             serial: row["readings"][0][MT_SENSOR_TEMPERATURE] for serial, row in data.items()
         } == {serial: {"celsius": celsius} for serial, celsius in expected[network].items()}
     # Request count is the organisation API budget, not a timing benchmark.
-    assert readings_api.await_count == 1
+    assert (readings_api.await_count, gateways_api.await_count) == (1, 1)
 
 
-async def test_organization_poll_recovers_after_rate_limit_retry_is_exhausted(polling_org):
-    """Do not cache a failed poll as empty data or retry indefinitely on a 429."""
+async def test_org_poll_coalescing_recovers_from_shared_failure(polling_org):
+    """All waiters see the failed fetch, and the next caller can try again."""
+    org, api = polling_org
+    gateways_api = api.sensor.getOrganizationSensorGatewaysConnectionsLatest
+
+    async def unavailable(*_args, **_kwargs):
+        await asyncio.sleep(0)
+        raise ConnectionError("synthetic failure")
+
+    gateways_api.side_effect = unavailable
+    results = await asyncio.gather(
+        org.async_get_all_gateway_connections(),
+        org.async_get_all_gateway_connections(),
+        return_exceptions=True,
+    )
+    assert all(isinstance(result, ConnectionError) for result in results)
+    assert gateways_api.await_count == 1
+
+    gateways_api.side_effect = None
+    gateways_api.return_value = {"items": [{"sensor": {"serial": "synthetic-mt"}, "rssi": -45}]}
+    assert (await org.async_get_all_gateway_connections())["synthetic-mt"]["rssi"] == -45
+    assert gateways_api.await_count == 2
+
+
+async def test_org_poll_coalescing_isolates_waiter_cancellation(polling_org):
+    """A cancelled refresh must not lose the result for another hub."""
+    org, api = polling_org
+    entered = asyncio.Event()
+    release = asyncio.Event()
+    serial = "synthetic-mt"
+    readings_api = api.sensor.getOrganizationSensorReadingsLatest
+
+    async def get_readings(*_args, **_kwargs):
+        entered.set()
+        await release.wait()
+        return [_latest_temperature_row(serial, NETWORK_A, 21.5)]
+
+    readings_api.side_effect = get_readings
+    first = asyncio.create_task(org.async_get_all_sensor_readings())
+    second = asyncio.create_task(org.async_get_all_sensor_readings())
+    try:
+        async with asyncio.timeout(5):
+            await entered.wait()
+            first.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await first
+            release.set()
+            assert serial in await second
+            assert readings_api.await_count == 1
+    finally:
+        release.set()
+        await asyncio.gather(first, second, return_exceptions=True)
+
+
+async def test_org_poll_coalescing_cancels_shared_fetch_on_unload(polling_org):
+    """Unload cancels the shared attempt without caching its late SDK response."""
+    org, api = polling_org
+    entered = asyncio.Event()
+    release = asyncio.Event()
+    readings_api = api.sensor.getOrganizationSensorReadingsLatest
+
+    async def get_readings(*_args, **_kwargs):
+        entered.set()
+        await release.wait()
+        return [_latest_temperature_row("synthetic-mt-before-unload", NETWORK_A, 21.5)]
+
+    readings_api.side_effect = get_readings
+    poll = asyncio.create_task(org.async_get_all_sensor_readings())
+    try:
+        await asyncio.wait_for(entered.wait(), timeout=5)
+        unload = asyncio.create_task(org.async_unload())
+        try:
+            with pytest.raises(asyncio.CancelledError):
+                await asyncio.wait_for(asyncio.shield(poll), timeout=2)
+        finally:
+            release.set()
+            await unload
+    finally:
+        release.set()
+        await asyncio.gather(poll, return_exceptions=True)
+
+    context = AsyncMock()
+    context.__aenter__.return_value = api
+    with patch("meraki.aio.AsyncDashboardAPI", return_value=context):
+        assert await org.async_setup()
+    readings_api.side_effect = None
+    readings_api.return_value = [_latest_temperature_row("synthetic-mt-recovered", NETWORK_A, 22)]
+    assert set(await org.async_get_all_sensor_readings()) == {"synthetic-mt-recovered"}
+    assert readings_api.await_count == 2
+
+
+async def test_org_poll_coalescing_keeps_thirty_second_poll_cadence(polling_org):
+    """Slow returns must not keep the next 30-second poll on the previous sample."""
+    org, api = polling_org
+    serial = "synthetic-mt-cadence"
+    device = (
+        MerakiDeviceBuilder().as_mt_device().with_network_id(NETWORK_A).with_serial(serial).build()
+    )
+
+    def get_devices(_org_id, *, networkIds=None, **_kwargs):  # noqa: N803 - SDK keyword.
+        return [device] if networkIds is None or NETWORK_A in networkIds else []
+
+    api.organizations.getOrganizationDevices.side_effect = get_devices
+    (hub,) = (await org.async_create_network_hubs()).values()
+    clock = 0.0
+
+    async def get_readings(*_args, **_kwargs):
+        nonlocal clock
+        clock += 7
+        return [_latest_temperature_row(serial, NETWORK_A, 18 + clock / 30)]
+
+    async def get_gateways(*_args, **_kwargs):
+        nonlocal clock
+        clock += 4
+        return []
+
+    readings_api = api.sensor.getOrganizationSensorReadingsLatest
+    readings_api.side_effect = get_readings
+    gateways_api = api.sensor.getOrganizationSensorGatewaysConnectionsLatest
+    gateways_api.side_effect = get_gateways
+    with patch.object(org, "_cache_now", side_effect=lambda: clock):
+        for start in (0.0, 30.0, 60.0):
+            clock = start
+            assert serial in await hub.async_get_sensor_data()
+    assert (readings_api.await_count, gateways_api.await_count) == (3, 3)
+
+
+@pytest.mark.parametrize(("retry_after", "expected_wait"), [("2", 2), ("NaN", 30), ("90", 30)])
+async def test_organization_poll_recovers_after_rate_limit_retry_is_exhausted(
+    polling_org, retry_after, expected_wait
+):
+    """Honour bounded Retry-After, then let the next poll recover from failure."""
     org, api = polling_org
     serial = "synthetic-mt-retry"
     row = _latest_temperature_row(serial, NETWORK_A, 21.5)
-    response = Response(429, headers={"Retry-After": "1"}, json={"errors": ["Too Many Requests"]})
+    response = Response(
+        429, headers={"Retry-After": retry_after}, json={"errors": ["Too Many Requests"]}
+    )
     error = APIError(
         {"tags": ["sensor"], "operation": "getOrganizationSensorReadingsLatest"}, response
     )
@@ -127,6 +266,7 @@ async def test_organization_poll_recovers_after_rate_limit_retry_is_exhausted(po
         pytest.raises(APIError),
     ):
         await org.async_get_all_sensor_readings()
+    retry_clock.sleep.assert_awaited_once_with(expected_wait)
     assert readings_api.await_count == 2
 
     recovered = await org.async_get_all_sensor_readings()

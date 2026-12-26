@@ -32,6 +32,7 @@ def mock_organization_hub():
     org_hub.failed_api_calls = 0
     org_hub._track_api_call_duration = Mock()
     org_hub.async_api_call = AsyncMock()
+    org_hub.async_get_sensor_inventory = AsyncMock(return_value={})
     org_hub.async_get_all_sensor_readings = AsyncMock(return_value={})
     org_hub.async_get_all_gateway_connections = AsyncMock(return_value={})
     org_hub.networks = []
@@ -231,8 +232,7 @@ class TestMerakiNetworkHub:
 
     async def test_async_discover_devices_mt_success(self, network_hub):
         """Test successful MT device discovery."""
-        # Mock the organization hub API call to return device data directly
-        network_hub.organization_hub.async_api_call.return_value = [
+        devices = [
             {
                 "serial": "device1",
                 "name": "MT Device 1",
@@ -246,6 +246,9 @@ class TestMerakiNetworkHub:
                 "productType": "sensor",
             },
         ]
+        network_hub.organization_hub.async_get_sensor_inventory.return_value = {
+            network_hub.network_id: devices
+        }
 
         await network_hub._async_discover_devices()
 
@@ -257,8 +260,7 @@ class TestMerakiNetworkHub:
     async def test_async_discover_devices_with_selected_devices(self, network_hub):
         """Test device discovery with selected devices filter."""
         network_hub.config_entry.options = {CONF_SELECTED_DEVICES: ["device1"]}
-        # Mock the async API call to return the device data directly
-        network_hub.organization_hub.async_api_call.return_value = [
+        devices = [
             {
                 "serial": "device1",
                 "name": "MT Device 1",
@@ -272,6 +274,9 @@ class TestMerakiNetworkHub:
                 "productType": "sensor",
             },
         ]
+        network_hub.organization_hub.async_get_sensor_inventory.return_value = {
+            network_hub.network_id: devices
+        }
 
         await network_hub._async_discover_devices()
 
@@ -285,8 +290,7 @@ class TestMerakiNetworkHub:
 
         await network_hub._async_discover_devices()
 
-        # Should not make any API calls
-        network_hub.organization_hub.async_api_call.assert_not_called()
+        network_hub.organization_hub.async_get_sensor_inventory.assert_not_called()
 
     async def test_async_discover_devices_skip_too_soon(self, network_hub):
         """Test skipping discovery when called too soon."""
@@ -294,24 +298,14 @@ class TestMerakiNetworkHub:
 
         await network_hub._async_discover_devices()
 
-        # Should not make any API calls
-        network_hub.organization_hub.async_api_call.assert_not_called()
+        network_hub.organization_hub.async_get_sensor_inventory.assert_not_called()
 
     async def test_async_discover_devices_api_error(self, network_hub):
         """Test device discovery with API error."""
-        from meraki.exceptions import APIError
+        from custom_components.meraki_dashboard.exceptions import MerakiApiError
 
-        # Mock the async API call to raise APIError
-        async def mock_api_error(*args, **kwargs):
-            mock_response = Mock()
-            mock_response.status_code = 404
-            mock_response.text = '{"message": "Network not found"}'
-            raise APIError(
-                {"message": "Network not found", "status": 404, "tags": ["networks"]},
-                mock_response,
-            )
-
-        network_hub.organization_hub.async_api_call.side_effect = mock_api_error
+        inventory = network_hub.organization_hub.async_get_sensor_inventory
+        inventory.side_effect = MerakiApiError("Inventory unavailable")
 
         await network_hub._async_discover_devices()
 
@@ -448,9 +442,6 @@ class TestNetworkHubEdgeCases:
 
     async def test_discover_devices_empty_response(self, network_hub):
         """Test device discovery with empty API response."""
-        # Mock the organization hub API call to return empty device list
-        network_hub.organization_hub.async_api_call.return_value = []
-
         await network_hub._async_discover_devices()
 
         assert network_hub.devices == []
@@ -458,8 +449,7 @@ class TestNetworkHubEdgeCases:
 
     async def test_discover_devices_mixed_product_types(self, network_hub):
         """Test device discovery filters by product type."""
-        # Mock the organization hub API call to return the device data directly
-        network_hub.organization_hub.async_api_call.return_value = [
+        devices = [
             {
                 "serial": "device1",
                 "name": "MT Device",
@@ -473,6 +463,9 @@ class TestNetworkHubEdgeCases:
                 "productType": "wireless",  # Should be excluded for MT hub
             },
         ]
+        network_hub.organization_hub.async_get_sensor_inventory.return_value = {
+            network_hub.network_id: devices
+        }
 
         await network_hub._async_discover_devices()
 
@@ -522,8 +515,7 @@ class TestNetworkHubEdgeCases:
 
     async def test_device_sanitization(self, network_hub):
         """Test device data sanitization during discovery."""
-        # Mock the organization hub API call to return the device data directly
-        network_hub.organization_hub.async_api_call.return_value = [
+        devices = [
             {
                 "serial": "device1",
                 "name": "MT@Device#1",  # Contains special characters
@@ -532,6 +524,9 @@ class TestNetworkHubEdgeCases:
                 "tags": ["tag1", "tag2"],
             }
         ]
+        network_hub.organization_hub.async_get_sensor_inventory.return_value = {
+            network_hub.network_id: devices
+        }
 
         await network_hub._async_discover_devices()
 
