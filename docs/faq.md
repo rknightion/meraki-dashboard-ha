@@ -71,6 +71,9 @@ Check these common issues:
 - **Permissions**: Verify the key has organization read access
 - **Expiration**: Check if the key has expired
 
+If Home Assistant requests reauthentication, follow the
+[reauthentication steps](troubleshooting.md#reauthentication-is-requested).
+
 ### No hubs are created during setup
 
 This usually means:
@@ -132,10 +135,8 @@ For MT15 and MT40 devices only, the integration provides ultra-fast sensor updat
 
 MT20 (door) and MT30 (button) events are surfaced by **polling** the Meraki API on your configured
 interval, not by a push/webhook mechanism. A brief press or state change between polls can be
-missed or reported late. Lowering your scan interval (or enabling MT15/MT40 fast refresh where
-applicable) narrows this window but cannot fully eliminate it - Meraki webhooks would be more
-reliable for these event-driven devices, but wiring up a webhook receiver is out of scope for this
-integration today.
+missed or reported late. Lowering your scan interval narrows this window but cannot fully eliminate
+it. MT15/MT40 fast refresh does not send refresh commands to MT20 or MT30 devices.
 
 ### Can I change update intervals after setup?
 
@@ -208,6 +209,9 @@ Common causes:
 - **Device offline**: Check device status in Meraki Dashboard
 - **Rate limiting**: Check if you're exceeding API limits
 - **Network issues**: Ensure HA can reach Meraki API endpoints
+
+See [Hubs show "Unavailable" or stop updating](troubleshooting.md#hubs-show-unavailable-or-stop-updating)
+for what happens when a poll fails.
 
 ### Some hubs update but others don't
 

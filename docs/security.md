@@ -69,7 +69,8 @@ control, not the integration's.
 Home Assistant's built-in diagnostics download (Settings → Devices & Services → Meraki Dashboard →
 Download Diagnostics) reports device models and counts, entity counts, and whether the most recent
 coordinator update succeeded. Hub labels let you match a hub to its coordinator within one report.
-The download does not include your API key. Review the file before sharing it publicly.
+The download omits the API key and redacts the entry title, organisation and network names and IDs,
+hub and coordinator names, and error details. Review the file before sharing it publicly.
 
 ## Logging
 

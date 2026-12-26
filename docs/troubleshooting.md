@@ -29,8 +29,14 @@ organization read access.
 - Check for leading/trailing spaces introduced by copy/paste.
 - Confirm the key hasn't expired or been regenerated since you copied it.
 
-**Fix:** regenerate the key in the Meraki Dashboard and re-enter it in Settings → Devices &
-Services → Meraki Dashboard → Configure → *Update API Key*.
+**Fix:** regenerate the key in the Meraki Dashboard and enter it in the setup form.
+
+### Reauthentication is requested
+
+If the API rejects the key or its permissions during startup of an existing entry or during
+polling, Home Assistant requests reauthentication. Enter a valid key with access to the configured
+organisation in the prompt. The integration validates the key and reloads after a successful
+submission.
 
 ### "No Organizations Found"
 
@@ -54,6 +60,8 @@ else appears; a network problem between Home Assistant and the Meraki API surfac
 
 **Fix:** retry after confirming connectivity; if you're on a regional Meraki deployment (Canada,
 China, India, US Government), re-run setup with the matching endpoint.
+
+If an existing entry cannot connect during startup, Home Assistant retries its setup automatically.
 
 ## No hubs, or missing devices
 
@@ -85,14 +93,19 @@ polling the device directly.
 **polling** the Meraki API on your configured interval, not pushed - a brief event between polls
 can be missed or reported late.
 
-**Fix:** lower the hub's scan interval, or rely on MT15/MT40 fast refresh where applicable to
-narrow the window. See [MT Fast Refresh Mode](device-support.md#mt-fast-refresh-mode-mt15-mt40-only)
-- this cannot be fully eliminated without Meraki webhooks, which this integration does not
-implement.
+**Fix:** lower the hub's scan interval to narrow the window. MT15/MT40 fast refresh does not send
+refresh commands to MT20 or MT30 devices. The window cannot be fully eliminated without Meraki
+webhooks, which this integration does not implement.
 
 ## Hubs show "Unavailable" or stop updating
 
 **Likely cause:** one of connectivity, an offline device, or rate limiting.
+
+When a sensor-reading poll fails, the integration retains the previous data and marks the update
+as failed. Affected network sensor and binary sensor entities become unavailable until a successful
+update; the button press event keeps its last observed event visible. A successful poll with no
+readings replaces the previous data, so affected device entities remain unavailable until data
+returns.
 
 **What to check, in order:**
 
