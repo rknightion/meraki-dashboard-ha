@@ -294,39 +294,26 @@ class TestMerakiOrganizationHub:
             },
         ]
 
-        # Mock getOrganizationDevices to return appropriate devices for each network
-        async def mock_get_org_devices(_org_id, network_ids=None, **_kwargs):
-            network_ids = network_ids or _kwargs.get("networkIds") or []
-            devices = []
-            if "network1" in network_ids:
-                # Non-MT devices only - no hub should be created for network1.
-                devices.extend(
-                    [
-                        {
-                            "serial": "device1",
-                            "model": "MR36",
-                            "productType": "wireless",
-                        },
-                        {
-                            "serial": "device2",
-                            "model": "MS220",
-                            "productType": "switch",
-                        },
-                    ]
-                )
-            if "network2" in network_ids:
-                devices.extend(
-                    [
-                        {
-                            "serial": "device3",
-                            "model": "MT40",
-                            "productType": "sensor",
-                        },
-                    ]
-                )
-            return devices
-
-        mock_dashboard_api.organizations.getOrganizationDevices.side_effect = mock_get_org_devices
+        mock_dashboard_api.organizations.getOrganizationDevices.return_value = [
+            {
+                "serial": "device1",
+                "model": "MR36",
+                "productType": "wireless",
+                "networkId": "network1",
+            },
+            {
+                "serial": "device2",
+                "model": "MS220",
+                "productType": "switch",
+                "networkId": "network1",
+            },
+            {
+                "serial": "device3",
+                "model": "MT40",
+                "productType": "sensor",
+                "networkId": "network2",
+            },
+        ]
 
         mock_network_hub = Mock()
         mock_network_hub.async_setup = AsyncMock(return_value=True)
@@ -366,7 +353,12 @@ class TestMerakiOrganizationHub:
 
         # Mock getOrganizationDevices to return devices
         mock_dashboard_api.organizations.getOrganizationDevices.return_value = [
-            {"serial": "device1", "model": "MT40", "productType": "sensor"},
+            {
+                "serial": "device1",
+                "model": "MT40",
+                "productType": "sensor",
+                "networkId": "network1",
+            },
         ]
 
         mock_network_hub = Mock()

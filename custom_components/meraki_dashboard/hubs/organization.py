@@ -43,12 +43,13 @@ from ..exceptions import MerakiApiError
 from ..types import (
     AssuranceAlertsData,
     MerakiApiClient,
+    MerakiDeviceData,
     NetworkData,
     OrganizationData,
 )
 from ..utils import cache_api_response, get_cached_api_response
 from ..utils.device_info import device_matches_type
-from ..utils.error_handling import handle_api_errors
+from ..utils.error_handling import RAISE_ON_ERROR, handle_api_errors
 from ..utils.rate_limiter import MerakiRateLimiter
 from ..utils.retry import with_standard_retries
 
@@ -62,6 +63,9 @@ _LOGGER = logging.getLogger(__name__)
 # a hostile/huge header can't stall the coordinator (see Task C2).
 _MAX_429_RETRIES = 1
 _RETRY_AFTER_CAP_SECONDS = 30
+
+# Share overlapping rediscovery misses without outliving the 30-second hub guard.
+_SENSOR_INVENTORY_CACHE_TTL = 15
 
 # Thread-safe cache for logging configuration
 _LOGGING_LOCK = threading.Lock()
@@ -204,6 +208,7 @@ class MerakiOrganizationHub:
         self._gateway_connections_task: asyncio.Task[dict[str, GatewayConnectionData]] | None = None
 
         # Network hubs managed by this organization hub
+        self._sensor_inventory_lock = asyncio.Lock()
         self.network_hubs: dict[str, MerakiNetworkHub] = {}
 
         # Organization-level monitoring data
@@ -693,7 +698,43 @@ class MerakiOrganizationHub:
             raise ConfigEntryNotReady from err
 
     @with_standard_retries("discovery")
-    @handle_api_errors(default_return={})
+    @handle_api_errors(default_return=RAISE_ON_ERROR)
+    async def async_get_sensor_inventory(
+        self, *, refresh: bool = False
+    ) -> dict[str, list[MerakiDeviceData]]:
+        """Fetch an organisation-wide MT snapshot, grouped by network ID."""
+        async with self._sensor_inventory_lock:
+            cache_key = f"sensor_inventory_{self.config_entry.entry_id}"
+            if not refresh and (cached := get_cached_api_response(cache_key)) is not None:
+                return cached
+            if self.dashboard is None:
+                raise MerakiApiError("Dashboard API not initialized")
+
+            rows = await self.async_api_call(
+                self.dashboard.organizations.getOrganizationDevices,
+                self.organization_id,
+                priority=API_PRIORITY_LOW,
+                productTypes=["sensor"],
+                perPage=1000,
+                total_pages="all",
+            )
+            if isinstance(rows, dict):
+                rows = rows.get("items")
+            if not isinstance(rows, list):
+                raise MerakiApiError("Unexpected sensor inventory response")
+
+            devices_by_network: dict[str, list[MerakiDeviceData]] = {}
+            for device in rows:
+                if not isinstance(device, dict) or not device_matches_type(device, SENSOR_TYPE_MT):
+                    continue
+                network_id = device.get("networkId")
+                if isinstance(network_id, str) and network_id:
+                    devices_by_network.setdefault(network_id, []).append(
+                        cast("MerakiDeviceData", device)
+                    )
+            cache_api_response(cache_key, devices_by_network, ttl=_SENSOR_INVENTORY_CACHE_TTL)
+            return devices_by_network
+
     async def async_create_network_hubs(self) -> dict[str, MerakiNetworkHub]:
         """Create network hubs for each network and device type combination.
 
@@ -708,70 +749,37 @@ class MerakiOrganizationHub:
             _LOGGER.warning("No networks found in organization")
             return network_hubs
 
+        enabled_device_types = self.config_entry.options.get(
+            "enabled_device_types", [SENSOR_TYPE_MT]
+        )
+        if SENSOR_TYPE_MT not in enabled_device_types:
+            return network_hubs
+
+        try:
+            devices_by_network = await self.async_get_sensor_inventory(refresh=True)
+        except (ConfigEntryAuthFailed, ConfigEntryNotReady):
+            raise
+        except Exception as err:
+            raise ConfigEntryNotReady("Unable to fetch Meraki sensor inventory") from err
+
         for network in self.networks:
             network_id = network["id"]
             network_name = network["name"]
-
-            # MT-only: this integration supports Meraki MT environmental
-            # sensors exclusively, so the network-hub loop iterates just MT.
-            enabled_device_types = self.config_entry.options.get(
-                "enabled_device_types",
-                [SENSOR_TYPE_MT],
-            )
-
-            try:
-                # Check if there are devices of this type in the network
-                if self.dashboard is None:
-                    continue
-
-                devices = await self.async_api_call(
-                    self.dashboard.organizations.getOrganizationDevices,
-                    self.organization_id,
-                    priority=API_PRIORITY_LOW,
-                    networkIds=[network_id],
-                    perPage=1000,
-                    total_pages="all",
-                )
-
-                # Only MT hubs are created (single supported device family).
-                for device_type in [SENSOR_TYPE_MT]:
-                    # Skip if this device type is not enabled
-                    if device_type not in enabled_device_types:
-                        _LOGGER.debug("Skipping disabled device type: %s", device_type)
-                        continue
-
-                    # Filter for this device type
-                    type_devices = [
-                        device for device in devices if device_matches_type(device, device_type)
-                    ]
-
-                    if type_devices:
-                        hub_id = f"{network_id}_{device_type}"
-                        hub = MerakiNetworkHub(
-                            self,
-                            network_id,
-                            network_name,
-                            device_type,
-                            self.config_entry,
-                        )
-
-                        if await hub.async_setup():
-                            network_hubs[hub_id] = hub
-                            _LOGGER.debug(
-                                "Created network hub %s with %d devices",
-                                hub.hub_name,
-                                len(hub.devices),
-                            )
-                        else:
-                            _LOGGER.warning(
-                                "Failed to set up network hub for %s %s devices",
-                                network_name,
-                                device_type,
-                            )
-
-            except Exception as err:  # noqa: BLE001 - An SDK failure must not skip other networks.
-                _LOGGER.error("Error checking devices for network %s: %s", network_name, err)
+            devices = devices_by_network.get(network_id)
+            if not devices:
                 continue
+
+            hub_id = f"{network_id}_{SENSOR_TYPE_MT}"
+            hub = MerakiNetworkHub(
+                self, network_id, network_name, SENSOR_TYPE_MT, self.config_entry
+            )
+            if await hub.async_setup(initial_devices=devices):
+                network_hubs[hub_id] = hub
+                _LOGGER.debug(
+                    "Created network hub %s with %d devices", hub.hub_name, len(hub.devices)
+                )
+            else:
+                _LOGGER.warning("Failed to set up network hub for %s MT devices", network_name)
 
         _LOGGER.debug(
             "Created %d network hubs across %d networks",

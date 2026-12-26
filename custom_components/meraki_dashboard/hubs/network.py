@@ -236,8 +236,8 @@ class MerakiNetworkHub:
         return online_devices, offline_serials
 
     @with_standard_retries("setup")
-    async def async_setup(self) -> bool:
-        """Set up the network hub and discover initial devices.
+    async def async_setup(self, *, initial_devices: list[MerakiDeviceData] | None = None) -> bool:
+        """Set up the network hub, using the supplied inventory slice if available.
 
         Returns:
             bool: True if setup successful
@@ -257,8 +257,23 @@ class MerakiNetworkHub:
             selected_devices = self.config_entry.options.get(CONF_SELECTED_DEVICES, [])
             self._selected_devices = set(selected_devices) if selected_devices else set()
 
-            # Perform initial device discovery
-            await self._async_discover_devices()
+            # Set the cache TTL before initial discovery writes the first snapshot.
+            auto_discovery_key = f"{self.network_id}_{self.device_type}"
+            auto_discovery_enabled = self.config_entry.options.get(CONF_HUB_AUTO_DISCOVERY, {}).get(
+                auto_discovery_key,
+                self.config_entry.options.get(CONF_AUTO_DISCOVERY, True),
+            )
+            if auto_discovery_enabled:
+                self._discovery_interval = self.config_entry.options.get(
+                    CONF_HUB_DISCOVERY_INTERVALS, {}
+                ).get(
+                    auto_discovery_key,
+                    self.config_entry.options.get(
+                        CONF_DISCOVERY_INTERVAL, DEFAULT_DISCOVERY_INTERVAL
+                    ),
+                )
+
+            await self._async_discover_devices(initial_devices=initial_devices)
 
             # Start MT refresh service for MT devices with MT15/MT40 models
             if self.device_type == SENSOR_TYPE_MT and self.mt_refresh_service:
@@ -291,24 +306,8 @@ class MerakiNetworkHub:
                     _LOGGER.debug("MT refresh service disabled for %s", self.hub_name)
 
             # Set up periodic device discovery if enabled
-            auto_discovery_key = f"{self.network_id}_{self.device_type}"
-            auto_discovery_enabled = self.config_entry.options.get(CONF_HUB_AUTO_DISCOVERY, {}).get(
-                auto_discovery_key,
-                self.config_entry.options.get(CONF_AUTO_DISCOVERY, True),
-            )
-
             if auto_discovery_enabled:
-                discovery_interval = self.config_entry.options.get(
-                    CONF_HUB_DISCOVERY_INTERVALS, {}
-                ).get(
-                    auto_discovery_key,
-                    self.config_entry.options.get(
-                        CONF_DISCOVERY_INTERVAL, DEFAULT_DISCOVERY_INTERVAL
-                    ),
-                )
-
-                # Store the discovery interval for cache TTL
-                self._discovery_interval = discovery_interval
+                discovery_interval = self._discovery_interval
 
                 _LOGGER.debug(
                     "Setting up periodic discovery for %s every %d seconds",
@@ -367,7 +366,12 @@ class MerakiNetworkHub:
 
     @performance_monitor("device_discovery")
     @with_standard_retries("discovery")
-    async def _async_discover_devices(self, _now: datetime | None = None) -> None:
+    async def _async_discover_devices(
+        self,
+        _now: datetime | None = None,
+        *,
+        initial_devices: list[MerakiDeviceData] | None = None,
+    ) -> None:
         """Discover devices of our type in this network."""
         # Check if discovery is needed to avoid redundant API calls
         if not self._should_discover_devices():
@@ -391,9 +395,10 @@ class MerakiNetworkHub:
                 self.network_name,
             )
 
-            # Check cache first for device discovery
-            cache_key = f"devices_{self.network_id}_{self.device_type}"
-            cached_devices = get_cached_api_response(cache_key)
+            cache_key = self._cache_key(
+                "devices", f"{self.config_entry.entry_id}_{self.device_type}"
+            )
+            cached_devices = get_cached_api_response(cache_key) if initial_devices is None else None
 
             all_devices: list[MerakiDeviceData]
             if cached_devices is not None:
@@ -404,50 +409,23 @@ class MerakiNetworkHub:
                 )
                 all_devices = cached_devices
             else:
-                # Get all devices in the network (paginated)
-                all_devices = await self.organization_hub.async_api_call(
-                    self.dashboard.organizations.getOrganizationDevices,
-                    self.organization_id,
-                    priority=API_PRIORITY_LOW,
-                    networkIds=[self.network_id],
-                    perPage=1000,
-                    total_pages="all",
-                )
+                if initial_devices is None:
+                    inventory = await self.organization_hub.async_get_sensor_inventory()
+                    initial_devices = inventory.get(self.network_id, [])
 
-                # Filter devices by type
-                type_devices = []
-                for device in all_devices:
-                    model = device.get("model", "")
-                    if device_matches_type(device, self.device_type):
-                        if not model and self.device_type == SENSOR_TYPE_MT:
-                            _LOGGER.debug(
-                                "Device %s has no model but matches MT productType, including as MT device",
-                                device.get("serial", "unknown"),
-                            )
-                            # Set a generic model to avoid "Unknown" in logs
-                            device["model"] = "MT"
-                        type_devices.append(device)
-                    elif not model:
-                        # Log devices with missing models for debugging
-                        _LOGGER.debug(
-                            "Device %s (%s) has no model field, skipping for type %s",
-                            device.get("serial", "unknown"),
-                            device.get("name", "unknown"),
-                            self.device_type,
-                        )
-
-                # Process and sanitize devices
-                processed_devices: list[MerakiDeviceData] = []
-                for device in type_devices:
-                    # Add network information
+                # Do not enrich the shared snapshot in place.
+                all_devices = []
+                for device in initial_devices:
+                    if not device_matches_type(device, self.device_type):
+                        continue
+                    device = device.copy()
+                    if not device.get("model") and self.device_type == SENSOR_TYPE_MT:
+                        device["model"] = SENSOR_TYPE_MT
                     device["network_id"] = self.network_id
                     device["network_name"] = self.network_name
+                    all_devices.append(device)
 
-                    # Keep the device as is (don't use sanitize_device_attributes here)
-                    processed_devices.append(device)
-
-                # Cache the full device list (unfiltered) for the discovery interval duration
-                all_devices = processed_devices
+                # Cache the full device list before applying selection.
                 cache_api_response(cache_key, all_devices, ttl=self._discovery_interval)
 
             # Update device list

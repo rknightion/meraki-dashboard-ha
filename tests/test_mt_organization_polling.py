@@ -86,8 +86,8 @@ async def test_networks_share_one_organization_poll_without_losing_devices(polli
         for serial, celsius in values.items()
     ]
 
-    def get_devices(_org_id, *, networkIds, **_kwargs):  # noqa: N803 - Meraki SDK keyword.
-        return [device for network in networkIds for device in inventory[network]]
+    def get_devices(_org_id, *, networkIds=None, **_kwargs):  # noqa: N803 - Meraki SDK keyword.
+        return [device for network in networkIds or inventory for device in inventory[network]]
 
     async def get_readings(_org_id, *, total_pages=1, **_kwargs):
         await asyncio.sleep(0)
