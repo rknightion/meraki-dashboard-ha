@@ -79,14 +79,13 @@ v0.38.0 this integration only creates hubs for MT devices - see the
 
 ### A specific device or sensor is missing
 
-**Likely cause:** not every MT model exposes every metric - entities are only created for
-metrics the device supports. For unknown MT models, metrics missing from initial readings are
-also skipped until seen in a readings payload.
+**Likely cause:** not every MT model exposes every metric. For unknown MT models, sensor and
+binary sensor entities can also be skipped if their metrics are absent from the setup readings.
 
 **What to check:** the [MT model specification table](device-support.md#mt-model-specifications)
-for what your model reports. Known MT models register all supported entities immediately, even
-when initial readings are partial, leaving omitted metrics `unavailable` until fresh readings
-arrive from the Meraki Dashboard. See [Entity Creation](device-support.md#entity-creation).
+for what your model reports. Known MT models register all supported entities at setup, even when
+initial readings are partial. For an unknown model, reload the integration after the missing metric
+appears in the readings. See [Entity Creation](device-support.md#entity-creation).
 
 ### MT20 door or MT30 button events are missed or arrive late
 

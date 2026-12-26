@@ -185,7 +185,7 @@ Not all MT models support all sensor types:
 - **MT11**: Temperature probe (external) and battery
 - **MT12**: Water leak detection and battery
 - **MT14**: Indoor air quality (temperature, humidity, PM2.5, TVOC, noise, battery)
-- **MT15**: Indoor air quality with CO2 (temperature, humidity, CO2, PM2.5, TVOC, noise, battery)
+- **MT15**: Indoor air quality with CO2 (temperature, humidity, CO2, PM2.5, TVOC, noise)
 - **MT20**: Door/open-close sensor and battery
 - **MT30**: Smart automation button and battery
 - **MT40**: Smart power controller (electrical measurements: voltage, current, power, frequency, power factor)
