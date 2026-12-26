@@ -44,7 +44,7 @@ lint:
 typecheck:
     uv run --locked ty check
 
-# Run the integration tests; pass filter="-k pattern" or a test path when needed.
+# Run the integration tests; use just test '-k pattern' or just test tests/test_sensor.py.
 [group('check')]
 [no-exit-message]
 test filter="":

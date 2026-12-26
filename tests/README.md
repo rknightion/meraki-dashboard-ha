@@ -63,7 +63,7 @@ Tests are marked with the following categories:
 ## Running Tests
 
 Run `just test` for the whole suite or pass a pytest filter, for example
-`just test filter="-m integration"`. Coverage is on by default; `just coverage` writes an HTML report.
+`just test '-m integration'`. Coverage is on by default; `just coverage` writes an HTML report.
 
 ## Test Coverage
 
