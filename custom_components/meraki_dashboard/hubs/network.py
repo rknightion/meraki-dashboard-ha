@@ -362,8 +362,9 @@ class MerakiNetworkHub:
         _now: datetime | None = None,
         *,
         initial_devices: list[MerakiDeviceData] | None = None,
+        manual: bool = False,
     ) -> None:
-        """Discover devices of our type in this network."""
+        """Discover devices, skipping the per-network cache for a manual request."""
         # Check if discovery is needed to avoid redundant API calls
         if not self._should_discover_devices():
             return
@@ -377,8 +378,7 @@ class MerakiNetworkHub:
             self._selected_devices = set(selected_devices) if selected_devices else set()
 
             if self.dashboard is None:
-                _LOGGER.error("Dashboard API not initialized for %s", self.hub_name)
-                return
+                raise MerakiApiError("Dashboard API not initialized")
 
             _LOGGER.debug(
                 "Discovering %s devices in network %s",
@@ -389,7 +389,11 @@ class MerakiNetworkHub:
             cache_key = self._cache_key(
                 "devices", f"{self.config_entry.entry_id}_{self.device_type}"
             )
-            cached_devices = get_cached_api_response(cache_key) if initial_devices is None else None
+            cached_devices = (
+                get_cached_api_response(cache_key)
+                if initial_devices is None and not manual
+                else None
+            )
 
             all_devices: list[MerakiDeviceData]
             if cached_devices is not None:
@@ -456,6 +460,8 @@ class MerakiNetworkHub:
         except Exception as err:
             self.organization_hub.last_api_call_error = str(err)
             _LOGGER.error("Error discovering devices for %s: %s", self.hub_name, err, exc_info=err)
+            if manual:
+                raise
         finally:
             self._discovery_in_progress = False
 

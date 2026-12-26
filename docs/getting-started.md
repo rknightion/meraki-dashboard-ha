@@ -110,7 +110,8 @@ If you're using a regional Meraki dashboard:
 #### Device Discovery
 
 - **Auto-discovery**: Automatically detect new devices
-- **Discovery interval**: How often to check for new devices (default: 1 hour)
+- **Discovery interval**: How often to check for new devices (default: 1 hour).
+- **Discover devices**: Check for new sensors on demand, even when auto-discovery is off.
 
 ## Post-Installation Verification
 

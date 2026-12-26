@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -73,6 +74,7 @@ class MerakiSensorCoordinator(DataUpdateCoordinator[CoordinatorData]):
         self._valid_entity_unique_ids: set[str] = set()
         self._missing_device_serials: dict[str, int] = {}
         self._last_cleanup_discovery_time: datetime | None = None
+        self._manual_refresh_result: asyncio.Future[bool] | None = None
 
         _LOGGER.debug(
             "Device coordinator initialized for %s (%s) with %d devices and %d second update interval",
@@ -168,6 +170,36 @@ class MerakiSensorCoordinator(DataUpdateCoordinator[CoordinatorData]):
             if isinstance(err, ConfigEntryAuthFailed):
                 raise
             raise UpdateFailed(f"Error communicating with API: {err}") from err
+
+    async def async_request_manual_refresh(self) -> bool:
+        """Request a debounced refresh and wait for the coordinator's actual result."""
+        if self._shutdown_requested:
+            return False
+        if (result := self._manual_refresh_result) is None:
+            result = self._manual_refresh_result = self.hass.loop.create_future()
+            try:
+                await self.async_request_refresh()
+            except (Exception, asyncio.CancelledError):
+                if self._manual_refresh_result is result:
+                    self._finish_manual_refresh(False)
+                raise
+        return await asyncio.shield(result)
+
+    @callback
+    def _async_refresh_finished(self) -> None:
+        """Report even consecutive failures, which do not notify entity listeners."""
+        self._finish_manual_refresh(self.last_update_success)
+
+    @callback
+    def _finish_manual_refresh(self, success: bool) -> None:
+        if (result := self._manual_refresh_result) is not None:
+            self._manual_refresh_result = None
+            result.set_result(success)
+
+    async def async_shutdown(self) -> None:
+        """Release manual callers if a queued refresh is cancelled by unload."""
+        await super().async_shutdown()
+        self._finish_manual_refresh(False)
 
     async def async_request_refresh_delayed(self, delay_seconds: int = 5) -> None:
         """Request a delayed refresh of the coordinator data.
