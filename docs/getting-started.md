@@ -171,7 +171,7 @@ The integration uses intelligent caching and batching:
 
 ### Entity Management
 
-- Entities are created only for available metrics
+- Known MT models create all model-supported entities at setup (see [Entity Creation](device-support.md#entity-creation))
 - Unused entities can be disabled in the UI
 - Network-level aggregation sensors available
 

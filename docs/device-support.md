@@ -110,7 +110,13 @@ integration's own connection to the Meraki Dashboard API.
 
 Entities are created based on device capabilities:
 
-- Only available metrics create entities
+- Known MT models (`MT10`, `MT11`, `MT12`, `MT14`, `MT15`, `MT20`, `MT30`, `MT40`) register
+  all model-supported metrics immediately at setup, even when the initial readings payload is
+  partial or omits metrics that have not reported yet
+- Unknown MT models retain readings-based filtering: when readings are present, only metrics
+  observed in the readings payload create entities
+- Signal strength, last seen, and alert profile entities (`alert_thresholds` and
+  `threshold_exceeded`) are always created for MT devices
 - Entities follow consistent naming patterns
 
 ## Metric Availability
@@ -118,21 +124,26 @@ Entities are created based on device capabilities:
 Not all MT models support all metrics:
 
 - Check the model specification table above for specific capabilities
-- Entities only appear if the device supports the metric
+- Known MT models register every model-supported entity up front, with any omitted metric
+  starting as `unavailable` until its reading arrives
+- Unknown MT models only register metrics seen in recent readings when readings are available
 - Some metrics require specific firmware versions
 
 ### Stale MT readings
 
 Periodic MT measurement entities (including MT40 downstream power) become unavailable
 when their own reading timestamp is missing, invalid, more than one minute in the future,
-or too old. Battery level is reported about every 6 hours, so it expires after 18 hours.
-Every other periodic measurement expires after 60 minutes, based on the normal 20-minute
-cloud reporting interval. Both limits are independent of the integration's polling
-interval and gateway connectivity status. A small future-clock tolerance avoids treating
-minor clock differences as an outage. See the [Cisco MT40 reporting FAQ](https://documentation.meraki.com/IoT/MT_-_Sensors/Product_Information/MT_Overviews_and_Datasheets/MT40_Smart_Power_Controller_FAQ).
+or too old, or when their metric is omitted from the latest readings payload. Battery level
+is reported about every 6 hours, so it expires after 18 hours. Every other periodic
+measurement expires after 60 minutes, based on the normal 20-minute cloud reporting interval.
+Both limits are independent of the integration's polling interval and gateway connectivity
+status. A small future-clock tolerance avoids treating minor clock differences as an outage.
+See the [Cisco MT40 reporting FAQ](https://documentation.meraki.com/IoT/MT_-_Sensors/Product_Information/MT_Overviews_and_Datasheets/MT40_Smart_Power_Controller_FAQ).
 
-Event-driven button, door and water readings, persistent remote lockout state,
-and gateway diagnostics keep their existing availability rules.
+Event-driven door and water binary sensors and persistent MT40 remote lockout state remain
+`unavailable` until a reading for their own metric arrives, then stay available regardless of
+reading age. Gateway diagnostics and the deprecated `button` sensor require at least one
+device reading in the payload, and the MT30 `button_press` event entity remains available.
 
 MT energy entities require fresh, valid source power readings. They preserve
 their accumulated total across missing or stale readings, including restoration
