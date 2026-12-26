@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from typing import Any, ClassVar
 
 from ..const import (
+    CONF_MT40_OUTLET_CONTROL,
     DEFAULT_BASE_URL,
     DEFAULT_DISCOVERY_INTERVAL,
     DEFAULT_SCAN_INTERVAL,
@@ -25,7 +26,7 @@ from ..exceptions import ConfigurationError
 _LOGGER = logging.getLogger(__name__)
 
 
-def safe_int_conversion(value: int | float, field_name: str) -> int:
+def safe_int_conversion(value: float, field_name: str) -> int:
     """Safely convert a value to integer.
 
     This function handles conversion from both int and float types, automatically
@@ -64,9 +65,7 @@ def safe_int_conversion(value: int | float, field_name: str) -> int:
             return converted
         raise ConfigurationError(f"{field_name} must be a whole number, got {value}")
 
-    raise ConfigurationError(
-        f"{field_name} must be numeric, got {type(value).__name__}"
-    )
+    raise ConfigurationError(f"{field_name} must be numeric, got {type(value).__name__}")
 
 
 @dataclass
@@ -121,9 +120,7 @@ class APIKeyConfig:
 
         # Basic format validation - Meraki API keys are typically 40 hex characters
         if len(self.value) != 40:
-            raise ConfigurationError(
-                f"API key must be 40 characters long, got {len(self.value)}"
-            )
+            raise ConfigurationError(f"API key must be 40 characters long, got {len(self.value)}")
 
         if not self.MERAKI_API_KEY_PATTERN.match(self.value):
             raise ConfigurationError(
@@ -136,9 +133,7 @@ class BaseURLConfig:
     """Configuration for base URL validation."""
 
     value: str
-    allowed_urls: list[str] = field(
-        default_factory=lambda: list(REGIONAL_BASE_URLS.values())
-    )
+    allowed_urls: list[str] = field(default_factory=lambda: list(REGIONAL_BASE_URLS.values()))
 
     def __post_init__(self) -> None:
         """Validate base URL after initialization."""
@@ -154,9 +149,7 @@ class BaseURLConfig:
 
         # Should be one of the allowed URLs
         if self.value not in self.allowed_urls:
-            raise ConfigurationError(
-                f"Base URL must be one of: {', '.join(self.allowed_urls)}"
-            )
+            raise ConfigurationError(f"Base URL must be one of: {', '.join(self.allowed_urls)}")
 
 
 @dataclass
@@ -248,16 +241,12 @@ class HubIntervalConfig:
             raise ConfigurationError("Hub ID must be a non-empty string")
 
         if self.scan_interval is not None:
-            IntervalConfig(
-                self.scan_interval, min_seconds=self.min_scan_seconds, max_seconds=3600
-            )
+            IntervalConfig(self.scan_interval, min_seconds=self.min_scan_seconds, max_seconds=3600)
 
         if self.discovery_interval is not None:
             IntervalConfig(self.discovery_interval, min_seconds=300, max_seconds=86400)
 
-        if self.auto_discovery is not None and not isinstance(
-            self.auto_discovery, bool
-        ):
+        if self.auto_discovery is not None and not isinstance(self.auto_discovery, bool):
             raise ConfigurationError("Auto discovery must be a boolean")
 
 
@@ -273,6 +262,7 @@ class MerakiConfigSchema:
     # Options configuration
     scan_interval: int = DEFAULT_SCAN_INTERVAL
     auto_discovery: bool = True
+    mt40_outlet_control: bool = False
     discovery_interval: int = DEFAULT_DISCOVERY_INTERVAL
     selected_devices: list[str] = field(default_factory=list)
 
@@ -309,6 +299,9 @@ class MerakiConfigSchema:
         if not isinstance(self.auto_discovery, bool):
             raise ConfigurationError("Auto discovery must be a boolean")
 
+        if not isinstance(self.mt40_outlet_control, bool):
+            raise ConfigurationError("MT40 outlet control must be a boolean")
+
         # Validate selected devices
         if not isinstance(self.selected_devices, list):
             raise ConfigurationError("Selected devices must be a list")
@@ -322,9 +315,7 @@ class MerakiConfigSchema:
             # Use the last part after splitting by underscore as device type
             device_type = hub_id.split("_")[-1] if "_" in hub_id else "MT"
             min_interval = DEVICE_TYPE_MIN_SCAN_INTERVALS.get(device_type, 60)
-            HubIntervalConfig(
-                hub_id, scan_interval=interval, min_scan_seconds=min_interval
-            )
+            HubIntervalConfig(hub_id, scan_interval=interval, min_scan_seconds=min_interval)
 
         for hub_id, interval in self.hub_discovery_intervals.items():
             HubIntervalConfig(hub_id, discovery_interval=interval)
@@ -400,9 +391,8 @@ class MerakiConfigSchema:
             # Options configuration
             scan_interval=options.get("scan_interval", DEFAULT_SCAN_INTERVAL),
             auto_discovery=options.get("auto_discovery", True),
-            discovery_interval=options.get(
-                "discovery_interval", DEFAULT_DISCOVERY_INTERVAL
-            ),
+            mt40_outlet_control=options.get(CONF_MT40_OUTLET_CONTROL, False),
+            discovery_interval=options.get("discovery_interval", DEFAULT_DISCOVERY_INTERVAL),
             selected_devices=options.get("selected_devices", []),
             # Hub-specific configuration
             hub_scan_intervals=options.get("hub_scan_intervals", {}),
@@ -423,9 +413,7 @@ class MerakiConfigSchema:
             enabled_device_types=options.get("enabled_device_types", ["MT"]),
             # MT refresh service configuration
             mt_refresh_enabled=options.get("mt_refresh_enabled", True),
-            mt_refresh_interval=options.get(
-                "mt_refresh_interval", MT_REFRESH_COMMAND_INTERVAL
-            ),
+            mt_refresh_interval=options.get("mt_refresh_interval", MT_REFRESH_COMMAND_INTERVAL),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -440,6 +428,7 @@ class MerakiConfigSchema:
             "organization_id": self.organization_id,
             "scan_interval": self.scan_interval,
             "auto_discovery": self.auto_discovery,
+            CONF_MT40_OUTLET_CONTROL: self.mt40_outlet_control,
             "discovery_interval": self.discovery_interval,
             "selected_devices": self.selected_devices,
             "hub_scan_intervals": self.hub_scan_intervals,
@@ -454,9 +443,7 @@ class MerakiConfigSchema:
         }
 
 
-def validate_config_migration(
-    old_config: dict[str, Any], new_config: dict[str, Any]
-) -> bool:
+def validate_config_migration(old_config: dict[str, Any], new_config: dict[str, Any]) -> bool:
     """Validate configuration migration from old to new format.
 
     Args:

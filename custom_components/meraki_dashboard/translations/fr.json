@@ -81,6 +81,7 @@
         "description": "Configurez les paramètres de votre intégration Meraki Dashboard.\n\n**Actualisation rapide MT15/MT40 :**\nCette fonctionnalité envoie des commandes d'actualisation aux capteurs MT15 et MT40 pour obtenir des données plus fréquemment que l'intervalle par défaut de 20 minutes de Meraki. Remarque : cela peut occasionnellement déclencher des avertissements de limitation de débit de l'API Meraki.\n\n**Réseaux configurés :**\n{hub_list}\n\n{hub_settings_explanation}",
         "data": {
           "mt_refresh_enabled": "Activer l'actualisation rapide MT15/MT40",
+          "mt40_outlet_control": "Autoriser la commande de la prise MT40 (expérimental, accès en écriture requis)",
           "mt_refresh_interval": "Intervalle d'actualisation MT",
           "standard_cache_ttl": "TTL de cache standard",
           "extended_cache_ttl": "TTL de cache étendu",
@@ -174,6 +175,11 @@
     }
   },
   "entity": {
+    "switch": {
+      "outlet": {
+        "name": "Prise"
+      }
+    },
     "event": {
       "button_press": {
         "name": "Appui sur le bouton",

@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any, cast
 import meraki.aio
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_interval
 from meraki.exceptions import APIError, AsyncAPIError
@@ -27,6 +27,7 @@ from ..const import (
     API_THROTTLE_WINDOW_MINUTES,
     CONF_BASE_URL,
     CONF_DYNAMIC_DATA_INTERVAL,
+    CONF_MT40_OUTLET_CONTROL,
     DEFAULT_BASE_URL,
     DEVICE_TYPE_SCAN_INTERVALS,
     DYNAMIC_DATA_REFRESH_INTERVAL,
@@ -442,6 +443,47 @@ class MerakiOrganizationHub:
             self.failed_api_calls += 1
             self.last_api_call_error = str(err)
             raise
+
+    async def async_set_outlet_power(self, serial: str, *, enabled: bool) -> None:
+        """Send one sensor command and check its outcome without replaying the write."""
+        if self.config_entry.options.get(CONF_MT40_OUTLET_CONTROL) is not True:
+            raise HomeAssistantError("MT40 outlet control is disabled")
+        if self.dashboard is None:
+            raise HomeAssistantError("Meraki Dashboard is unavailable")
+
+        sensor = self.dashboard.sensor
+        operation = "enableDownstreamPower" if enabled else "disableDownstreamPower"
+        try:
+            result = await self.async_api_call(
+                sensor.createDeviceSensorCommand, serial, operation, priority=API_PRIORITY_HIGH
+            )
+            # A queued command can still fail at the device. Poll only its status.
+            for attempt in range(6):
+                if not isinstance(result, dict) or result.get("errors"):
+                    break
+                status = result.get("status")
+                if status == "completed":
+                    return
+                command_id = result.get("commandId")
+                if status not in ("pending", "in_progress") or not command_id:
+                    break
+                if attempt == 5:
+                    raise HomeAssistantError(
+                        "MT40 command still pending. Check the outlet before retrying."
+                    )
+                await asyncio.sleep(1)
+                result = await self.async_api_call(
+                    sensor.getDeviceSensorCommand, serial, command_id, priority=API_PRIORITY_HIGH
+                )
+        except HomeAssistantError:
+            raise
+        except Exception:  # noqa: BLE001 - Do not expose Dashboard response details to users.
+            raise HomeAssistantError(
+                "MT40 command could not be confirmed. Check API write access and outlet state."
+            ) from None
+        raise HomeAssistantError(
+            "MT40 command failed. Check the hardware lockout and API write access."
+        )
 
     async def async_get_all_sensor_readings(self) -> dict[str, MTDeviceData]:
         """Fetch latest MT readings for the WHOLE org in one call (no serials filter).

@@ -395,7 +395,8 @@ class MTSensorDataTransformer(DataTransformer):
         if metric == "downstreamPower":
             value = metric_data.get("enabled")
         elif metric == "remoteLockoutSwitch":
-            value = metric_data.get("locked")
+            locked = metric_data.get("locked")
+            return locked if isinstance(locked, bool) else None
         elif metric == "water":
             value = metric_data.get("present")
         elif metric in ["door", "button"]:

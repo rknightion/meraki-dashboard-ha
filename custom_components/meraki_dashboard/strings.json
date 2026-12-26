@@ -81,6 +81,7 @@
         "description": "Configure your Meraki Dashboard integration settings.\n\n**MT15/MT40 Fast Refresh:**\nThis feature sends refresh commands to MT15 and MT40 sensors to get data more frequently than Meraki's default 20-minute interval. Note: This may occasionally trigger rate limit warnings from the Meraki API.\n\n**Configured Networks:**\n{hub_list}\n\n{hub_settings_explanation}",
         "data": {
           "mt_refresh_enabled": "Enable MT15/MT40 Fast Refresh",
+          "mt40_outlet_control": "Allow MT40 outlet switching (experimental, requires write access)",
           "mt_refresh_interval": "MT Refresh Interval",
           "standard_cache_ttl": "Standard Cache TTL",
           "extended_cache_ttl": "Extended Cache TTL",
@@ -174,6 +175,11 @@
     }
   },
   "entity": {
+    "switch": {
+      "outlet": {
+        "name": "Outlet"
+      }
+    },
     "event": {
       "button_press": {
         "name": "Button press",
