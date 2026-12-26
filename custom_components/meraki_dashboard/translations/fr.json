@@ -41,7 +41,7 @@
         "data_description": {
           "name": "Facultatif : Nom personnalisé pour cette instance de l'intégration. S'il n'est pas renseigné, le nom de votre organisation sera utilisé.",
           "selected_devices": "Facultatif : Sélectionnez des appareils spécifiques à surveiller. Laissez vide pour surveiller automatiquement tous les appareils des types sélectionnés et découvrir les nouveaux lorsqu'ils sont ajoutés.",
-          "scan_interval": "Fréquence à laquelle récupérer les données mises à jour de vos appareils (en minutes). Les capteurs MT sont configurés par défaut à 0,5 minute (30 secondes) pour prendre en charge la fonction d'actualisation rapide MT15/MT40. Les autres types d'appareils sont par défaut à 5-10 minutes.",
+          "scan_interval": "Fréquence à laquelle récupérer les données mises à jour de vos appareils (en minutes). Les capteurs MT sont configurés par défaut à 0,5 minute (30 secondes) pour prendre en charge la fonction d'actualisation rapide MT15/MT40.",
           "mt_refresh_enabled": "Active des mises à jour rapides des capteurs MT15 et MT40 en envoyant des commandes d'actualisation groupées. Cela permet d'obtenir des données quasi en temps réel au lieu d'attendre l'intervalle par défaut de 20 minutes de Meraki. Utilise l'API Action Batches de Meraki pour minimiser l'utilisation de l'API. Recommandé : activée (par défaut).",
           "auto_discovery": "Lorsqu'elle est activée, l'intégration découvre et ajoute automatiquement les nouveaux appareils lorsqu'ils apparaissent dans vos réseaux Meraki. Recommandé : activée.",
           "discovery_interval": "Fréquence de recherche de nouveaux appareils lorsque la découverte automatique est activée (en minutes). La valeur par défaut est 60 minutes. Des valeurs inférieures trouvent les nouveaux appareils plus rapidement mais augmentent l'utilisation de l'API."
@@ -62,9 +62,15 @@
       "invalid_auth": "Clé API invalide. Vérifiez que votre clé API est correcte et n'a pas expiré.",
       "invalid_organization": "ID d'organisation invalide. Vérifiez l'ID d'organisation et assurez-vous que votre clé API y a accès.",
       "cannot_connect": "Échec de la connexion à l'API Meraki. Vérifiez votre connexion Internet et réessayez.",
-      "unknown": "Une erreur inattendue s'est produite. Consultez les journaux de Home Assistant pour plus de détails."
+      "unknown": "Une erreur inattendue s'est produite. Consultez les journaux de Home Assistant pour plus de détails.",
+      "no_organizations": "Cette clé API ne donne accès à aucune organisation Meraki.",
+      "invalid_format": "Vérifiez la clé API et la région de l'API. Une clé API Meraki doit comporter 40 caractères hexadécimaux.",
+      "no_access": "Cette clé API ne donne pas accès à l'organisation Meraki configurée."
     },
     "abort": {
+      "invalid_org_id": "L'identifiant de l'organisation Meraki sélectionnée est invalide.",
+      "invalid_device_serial": "Le numéro de série d'un capteur MT sélectionné est invalide.",
+      "invalid_configuration": "La configuration est invalide. Vérifiez vos paramètres, puis réessayez.",
       "already_configured": "Cette organisation Meraki est déjà configurée dans Home Assistant. Vous ne pouvez pas ajouter deux fois la même organisation.",
       "reauth_successful": "La réauthentification a réussi ! Votre connexion Meraki Dashboard a été rétablie.",
       "api_key_updated": "Clé API mise à jour avec succès ! L'intégration a été rechargée avec les nouvelles informations d'identification."
@@ -80,7 +86,6 @@
           "mt_refresh_interval": "Intervalle d'actualisation MT",
           "standard_cache_ttl": "TTL de cache standard",
           "extended_cache_ttl": "TTL de cache étendu",
-          "long_cache_ttl": "TTL de cache long",
           "update_api_key": "Mettre à jour la clé API",
           "scan_interval": "Intervalle de mise à jour",
           "discovery_interval": "Intervalle de découverte",
@@ -93,14 +98,13 @@
         "data_description": {
           "mt_refresh_enabled": "Active des mises à jour rapides pour les capteurs environnementaux MT15 et MT40 en envoyant des commandes d'actualisation toutes les quelques secondes. Cela permet d'obtenir des données quasi en temps réel au lieu d'attendre l'intervalle par défaut de 20 minutes de Meraki. Remarque : peut occasionnellement déclencher des avertissements de limitation de débit de l'API Meraki. Recommandé : activée (par défaut).",
           "mt_refresh_interval": "Fréquence d'envoi des commandes d'actualisation aux appareils MT15/MT40 (1-60 secondes). Par défaut : 30 secondes. Des intervalles plus courts fournissent des mises à jour plus rapides mais augmentent l'utilisation de l'API et peuvent déclencher des limites de débit. Ne s'applique que lorsque l'actualisation rapide MT15/MT40 est activée ci-dessus.",
-          "standard_cache_ttl": "Durée du cache pour les données qui changent fréquemment comme l'état des ports et le nombre de clients (en minutes). Par défaut : 15 minutes. Des valeurs plus faibles = des données plus fraîches mais plus d'appels API.",
-          "extended_cache_ttl": "Durée du cache pour les données qui changent plus lentement comme les statistiques de connexion et les métriques de latence (en minutes). Par défaut : 30 minutes. Ces métriques sont agrégées dans le temps, donc la mise en cache a un impact minimal sur la précision.",
-          "long_cache_ttl": "Durée du cache pour les données qui changent rarement comme les configurations de ports et les priorités STP (en minutes). Par défaut : 60 minutes. Les changements de configuration sont rares, donc un cache plus long est recommandé.",
+          "standard_cache_ttl": "Nombre de minutes à attendre avant de redemander un profil d'alertes MT indisponible. Par défaut : 15 minutes.",
+          "extended_cache_ttl": "Nombre de minutes de mise en cache des profils d'alertes MT récupérés avec succès. Par défaut : 30 minutes.",
           "update_api_key": "Cochez cette case pour mettre à jour votre clé API Meraki Dashboard. Vous serez invité à saisir la nouvelle clé à l'étape suivante.",
-          "scan_interval": "Fréquence de mise à jour des données des capteurs (en secondes). Exemples : 30 = 30 s, 60 = 1 min, 300 = 5 min, 600 = 10 min. Les capteurs MT peuvent descendre jusqu'à 1 seconde avec l'actualisation rapide activée. Les autres types d'appareils ont un minimum de 60 secondes (1 minute).",
+          "scan_interval": "Fréquence de mise à jour des données des capteurs (en secondes). Exemples : 30 = 30 s, 60 = 1 min, 300 = 5 min, 600 = 10 min. Les capteurs MT peuvent descendre jusqu'à 1 seconde avec l'actualisation rapide activée.",
           "discovery_interval": "Fréquence de recherche de nouveaux appareils dans vos réseaux (en minutes). La valeur par défaut est 60 minutes. Des valeurs plus faibles détectent les nouveaux appareils plus rapidement mais augmentent l'utilisation de l'API.",
           "auto_discovery": "Lorsqu'elle est activée, découvre et ajoute automatiquement les nouveaux appareils lorsqu'ils apparaissent dans vos réseaux Meraki. Recommandé : activée.",
-          "selected_devices": "Facultatif : Sélectionnez des appareils spécifiques à surveiller. Laissez vide pour surveiller tous les appareils des types activés.",
+          "selected_devices": "Facultatif : Sélectionnez les capteurs MT à surveiller. Laissez ce champ vide pour surveiller tous les capteurs MT.",
           "static_data_interval": "Fréquence de mise à jour des informations au niveau de l'organisation comme les licences et les détails des administrateurs (en minutes). Ces données changent rarement, des intervalles plus longs sont donc recommandés. Par défaut : 240 minutes (4 heures).",
           "semi_static_data_interval": "Fréquence de mise à jour de la configuration réseau et de l'inventaire des appareils (en minutes). Inclut les paramètres réseau et les modèles d'appareil. Par défaut : 60 minutes (1 heure).",
           "dynamic_data_interval": "Fréquence de mise à jour des relevés en temps réel et des métriques des appareils (en minutes). Inclut la température, l'humidité, le nombre de clients, etc. Par défaut : 5 à 10 minutes selon le type d'appareil."
@@ -143,12 +147,13 @@
     },
     "error": {
       "invalid_auth": "Clé API invalide. Vérifiez que votre clé API est correcte et n'a pas expiré. Vous pouvez générer une nouvelle clé API depuis votre Meraki Dashboard sous Organization > Settings > Dashboard API access.",
-      "invalid_permissions": "La clé API ne dispose pas des permissions requises. Assurez-vous que votre clé API possède un accès en lecture complet à votre organisation Meraki. Générez une nouvelle clé API avec les bonnes permissions si nécessaire.",
+      "invalid_permissions": "Cette clé API ne donne pas accès à l'organisation Meraki configurée. Utilisez une clé qui donne un accès en lecture à cette organisation.",
       "cannot_connect": "Échec de la connexion à l'API Meraki. Vérifiez votre connexion Internet et assurez-vous que l'API Meraki est accessible. Si vous utilisez une URL de base personnalisée, vérifiez qu'elle est correcte.",
       "no_organizations": "Aucune organisation trouvée pour cette clé API. Vérifiez que votre clé API est associée à une organisation Meraki et qu'elle dispose des permissions nécessaires.",
       "unknown": "Une erreur inattendue s'est produite lors de la connexion à l'API Meraki. Consultez les journaux de Home Assistant pour plus de détails et réessayez."
     },
     "abort": {
+      "invalid_configuration": "Les options sont invalides. Vérifiez vos paramètres, puis réessayez.",
       "api_key_updated": "Clé API mise à jour avec succès ! L'intégration a été rechargée avec les nouvelles informations d'identification."
     }
   },
