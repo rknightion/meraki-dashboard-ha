@@ -31,6 +31,7 @@ CONF_HUB_DISCOVERY_INTERVAL: Final = "hub_discovery_interval"
 CONF_HUB_SELECTION: Final = "hub_selection"
 
 # MT refresh service configuration
+CONF_MT40_OUTLET_CONTROL: Final = "mt40_outlet_control"
 CONF_MT_REFRESH_ENABLED: Final = "mt_refresh_enabled"
 CONF_MT_REFRESH_INTERVAL: Final = "mt_refresh_interval"
 
@@ -148,6 +149,7 @@ EVENT_PREVIOUS_VALUE: Final = "previous_value"
 EVENT_TIMESTAMP: Final = "timestamp"
 EVENT_BUTTON_PRESSED: Final = "button_pressed"
 EVENT_PRESS_TYPE: Final = "press_type"
+MT_SWITCH_OUTLET: Final = "outlet"
 MT_EVENT_BUTTON_PRESS: Final = "button_press"
 
 # API Configuration

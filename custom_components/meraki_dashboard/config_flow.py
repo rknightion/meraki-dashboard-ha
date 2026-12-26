@@ -36,6 +36,7 @@ from .const import (
     CONF_HUB_SCAN_INTERVAL,
     CONF_HUB_SCAN_INTERVALS,
     CONF_HUB_SELECTION,
+    CONF_MT40_OUTLET_CONTROL,
     CONF_MT_REFRESH_ENABLED,
     CONF_MT_REFRESH_INTERVAL,
     CONF_ORGANIZATION_ID,
@@ -570,6 +571,7 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
 
             # Apply global option updates
             for key in (
+                CONF_MT40_OUTLET_CONTROL,
                 CONF_MT_REFRESH_ENABLED,
                 CONF_SCAN_INTERVAL,
                 CONF_AUTO_DISCOVERY,
@@ -659,6 +661,13 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
                     multiple=True,
                 )
             )
+
+        schema_dict[
+            vol.Optional(
+                CONF_MT40_OUTLET_CONTROL,
+                default=current_options.get(CONF_MT40_OUTLET_CONTROL, False),
+            )
+        ] = selector.BooleanSelector()
 
         # 2. Add MT refresh service configuration
         schema_dict[

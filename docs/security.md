@@ -1,7 +1,7 @@
 ---
 layout: default
 title: Security
-description: API key scope, credential storage, data flow, the one write operation this integration performs, and how to report a vulnerability
+description: API key scope, credential storage, data flow, writes to the Dashboard, and how to report a vulnerability
 kind: explanation
 reader: operator
 ---
@@ -21,12 +21,21 @@ and MT devices you want to monitor.
 
 !!! warning "This integration is not strictly read-only"
     [Getting Started](getting-started.md#security-considerations) recommends using a read-only
-    API key "where possible." That advice does not cover every deployment: **if you have MT15 or
-    MT40 devices, the integration performs one write operation against the Meraki API** - see
-    [MT fast refresh writes to the dashboard](#mt-fast-refresh-writes-to-the-dashboard) below. A
-    key scoped to strictly read-only access will not be able to send that command, and fast
-    refresh will fail for those devices (regular polling is unaffected). If you don't have
-    MT15/MT40 devices, a read-only key is sufficient and recommended.
+    API key "where possible." Regular polling only needs read access. For read-only operation,
+    disable MT15/MT40 fast refresh and leave MT40 outlet control off.
+
+## MT40 outlet control can cut power
+
+**Experimental, pending hardware testing.** Outlet control is off by default. Enabling it in
+integration options adds a switch for each MT40 in the entry. Only enable it if it is safe for
+Home Assistant users and automations to disconnect the attached equipment.
+
+Turning the outlet on or off requires a key with write access. The integration sends
+`enableDownstreamPower` or `disableDownstreamPower` to `POST /devices/{serial}/sensor/commands`.
+It refuses to send a command unless a recent reading confirms the physical remote lockout is off.
+Home Assistant reports an error if Dashboard refuses the command or cannot confirm completion.
+Check the outlet before retrying: a pending command may still take effect. The switch shows
+reported power, so the state can lag until the next reading.
 
 ## MT fast refresh writes to the dashboard
 
@@ -36,9 +45,7 @@ For MT15 and MT40 devices only, the integration's fast refresh service issues a 
 `/devices/{serial}/sensor/commands`, body `{"operation": "refreshData"}`. This is a genuine write
 against your Meraki organization - it triggers each MT15/MT40 device to take an immediate sensor
 reading. It does not change device configuration, network settings, or any other Dashboard
-resource, and no other part of the integration issues write calls: every other API call this
-integration makes (`getOrganizations`, `getOrganizationDevices`, `getOrganizationNetworks`,
-`getOrganizationSensorReadingsLatest`, `getOrganizationSensorGatewaysConnectionsLatest`) is a read.
+resource. Fast refresh is independent of outlet control.
 This write path only runs when MT15 or MT40 devices are present and fast refresh is active - see
 [MT Fast Refresh Mode](device-support.md#mt-fast-refresh-mode-mt15-mt40-only).
 
@@ -59,7 +66,7 @@ key. Keep those backups private and enable backup encryption where available.
 
 Only outbound calls to the Meraki Dashboard API (or your configured
 [regional endpoint](getting-started.md#regional-api-endpoints)) - organization, network, and MT
-sensor-reading data flows in; the action-batch refresh commands above flow out. The integration
+sensor-reading data flows in; refresh and outlet commands flow out. The integration
 does not call any third-party service, telemetry endpoint, or analytics platform. What you do with
 the resulting entities (automations, external database exports, remote dashboards) is under your
 control, not the integration's.

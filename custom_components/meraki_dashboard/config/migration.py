@@ -18,6 +18,7 @@ from ..const import (
     CONF_HUB_AUTO_DISCOVERY,
     CONF_HUB_DISCOVERY_INTERVALS,
     CONF_HUB_SCAN_INTERVALS,
+    CONF_MT40_OUTLET_CONTROL,
     CONF_SCAN_INTERVAL,
     CONF_SEMI_STATIC_DATA_INTERVAL,
     CONF_STATIC_DATA_INTERVAL,
@@ -65,29 +66,25 @@ class ConfigMigration:
 
         options = dict(self.config_entry.options or {})
 
+        options.setdefault(CONF_MT40_OUTLET_CONTROL, False)
+
         # Ensure tiered refresh intervals exist
         if CONF_STATIC_DATA_INTERVAL not in options:
-            options[CONF_STATIC_DATA_INTERVAL] = (
-                STATIC_DATA_REFRESH_INTERVAL_MINUTES * 60
-            )
+            options[CONF_STATIC_DATA_INTERVAL] = STATIC_DATA_REFRESH_INTERVAL_MINUTES * 60
             _LOGGER.debug(
                 "Added static data interval: %s seconds",
                 options[CONF_STATIC_DATA_INTERVAL],
             )
 
         if CONF_SEMI_STATIC_DATA_INTERVAL not in options:
-            options[CONF_SEMI_STATIC_DATA_INTERVAL] = (
-                SEMI_STATIC_DATA_REFRESH_INTERVAL_MINUTES * 60
-            )
+            options[CONF_SEMI_STATIC_DATA_INTERVAL] = SEMI_STATIC_DATA_REFRESH_INTERVAL_MINUTES * 60
             _LOGGER.debug(
                 "Added semi-static data interval: %s seconds",
                 options[CONF_SEMI_STATIC_DATA_INTERVAL],
             )
 
         if CONF_DYNAMIC_DATA_INTERVAL not in options:
-            options[CONF_DYNAMIC_DATA_INTERVAL] = (
-                DYNAMIC_DATA_REFRESH_INTERVAL_MINUTES * 60
-            )
+            options[CONF_DYNAMIC_DATA_INTERVAL] = DYNAMIC_DATA_REFRESH_INTERVAL_MINUTES * 60
             _LOGGER.debug(
                 "Added dynamic data interval: %s seconds",
                 options[CONF_DYNAMIC_DATA_INTERVAL],
@@ -109,9 +106,7 @@ class ConfigMigration:
         # Ensure global intervals have defaults if missing
         if CONF_SCAN_INTERVAL not in options:
             options[CONF_SCAN_INTERVAL] = DEFAULT_SCAN_INTERVAL
-            _LOGGER.debug(
-                "Added default scan interval: %s seconds", DEFAULT_SCAN_INTERVAL
-            )
+            _LOGGER.debug("Added default scan interval: %s seconds", DEFAULT_SCAN_INTERVAL)
 
         if CONF_DISCOVERY_INTERVAL not in options:
             options[CONF_DISCOVERY_INTERVAL] = DEFAULT_DISCOVERY_INTERVAL
@@ -178,9 +173,7 @@ class ConfigMigration:
         for hub_id, interval in options.get(CONF_HUB_SCAN_INTERVALS, {}).items():
             if isinstance(interval, int | float) and interval < 60:
                 options[CONF_HUB_SCAN_INTERVALS][hub_id] = int(interval * 60)
-                _LOGGER.debug(
-                    "Converting hub %s scan interval from minutes to seconds", hub_id
-                )
+                _LOGGER.debug("Converting hub %s scan interval from minutes to seconds", hub_id)
 
         for hub_id, interval in options.get(CONF_HUB_DISCOVERY_INTERVALS, {}).items():
             if isinstance(interval, int | float) and interval < 60:
@@ -233,9 +226,7 @@ class ConfigMigration:
                 _LOGGER.debug("Migrated configuration validated successfully")
 
             except ConfigValidationError as err:
-                _LOGGER.error(
-                    "Configuration validation failed after migration: %s", err
-                )
+                _LOGGER.error("Configuration validation failed after migration: %s", err)
                 # Restore original configuration
                 self.hass.config_entries.async_update_entry(
                     self.config_entry,
@@ -295,9 +286,7 @@ async def async_migrate_to_version_3(
     #    and MT devices ("MT14", ...) are deliberately left untouched.
     device_registry = dr.async_get(hass)
     removed_count = 0
-    for device in dr.async_entries_for_config_entry(
-        device_registry, config_entry.entry_id
-    ):
+    for device in dr.async_entries_for_config_entry(device_registry, config_entry.entry_id):
         model = device.model
         if isinstance(model, str) and model.startswith(("MR", "MS", "MV")):
             _LOGGER.debug(
@@ -318,9 +307,7 @@ async def async_migrate_to_version_3(
             severity=ir.IssueSeverity.WARNING,
             translation_key="mt_only_migration",
         )
-        _LOGGER.info(
-            "Removed %d non-MT device(s) during MT-only migration", removed_count
-        )
+        _LOGGER.info("Removed %d non-MT device(s) during MT-only migration", removed_count)
 
     # 4. Finalize the migration by bumping the entry to version 3.
     hass.config_entries.async_update_entry(
@@ -350,9 +337,7 @@ async def async_migrate_config_entry(
     # Handle case where version is not set (treat as version 1)
     current_version = config_entry.version
     if current_version is None:
-        _LOGGER.warning(
-            "Config entry has no version set, treating as version 1 for migration"
-        )
+        _LOGGER.warning("Config entry has no version set, treating as version 1 for migration")
         # Set version to 1 so migration can proceed
         hass.config_entries.async_update_entry(
             config_entry,

@@ -81,6 +81,7 @@
         "description": "Konfiguriere die Einstellungen deiner Meraki Dashboard-Integration.\n\n**MT15/MT40-Schnellaktualisierung:**\nDiese Funktion sendet Aktualisierungskommandos an MT15- und MT40-Sensoren, damit Daten häufiger als im standardmäßigen 20-Minuten-Intervall von Meraki abgerufen werden. Hinweis: Dies kann gelegentlich Warnungen zu Ratenbegrenzungen der Meraki-API auslösen.\n\n**Konfigurierte Netzwerke:**\n{hub_list}\n\n{hub_settings_explanation}",
         "data": {
           "mt_refresh_enabled": "MT15/MT40-Schnellaktualisierung aktivieren",
+          "mt40_outlet_control": "Schalten der MT40-Steckdose zulassen (experimentell, Schreibzugriff erforderlich)",
           "mt_refresh_interval": "MT-Aktualisierungsintervall",
           "standard_cache_ttl": "Standard-Cache-TTL",
           "extended_cache_ttl": "Erweiterte Cache-TTL",
@@ -174,6 +175,11 @@
     }
   },
   "entity": {
+    "switch": {
+      "outlet": {
+        "name": "Steckdose"
+      }
+    },
     "event": {
       "button_press": {
         "name": "Tastendruck",
