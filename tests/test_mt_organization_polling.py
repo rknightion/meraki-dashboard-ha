@@ -108,12 +108,17 @@ async def test_networks_share_one_organization_poll_without_losing_devices(polli
     assert readings_api.await_count == 1
 
 
-async def test_organization_poll_recovers_after_rate_limit_retry_is_exhausted(polling_org):
-    """Do not cache a failed poll as empty data or retry indefinitely on a 429."""
+@pytest.mark.parametrize(("retry_after", "expected_wait"), [("2", 2), ("NaN", 30), ("90", 30)])
+async def test_organization_poll_recovers_after_rate_limit_retry_is_exhausted(
+    polling_org, retry_after, expected_wait
+):
+    """Honour bounded Retry-After, then let the next poll recover from failure."""
     org, api = polling_org
     serial = "synthetic-mt-retry"
     row = _latest_temperature_row(serial, NETWORK_A, 21.5)
-    response = Response(429, headers={"Retry-After": "1"}, json={"errors": ["Too Many Requests"]})
+    response = Response(
+        429, headers={"Retry-After": retry_after}, json={"errors": ["Too Many Requests"]}
+    )
     error = APIError(
         {"tags": ["sensor"], "operation": "getOrganizationSensorReadingsLatest"}, response
     )
@@ -127,6 +132,7 @@ async def test_organization_poll_recovers_after_rate_limit_retry_is_exhausted(po
         pytest.raises(APIError),
     ):
         await org.async_get_all_sensor_readings()
+    retry_clock.sleep.assert_awaited_once_with(expected_wait)
     assert readings_api.await_count == 2
 
     recovered = await org.async_get_all_sensor_readings()
