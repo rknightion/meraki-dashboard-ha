@@ -11,6 +11,115 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.43.0](https://github.com/rknightion/meraki-dashboard-ha/compare/v0.42.0...v0.43.0) (2026-12-26)
+
+
+### Features
+
+* add opt-in MT40 outlet control ([#815](https://github.com/rknightion/meraki-dashboard-ha/issues/815)) ([7a0a7c2](https://github.com/rknightion/meraki-dashboard-ha/commit/7a0a7c27b075cb761b55bca08ea70a746ef48cde))
+
+
+### Bug Fixes
+
+* **diagnostics:** report the coordinator update outcome ([#802](https://github.com/rknightion/meraki-dashboard-ha/issues/802)) ([2a8e1c0](https://github.com/rknightion/meraki-dashboard-ha/commit/2a8e1c0eb4b836acfb0403e92b0b19e78557679a))
+* keep sensor choices and pending edits through options changes ([#809](https://github.com/rknightion/meraki-dashboard-ha/issues/809)) ([443af21](https://github.com/rknightion/meraki-dashboard-ha/commit/443af215193d04cc812868807102573ef72ea536))
+* **release:** keep installation notes stable across reruns ([#805](https://github.com/rknightion/meraki-dashboard-ha/issues/805)) ([f75431c](https://github.com/rknightion/meraki-dashboard-ha/commit/f75431cfe664a69059fc5f658ac7d80cacb5c1ac))
+* restore native reauthentication and retry failed readings ([#803](https://github.com/rknightion/meraki-dashboard-ha/issues/803)) ([d366d29](https://github.com/rknightion/meraki-dashboard-ha/commit/d366d29409cddbec76173d60b8843f4ee54b6300))
+* share organisation polling and honour retry delays ([#807](https://github.com/rknightion/meraki-dashboard-ha/issues/807)) ([bd33516](https://github.com/rknightion/meraki-dashboard-ha/commit/bd33516a5027b410562c7b51d8ed2b0365906eeb))
+
+
+### Performance Improvements
+
+* avoid device registry scans during sensor polling ([#814](https://github.com/rknightion/meraki-dashboard-ha/issues/814)) ([480f94b](https://github.com/rknightion/meraki-dashboard-ha/commit/480f94b2228dae8013ffa7ea0ad3eca12ebd6be7))
+
+
+### Documentation
+
+* align MT-only breaking-change references with v0.38.0 ([#760](https://github.com/rknightion/meraki-dashboard-ha/issues/760)) ([25d4dd9](https://github.com/rknightion/meraki-dashboard-ha/commit/25d4dd9ba85543aaa9d022d54e7012e1db31db14))
+* keep diagram labels readable in dark mode ([#718](https://github.com/rknightion/meraki-dashboard-ha/issues/718)) ([3637f1f](https://github.com/rknightion/meraki-dashboard-ha/commit/3637f1f974327379967523b79d56ccdd794f7782))
+* keep project-specific checks and remove repeated instructions ([#727](https://github.com/rknightion/meraki-dashboard-ha/issues/727)) ([5f04870](https://github.com/rknightion/meraki-dashboard-ha/commit/5f04870e5b3bf05dc7d8736648ed5c3733369d85))
+* optimise README and visuals for GitHub discoverability ([#757](https://github.com/rknightion/meraki-dashboard-ha/issues/757)) ([9fa6b75](https://github.com/rknightion/meraki-dashboard-ha/commit/9fa6b75cdbb185d264ff360112bfc8a864b9b1e6))
+* refresh documentation for changes since f0ffd5b0bf03 ([#816](https://github.com/rknightion/meraki-dashboard-ha/issues/816)) ([6fec1d1](https://github.com/rknightion/meraki-dashboard-ha/commit/6fec1d163456f8274ee68d63759ca7e8bde52b7c))
+* refresh documentation for changes since v0.42.0 ([#808](https://github.com/rknightion/meraki-dashboard-ha/issues/808)) ([f0ffd5b](https://github.com/rknightion/meraki-dashboard-ha/commit/f0ffd5b0bf03b6b586bbab236f59999b10b956f4))
+* render model intervals as a table and repair support links ([#717](https://github.com/rknightion/meraki-dashboard-ha/issues/717)) ([0b82ae5](https://github.com/rknightion/meraki-dashboard-ha/commit/0b82ae5515f7f3d4ff044a4513ada41334169730))
+
+
+### Miscellaneous Chores
+
+* **deps:** lock file maintenance ([#713](https://github.com/rknightion/meraki-dashboard-ha/issues/713)) ([344485b](https://github.com/rknightion/meraki-dashboard-ha/commit/344485b9870a892f7abe81331f28684f9363fd89))
+* **deps:** lock file maintenance ([#715](https://github.com/rknightion/meraki-dashboard-ha/issues/715)) ([9b0363e](https://github.com/rknightion/meraki-dashboard-ha/commit/9b0363e6803b12dd957e4a2ac15e9b33f61b0b1a))
+* **deps:** lock file maintenance ([#716](https://github.com/rknightion/meraki-dashboard-ha/issues/716)) ([c8f6d77](https://github.com/rknightion/meraki-dashboard-ha/commit/c8f6d77022beddc91e3e87393fb2153057b81589))
+* **deps:** lock file maintenance ([#761](https://github.com/rknightion/meraki-dashboard-ha/issues/761)) ([97c8c77](https://github.com/rknightion/meraki-dashboard-ha/commit/97c8c77e53821a817fc63b766f95af1eda058729))
+* **deps:** lock file maintenance, hold habluetooth below 10 ([#762](https://github.com/rknightion/meraki-dashboard-ha/issues/762)) ([b2c005b](https://github.com/rknightion/meraki-dashboard-ha/commit/b2c005b8e67d8333515f4b3b6986d34611d58d37))
+* **deps:** update codecov/codecov-action action to v7.2.0 ([#798](https://github.com/rknightion/meraki-dashboard-ha/issues/798)) ([0f71fb8](https://github.com/rknightion/meraki-dashboard-ha/commit/0f71fb895c23decc0abd1f0ca325b63cca318aff))
+* **deps:** update dependency just to v1.60.0 ([#753](https://github.com/rknightion/meraki-dashboard-ha/issues/753)) ([972628b](https://github.com/rknightion/meraki-dashboard-ha/commit/972628b4eb10158c99cf61809030ac8464261cad))
+* **deps:** update dependency ruff to v0.17.8 ([#741](https://github.com/rknightion/meraki-dashboard-ha/issues/741)) ([8cab57e](https://github.com/rknightion/meraki-dashboard-ha/commit/8cab57e33836d60db16ff2f84d2689040ab985b9))
+* **deps:** update dependency ty to v1.5.0 ([#737](https://github.com/rknightion/meraki-dashboard-ha/issues/737)) ([d481617](https://github.com/rknightion/meraki-dashboard-ha/commit/d481617f9b7b94bc625f8aebefbebde5348e7f01))
+* **deps:** update googleapis/release-please-action action to v5.0.3 ([#719](https://github.com/rknightion/meraki-dashboard-ha/issues/719)) ([6e3f700](https://github.com/rknightion/meraki-dashboard-ha/commit/6e3f7002c1b8c9bbabe0fab35b77c807dea109bc))
+* **deps:** update googleapis/release-please-action action to v5.0.4 ([#743](https://github.com/rknightion/meraki-dashboard-ha/issues/743)) ([c2f9a4f](https://github.com/rknightion/meraki-dashboard-ha/commit/c2f9a4f00869574cc6740295f172c89b7ebf96fd))
+* **deps:** update homeassistant and pytest-homeassistant to v2026.12.3 ([#754](https://github.com/rknightion/meraki-dashboard-ha/issues/754)) ([cd2be3f](https://github.com/rknightion/meraki-dashboard-ha/commit/cd2be3f428ffdbfb10379c541b840f35b983e100))
+* **deps:** update rknightion/.github action to v1.50.1 ([#720](https://github.com/rknightion/meraki-dashboard-ha/issues/720)) ([013c910](https://github.com/rknightion/meraki-dashboard-ha/commit/013c9105f77a850f5de4ddedf7b8b5912c34263d))
+* **deps:** update rknightion/.github action to v1.50.1 ([#721](https://github.com/rknightion/meraki-dashboard-ha/issues/721)) ([cbd1304](https://github.com/rknightion/meraki-dashboard-ha/commit/cbd1304c09eb5326cecc86a0a3996cf6c063fa6a))
+* **deps:** update rknightion/.github action to v1.50.2 ([#723](https://github.com/rknightion/meraki-dashboard-ha/issues/723)) ([568b441](https://github.com/rknightion/meraki-dashboard-ha/commit/568b441bbaaf20a1db57f33107fb540058688ee2))
+* **deps:** update rknightion/.github action to v1.50.2 ([#724](https://github.com/rknightion/meraki-dashboard-ha/issues/724)) ([8744f0b](https://github.com/rknightion/meraki-dashboard-ha/commit/8744f0b3adc3ac8e89f68af9ebfd66d57b083f26))
+* **deps:** update rknightion/.github action to v1.50.3 ([#728](https://github.com/rknightion/meraki-dashboard-ha/issues/728)) ([6d2feae](https://github.com/rknightion/meraki-dashboard-ha/commit/6d2feae7827a7219c06d7a7394992738ede1b5c9))
+* **deps:** update rknightion/.github action to v1.50.3 ([#729](https://github.com/rknightion/meraki-dashboard-ha/issues/729)) ([50e57c3](https://github.com/rknightion/meraki-dashboard-ha/commit/50e57c3a786bb4346a3ac7e2057aea1fea368989))
+* **deps:** update rknightion/.github action to v1.50.4 ([#732](https://github.com/rknightion/meraki-dashboard-ha/issues/732)) ([a841e5d](https://github.com/rknightion/meraki-dashboard-ha/commit/a841e5d72ac1a7f1f57e3aa2b3fc1c8b4e83898f))
+* **deps:** update rknightion/.github action to v1.50.4 ([#733](https://github.com/rknightion/meraki-dashboard-ha/issues/733)) ([94d2725](https://github.com/rknightion/meraki-dashboard-ha/commit/94d27257dbaf2f9a8d6aa588696c909307f582c4))
+* **deps:** update rknightion/.github action to v1.50.5 ([#738](https://github.com/rknightion/meraki-dashboard-ha/issues/738)) ([7822914](https://github.com/rknightion/meraki-dashboard-ha/commit/7822914712f23f9a354c49585aae305cf28617f3))
+* **deps:** update rknightion/.github action to v1.50.5 ([#739](https://github.com/rknightion/meraki-dashboard-ha/issues/739)) ([6540da8](https://github.com/rknightion/meraki-dashboard-ha/commit/6540da86f753e442e4303c0d66cfb9c3f3b0841e))
+* **deps:** update rknightion/.github action to v1.50.6 ([#744](https://github.com/rknightion/meraki-dashboard-ha/issues/744)) ([3f93757](https://github.com/rknightion/meraki-dashboard-ha/commit/3f937573c6f6852d5d038da86bca23f59e900c9d))
+* **deps:** update rknightion/.github action to v1.50.6 ([#745](https://github.com/rknightion/meraki-dashboard-ha/issues/745)) ([770aac0](https://github.com/rknightion/meraki-dashboard-ha/commit/770aac0cbf4dc668eab746a95dfa312e4053a58a))
+* **deps:** update rknightion/.github action to v1.51.0 ([#747](https://github.com/rknightion/meraki-dashboard-ha/issues/747)) ([a570223](https://github.com/rknightion/meraki-dashboard-ha/commit/a5702238ab989edec22af03a6c6df98b7c5ecf60))
+* **deps:** update rknightion/.github action to v1.51.0 ([#748](https://github.com/rknightion/meraki-dashboard-ha/issues/748)) ([e97f4b8](https://github.com/rknightion/meraki-dashboard-ha/commit/e97f4b8a5211c19c90f797b18a6c233acf89f9f7))
+* **deps:** update rknightion/.github action to v1.52.0 ([#749](https://github.com/rknightion/meraki-dashboard-ha/issues/749)) ([7efe287](https://github.com/rknightion/meraki-dashboard-ha/commit/7efe2879cc9a4b4c9cf86e7ab99afe607233a8f9))
+* **deps:** update rknightion/.github action to v1.52.0 ([#750](https://github.com/rknightion/meraki-dashboard-ha/issues/750)) ([ab07059](https://github.com/rknightion/meraki-dashboard-ha/commit/ab070599668caca1711ade39d11d917525702e17))
+* **deps:** update rknightion/.github action to v1.52.2 ([#755](https://github.com/rknightion/meraki-dashboard-ha/issues/755)) ([68291e2](https://github.com/rknightion/meraki-dashboard-ha/commit/68291e28f707f803198d3318658137c670f88f03))
+* **deps:** update rknightion/.github action to v1.52.2 ([#756](https://github.com/rknightion/meraki-dashboard-ha/issues/756)) ([383c1f6](https://github.com/rknightion/meraki-dashboard-ha/commit/383c1f69619fff24f842bedafda66368f041c577))
+* **deps:** update rknightion/.github action to v1.52.3 ([#758](https://github.com/rknightion/meraki-dashboard-ha/issues/758)) ([100c826](https://github.com/rknightion/meraki-dashboard-ha/commit/100c826bcdda08d92d4337b203711ec1de6146bb))
+* **deps:** update rknightion/.github action to v1.52.3 ([#759](https://github.com/rknightion/meraki-dashboard-ha/issues/759)) ([1898fc2](https://github.com/rknightion/meraki-dashboard-ha/commit/1898fc2253153fb9edd6dfd678d1aff7f0f7ed46))
+* **deps:** update rknightion/.github action to v1.53.0 ([#763](https://github.com/rknightion/meraki-dashboard-ha/issues/763)) ([1eba88c](https://github.com/rknightion/meraki-dashboard-ha/commit/1eba88c132f5388f48c269abe48c60a5a9892c6d))
+* **deps:** update rknightion/.github action to v1.54.0 ([#767](https://github.com/rknightion/meraki-dashboard-ha/issues/767)) ([4f85da5](https://github.com/rknightion/meraki-dashboard-ha/commit/4f85da5b3618313f4f5301426c40c6877748728d))
+* **deps:** update rknightion/.github action to v1.54.1 ([#776](https://github.com/rknightion/meraki-dashboard-ha/issues/776)) ([4f9fbe6](https://github.com/rknightion/meraki-dashboard-ha/commit/4f9fbe601bf00b317d19206467e660088d2c5047))
+* **deps:** update rknightion/.github action to v1.54.2 ([#777](https://github.com/rknightion/meraki-dashboard-ha/issues/777)) ([505da56](https://github.com/rknightion/meraki-dashboard-ha/commit/505da5697ca35e4808987a2efb92719e2ec979d9))
+* **deps:** update rknightion/.github action to v1.56.0 ([#783](https://github.com/rknightion/meraki-dashboard-ha/issues/783)) ([d59975a](https://github.com/rknightion/meraki-dashboard-ha/commit/d59975a222b73007b45a82a96dddef8230556d35))
+* **deps:** update rknightion/.github action to v1.58.0 ([#788](https://github.com/rknightion/meraki-dashboard-ha/issues/788)) ([528fe48](https://github.com/rknightion/meraki-dashboard-ha/commit/528fe482312c0769facd50ec9c88051a2a2297cb))
+* **deps:** update rknightion/.github action to v1.60.0 ([#789](https://github.com/rknightion/meraki-dashboard-ha/issues/789)) ([fe34e89](https://github.com/rknightion/meraki-dashboard-ha/commit/fe34e892e6b9641b9606cee7f70df1d187b669fc))
+* **deps:** update rknightion/.github action to v1.61.0 ([#791](https://github.com/rknightion/meraki-dashboard-ha/issues/791)) ([aa9667b](https://github.com/rknightion/meraki-dashboard-ha/commit/aa9667b853bf188db9032a1aa730b10e8a3503aa))
+* **deps:** update rknightion/.github action to v1.63.0 ([#792](https://github.com/rknightion/meraki-dashboard-ha/issues/792)) ([9c5480c](https://github.com/rknightion/meraki-dashboard-ha/commit/9c5480c0b69b6cf273e70be1822a5ba47e166da5))
+* **deps:** update rknightion/.github action to v1.64.0 ([#794](https://github.com/rknightion/meraki-dashboard-ha/issues/794)) ([fb9f9a2](https://github.com/rknightion/meraki-dashboard-ha/commit/fb9f9a2b01655f746f83f7f061a7ad19c6cf6337))
+* **deps:** update rknightion/.github action to v1.64.2 ([#796](https://github.com/rknightion/meraki-dashboard-ha/issues/796)) ([e4e9562](https://github.com/rknightion/meraki-dashboard-ha/commit/e4e9562d81d32b61db5880c86f34c69c63122cd2))
+* **deps:** update rknightion/.github action to v1.64.3 ([#797](https://github.com/rknightion/meraki-dashboard-ha/issues/797)) ([97de425](https://github.com/rknightion/meraki-dashboard-ha/commit/97de4257d88cc41703b3019239053ef632edf626))
+* **deps:** update rknightion/.github action to v1.64.4 ([#799](https://github.com/rknightion/meraki-dashboard-ha/issues/799)) ([6f659d3](https://github.com/rknightion/meraki-dashboard-ha/commit/6f659d3eddd1e8bdc1d3092281845c316a843271))
+* **deps:** update rknightion/.github action to v1.65.0 ([#800](https://github.com/rknightion/meraki-dashboard-ha/issues/800)) ([ff3b9d3](https://github.com/rknightion/meraki-dashboard-ha/commit/ff3b9d3439bd0ce18fe603bfee46fb617f8e7b15))
+* **deps:** update rknightion/.github action to v1.65.1 ([#801](https://github.com/rknightion/meraki-dashboard-ha/issues/801)) ([c25211c](https://github.com/rknightion/meraki-dashboard-ha/commit/c25211c4be9dc2ac3dd3f8ec043d775957f1af7c))
+* **deps:** update rknightion/.github action to v1.65.3 ([#806](https://github.com/rknightion/meraki-dashboard-ha/issues/806)) ([5c1a241](https://github.com/rknightion/meraki-dashboard-ha/commit/5c1a24135f66c64d449d330d047563f60e4d5bfd))
+* **deps:** update rknightion/.github action to v1.67.1 ([#818](https://github.com/rknightion/meraki-dashboard-ha/issues/818)) ([815bad2](https://github.com/rknightion/meraki-dashboard-ha/commit/815bad2b805c761e1180f7b97084fad10fd1ec56))
+* **renovate:** hold the devcontainer Python image below 3.15 ([#722](https://github.com/rknightion/meraki-dashboard-ha/issues/722)) ([5fde3dc](https://github.com/rknightion/meraki-dashboard-ha/commit/5fde3dcaf7bdb4b2c4ddd70b98b0b91fa2733991))
+* **vended:** sync from rknightion/.github main ([#725](https://github.com/rknightion/meraki-dashboard-ha/issues/725)) ([ea4ecaa](https://github.com/rknightion/meraki-dashboard-ha/commit/ea4ecaa43af3ea8048da8b10b094586af88cd67f))
+* **vended:** sync from rknightion/.github main ([#726](https://github.com/rknightion/meraki-dashboard-ha/issues/726)) ([3422bb4](https://github.com/rknightion/meraki-dashboard-ha/commit/3422bb43d5a14a4b48cc9ed8c855926cadb34ac4))
+* **vended:** sync from rknightion/.github main ([#730](https://github.com/rknightion/meraki-dashboard-ha/issues/730)) ([e536e31](https://github.com/rknightion/meraki-dashboard-ha/commit/e536e31d6b53dcb73beb3fc0cecc29c3e22d7aa8))
+* **vended:** sync from rknightion/.github main ([#731](https://github.com/rknightion/meraki-dashboard-ha/issues/731)) ([32960ab](https://github.com/rknightion/meraki-dashboard-ha/commit/32960ab48674074563ed85dd32d765e1d3005286))
+* **vended:** sync from rknightion/.github main ([#734](https://github.com/rknightion/meraki-dashboard-ha/issues/734)) ([0a7a8dd](https://github.com/rknightion/meraki-dashboard-ha/commit/0a7a8ddd7595d2dd00dbf192aa1f0100d25a87ec))
+* **vended:** sync from rknightion/.github main ([#735](https://github.com/rknightion/meraki-dashboard-ha/issues/735)) ([e18fe5c](https://github.com/rknightion/meraki-dashboard-ha/commit/e18fe5c4bff217fea788a7fa733c7c732ba289a0))
+* **vended:** sync from rknightion/.github main ([#736](https://github.com/rknightion/meraki-dashboard-ha/issues/736)) ([fcfe025](https://github.com/rknightion/meraki-dashboard-ha/commit/fcfe025f972215890516c03f243432c076665be5))
+* **vended:** sync from rknightion/.github main ([#740](https://github.com/rknightion/meraki-dashboard-ha/issues/740)) ([c02d333](https://github.com/rknightion/meraki-dashboard-ha/commit/c02d333c73d316099bdb4202508e0e3ef3ec20a7))
+* **vended:** sync from rknightion/.github main ([#742](https://github.com/rknightion/meraki-dashboard-ha/issues/742)) ([cd1bfe1](https://github.com/rknightion/meraki-dashboard-ha/commit/cd1bfe14bd13514088d655fd6c09d524e07dbc64))
+* **vended:** sync from rknightion/.github main ([#768](https://github.com/rknightion/meraki-dashboard-ha/issues/768)) ([e4a455e](https://github.com/rknightion/meraki-dashboard-ha/commit/e4a455e843589e34c88475cb304a57dbc22cc614))
+* **vended:** sync from rknightion/.github main ([#782](https://github.com/rknightion/meraki-dashboard-ha/issues/782)) ([22f8ea6](https://github.com/rknightion/meraki-dashboard-ha/commit/22f8ea64dfd7eba35c8109db1814af134987127a))
+* **vended:** sync from rknightion/.github main ([#784](https://github.com/rknightion/meraki-dashboard-ha/issues/784)) ([c2884ce](https://github.com/rknightion/meraki-dashboard-ha/commit/c2884ce841e61903f7e3715079ef3d467d722cc4))
+* **vended:** sync from rknightion/.github main ([#786](https://github.com/rknightion/meraki-dashboard-ha/issues/786)) ([92cf830](https://github.com/rknightion/meraki-dashboard-ha/commit/92cf83061276db4312868c50c8b23c3f525586b6))
+* **vended:** sync from rknightion/.github main ([#787](https://github.com/rknightion/meraki-dashboard-ha/issues/787)) ([f85575a](https://github.com/rknightion/meraki-dashboard-ha/commit/f85575abe45b4e55cf264cb9539525f26c0b535d))
+* **vended:** sync from rknightion/.github main ([#790](https://github.com/rknightion/meraki-dashboard-ha/issues/790)) ([2b588cf](https://github.com/rknightion/meraki-dashboard-ha/commit/2b588cf8eacd36708e64286dbe2c164cfe3d20c1))
+* **vended:** sync from rknightion/.github main ([#793](https://github.com/rknightion/meraki-dashboard-ha/issues/793)) ([7e7d8aa](https://github.com/rknightion/meraki-dashboard-ha/commit/7e7d8aaa9cd316df90c63c7840c99132da583433))
+* **vended:** sync from rknightion/.github main ([#813](https://github.com/rknightion/meraki-dashboard-ha/issues/813)) ([8afb856](https://github.com/rknightion/meraki-dashboard-ha/commit/8afb856b29506264b5ba2ae2a00970edfb8f2326))
+
+
+### Code Refactoring
+
+* remove obsolete integration shims and unused types ([#819](https://github.com/rknightion/meraki-dashboard-ha/issues/819)) ([521baea](https://github.com/rknightion/meraki-dashboard-ha/commit/521baeab15e192d450d37b18ad48e09af4f48f6d))
+* remove unused retry and exception helpers ([#817](https://github.com/rknightion/meraki-dashboard-ha/issues/817)) ([e83a9e9](https://github.com/rknightion/meraki-dashboard-ha/commit/e83a9e949e7a88dc12e1dfba0a2847c03d03577d))
+
 ## [0.42.0](https://github.com/rknightion/meraki-dashboard-ha/compare/v0.41.2...v0.42.0) (2026-12-13)
 
 
