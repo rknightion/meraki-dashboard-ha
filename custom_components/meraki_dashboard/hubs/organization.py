@@ -211,6 +211,7 @@ class MerakiOrganizationHub:
         # Network hubs managed by this organization hub
         self._sensor_inventory_lock = asyncio.Lock()
         self._last_inventory_discovery_time: datetime | None = None
+        self._unloading = False
         self.network_hubs: dict[str, MerakiNetworkHub] = {}
 
         # Assurance polling state
@@ -564,6 +565,7 @@ class MerakiOrganizationHub:
             ConfigEntryNotReady: If connection fails for other reasons
         """
         setup_start_time = datetime.now(UTC)
+        self._unloading = False
 
         try:
             # Configure third-party logging based on current component logging level
@@ -737,6 +739,9 @@ class MerakiOrganizationHub:
         """
         from .network import MerakiNetworkHub
 
+        if self._unloading:
+            return self.network_hubs
+
         if not self.networks:
             _LOGGER.warning("No networks found in organization")
             return self.network_hubs
@@ -755,13 +760,23 @@ class MerakiOrganizationHub:
             except Exception as err:
                 raise ConfigEntryNotReady("Unable to fetch Meraki sensor inventory") from err
 
+        if self._unloading:
+            return self.network_hubs
+
         created_count = 0
         domain_hubs: dict[str, MerakiNetworkHub] | None = None
         entry_data = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)
-        if isinstance(entry_data, dict) and isinstance(entry_data.get("network_hubs"), dict):
+        if (
+            isinstance(entry_data, dict)
+            and entry_data.get("unloading") is not True
+            and entry_data.get("organization_hub", self) is self
+            and isinstance(entry_data.get("network_hubs"), dict)
+        ):
             domain_hubs = entry_data["network_hubs"]
 
         for network in self.networks:
+            if self._unloading:
+                break
             network_id = network["id"]
             network_name = network["name"]
             hub_id = f"{network_id}_{SENSOR_TYPE_MT}"
@@ -776,6 +791,9 @@ class MerakiOrganizationHub:
                 self, network_id, network_name, SENSOR_TYPE_MT, self.config_entry
             )
             if await hub.async_setup(initial_devices=devices):
+                if self._unloading:
+                    await hub.async_unload()
+                    break
                 self.network_hubs[hub_id] = hub
                 if domain_hubs is not None:
                     domain_hubs[hub_id] = hub
@@ -876,6 +894,7 @@ class MerakiOrganizationHub:
     async def async_unload(self) -> None:
         """Unload the organization hub and clean up resources."""
         _LOGGER.debug("Unloading organization hub")
+        self._unloading = True
 
         # Cancel assurance polling
         if self._dynamic_data_unsub:

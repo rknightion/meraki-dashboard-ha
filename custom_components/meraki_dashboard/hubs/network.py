@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
@@ -267,7 +268,11 @@ class MerakiNetworkHub:
             )
             return True
 
+        except asyncio.CancelledError:
+            await self.async_unload()
+            raise
         except Exception as err:
+            await self.async_unload()
             _LOGGER.error("Error setting up %s hub: %s", self.hub_name, err, exc_info=err)
             return False
 
@@ -430,6 +435,17 @@ class MerakiNetworkHub:
 
     async def _async_handle_new_devices(self) -> None:
         """Start services, refresh the coordinator, and notify platforms for new MT devices."""
+        domain_data = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)
+        if (
+            not isinstance(domain_data, dict)
+            or domain_data.get("unloading") is True
+            or (
+                "organization_hub" in domain_data
+                and domain_data["organization_hub"] is not self.organization_hub
+            )
+        ):
+            return
+
         if (
             self.device_type == SENSOR_TYPE_MT
             and self.mt_refresh_service
@@ -442,10 +458,7 @@ class MerakiNetworkHub:
             )
             await self.mt_refresh_service.async_start(interval=refresh_interval)
 
-        domain_data = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)
-        if not isinstance(domain_data, dict) or not isinstance(
-            domain_data.get("coordinators"), dict
-        ):
+        if not isinstance(domain_data.get("coordinators"), dict):
             return
 
         from .. import async_setup_network_hub_runtime

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import sys
 from typing import Any
@@ -239,7 +240,11 @@ async def async_setup_network_hub_runtime(
 ) -> None:
     """Register a network hub device and ensure its coordinator is created and polled."""
     domain_data = hass.data.get(DOMAIN, {}).get(entry.entry_id)
-    if not isinstance(domain_data, dict):
+    if (
+        not isinstance(domain_data, dict)
+        or domain_data.get("unloading") is True
+        or ("organization_hub" in domain_data and domain_data["organization_hub"] is not org_hub)
+    ):
         return
 
     device_registry = dr.async_get(hass)
@@ -377,6 +382,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             "network_hubs": {},
             "coordinators": {},
             "timers": [],  # Track timers for cleanup
+            "tasks": set(),  # Track background tasks for cleanup
         }
 
         # Register the organization as a device
@@ -451,6 +457,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         data = hass.data.get(DOMAIN, {}).pop(entry.entry_id, {})
         for timer in data.get("timers", []):
             timer.cancel()
+        await _async_cancel_entry_tasks(data)
         # The SDK session can open before the hub is stored in hass.data.
         if org_hub is not None:
             await org_hub.async_unload()
@@ -493,6 +500,22 @@ async def _async_cleanup_entry_registries(hass: HomeAssistant, entry_id: str) ->
         _LOGGER.error("Failed to clean registry entries for %s: %s", entry_id, err, exc_info=err)
 
 
+async def _async_cancel_entry_tasks(data: dict[str, Any]) -> None:
+    """Cancel and await entry-scoped background tasks."""
+    tasks = list(data.get("tasks", ()))
+    if not tasks:
+        return
+    if isinstance(data.get("tasks"), set):
+        data["tasks"].clear()
+    else:
+        data["tasks"] = set()
+    pending = [task for task in tasks if not task.done()]
+    for task in pending:
+        task.cancel()
+    if pending:
+        await asyncio.gather(*pending, return_exceptions=True)
+
+
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry.
 
@@ -505,17 +528,23 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     Returns:
         bool: True if unload successful
     """
-    # Cancel timers first to prevent race conditions
-    if entry.entry_id in hass.data.get(DOMAIN, {}):
-        timers = hass.data[DOMAIN][entry.entry_id].get("timers", [])
+    entry_data = hass.data.get(DOMAIN, {}).get(entry.entry_id)
+    # Cancel timers and entry-scoped background tasks first to prevent race conditions
+    if isinstance(entry_data, dict):
+        entry_data["unloading"] = True
+        timers = entry_data.get("timers", [])
         for timer in timers:
             timer.cancel()
         # Clear the timers list to prevent any further additions
-        hass.data[DOMAIN][entry.entry_id]["timers"] = []
+        entry_data["timers"] = []
+        await _async_cancel_entry_tasks(entry_data)
 
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok and entry.entry_id in hass.data.get(DOMAIN, {}):
         data = hass.data[DOMAIN].pop(entry.entry_id)
+
+        # Cancel any tasks registered while platforms were unloading
+        await _async_cancel_entry_tasks(data)
 
         # Shutdown all coordinators to cancel their internal timers
         for coordinator in data.get("coordinators", {}).values():
@@ -524,6 +553,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         org_hub = data.get("organization_hub")
         if org_hub:
             await org_hub.async_unload()
+    elif not unload_ok and isinstance(entry_data, dict):
+        entry_data["unloading"] = False
 
     return unload_ok
 

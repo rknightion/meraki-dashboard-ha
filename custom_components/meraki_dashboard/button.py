@@ -171,13 +171,40 @@ class MerakiDiscoverDevicesButton(MerakiButtonEntity):
             .build(),
         )
 
+    def _is_entry_active(self) -> bool:
+        """Return True while this button's config entry load is active."""
+        domain_data = self.hass.data.get(DOMAIN, {}).get(self._config_entry.entry_id)
+        if not isinstance(domain_data, dict) or domain_data.get("unloading") is True:
+            return False
+        return not (
+            "organization_hub" in domain_data
+            and domain_data["organization_hub"] is not self.org_hub
+        )
+
+    async def async_will_remove_from_hass(self) -> None:
+        """Cancel and await any in-flight discovery task when the entity is removed."""
+        task = self._discovery_task
+        self._discovery_task = None
+        if task is not None and not task.done():
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+        await super().async_will_remove_from_hass()
+
     async def async_press(self) -> None:
         """Handle button press to discover devices."""
+        if not self._is_entry_active():
+            return
+
+        domain_data = self.hass.data[DOMAIN][self._config_entry.entry_id]
         task = self._discovery_task
         if task is None or task.done():
             task = self.hass.async_create_task(self._async_run_discovery())
+            tasks: set[asyncio.Task[Any]] = domain_data.setdefault("tasks", set())
+            if not task.done():
+                tasks.add(task)
 
             def _cleanup(finished: asyncio.Task[None]) -> None:
+                tasks.discard(finished)
                 if self._discovery_task is finished:
                     self._discovery_task = None
                 _observe_discovery_failure(finished)
@@ -190,6 +217,9 @@ class MerakiDiscoverDevicesButton(MerakiButtonEntity):
         """Execute one throttled, organization-wide manual discovery pass."""
         try:
             _LOGGER.info("Manual organization-wide device discovery requested")
+
+            if not self._is_entry_active():
+                return
 
             # Get network hubs from domain data
             domain_data = self.hass.data[DOMAIN][self._config_entry.entry_id]
@@ -225,16 +255,23 @@ class MerakiDiscoverDevicesButton(MerakiButtonEntity):
                     refresh=can_refresh_inventory
                 )
 
+            if not self._is_entry_active():
+                return
+
             discovery_count = 0
             for network_hub in eligible_hubs:
+                if not self._is_entry_active():
+                    return
                 await network_hub._async_discover_devices(manual=True)
                 discovery_count += 1
 
-            if can_discover_untracked:
+            if can_discover_untracked and self._is_entry_active():
                 all_hubs = await self.org_hub.async_create_network_hubs(
                     refresh=False,
                     devices_by_network=inventory,
                 )
+                if not self._is_entry_active():
+                    return
                 new_hubs = {
                     hub_id: hub
                     for hub_id, hub in all_hubs.items()
@@ -242,6 +279,8 @@ class MerakiDiscoverDevicesButton(MerakiButtonEntity):
                 }
                 if new_hubs:
                     for hub in new_hubs.values():
+                        if not self._is_entry_active():
+                            return
                         await async_setup_network_hub_runtime(
                             self.hass,
                             self._config_entry,
@@ -249,10 +288,11 @@ class MerakiDiscoverDevicesButton(MerakiButtonEntity):
                             hub,
                             initial_setup=False,
                         )
-                    async_dispatcher_send(
-                        self.hass,
-                        f"{SIGNAL_DEVICES_DISCOVERED}_{self._config_entry.entry_id}",
-                    )
+                    if self._is_entry_active():
+                        async_dispatcher_send(
+                            self.hass,
+                            f"{SIGNAL_DEVICES_DISCOVERED}_{self._config_entry.entry_id}",
+                        )
                     discovery_count += len(new_hubs)
 
             _LOGGER.info("Completed device discovery for %d network hubs", discovery_count)
@@ -266,12 +306,10 @@ class MerakiDiscoverDevicesButton(MerakiButtonEntity):
     @property
     def available(self) -> bool:  # ty: ignore[incompatible-property-override]
         """Return True if entity is available."""
-        if self.org_hub is None:
+        if self.org_hub is None or not self._is_entry_active():
             return False
 
         # Allow discovery when network hubs exist or when the org has networks to scan.
-        domain_data = self.hass.data.get(DOMAIN, {}).get(self._config_entry.entry_id)
-        if not domain_data:
-            return False
+        domain_data = self.hass.data[DOMAIN][self._config_entry.entry_id]
         network_hubs = domain_data.get("network_hubs", {})
         return bool(network_hubs) or bool(getattr(self.org_hub, "networks", ()))

@@ -492,6 +492,159 @@ class TestMerakiDiscoverDevicesButton:
                 assert await hass.config_entries.async_unload(entry.entry_id)
                 await hass.async_block_till_done()
 
+    @pytest.mark.usefixtures("enable_custom_integrations")
+    async def test_manual_discovery_cancelled_and_awaited_before_unload(self, hass: HomeAssistant):
+        """Unloading while manual discovery is in flight cancels it before hubs unload."""
+        existing_network = "synthetic-network-unload-existing"
+        untracked_network = "synthetic-network-unload-new"
+        existing_device = (
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_model("MT11")
+            .with_serial("SYNTHETIC-MT-UNLOAD-1")
+            .with_network_id(existing_network)
+            .build()
+        )
+        added_mt40 = (
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_model("MT40")
+            .with_serial("SYNTHETIC-MT-UNLOAD-2")
+            .with_network_id(untracked_network)
+            .build()
+        )
+        builder = (
+            HubBuilder()
+            .with_organization("synthetic-organisation")
+            .add_network(existing_network)
+            .add_network(untracked_network)
+        )
+        sdk = builder.build_mock_api()
+        sdk.organizations.getOrganizationDevices.return_value = [existing_device]
+        sdk.sensor.getOrganizationSensorGatewaysConnectionsLatest = AsyncMock(return_value=[])
+        sdk.sensor.getOrganizationSensorReadingsLatest.return_value = []
+
+        config = builder.build_config_entry(hass)
+        options = dict(config.options)
+        options[CONF_AUTO_DISCOVERY] = False
+        options[CONF_MT_REFRESH_ENABLED] = True
+        entry = MockConfigEntry(
+            domain=DOMAIN,
+            data=dict(config.data),
+            options=options,
+            version=MerakiDashboardConfigFlow.VERSION,
+            minor_version=MerakiDashboardConfigFlow.MINOR_VERSION,
+        )
+        entry.add_to_hass(hass)
+        context = AsyncMock()
+        context.__aenter__.return_value = sdk
+        context.__aexit__.return_value = None
+
+        release = asyncio.Event()
+        press_task: asyncio.Task[None] | None = None
+        unload_task: asyncio.Task[bool] | None = None
+        try:
+            with patch("meraki.aio.AsyncDashboardAPI", return_value=context):
+                assert await hass.config_entries.async_setup(entry.entry_id)
+                await hass.async_block_till_done()
+
+                discover_button_id = er.async_get(hass).async_get_entity_id(
+                    Platform.BUTTON, DOMAIN, f"{entry.entry_id}_discover_devices"
+                )
+                assert discover_button_id is not None
+
+                org_hub = hass.data[DOMAIN][entry.entry_id]["organization_hub"]
+                existing_hub = hass.data[DOMAIN][entry.entry_id]["network_hubs"][
+                    f"{existing_network}_{SENSOR_TYPE_MT}"
+                ]
+
+                events: list[str] = []
+                create_hubs_calls = 0
+                discovery_task: asyncio.Task[None] | None = None
+                orig_create_hubs = org_hub.async_create_network_hubs
+                orig_org_unload = org_hub.async_unload
+                orig_hub_unload = existing_hub.async_unload
+
+                async def _spy_create_hubs(*args, **kwargs):
+                    nonlocal create_hubs_calls
+                    create_hubs_calls += 1
+                    events.append("create_hubs")
+                    return await orig_create_hubs(*args, **kwargs)
+
+                async def _spy_org_unload():
+                    assert discovery_task is not None
+                    events.append(
+                        "org_unload_after_cancel"
+                        if discovery_task.done() and discovery_task.cancelled()
+                        else "org_unload_while_discovery_running"
+                    )
+                    return await orig_org_unload()
+
+                async def _spy_hub_unload():
+                    assert discovery_task is not None
+                    events.append(
+                        "hub_unload_after_cancel"
+                        if discovery_task.done() and discovery_task.cancelled()
+                        else "hub_unload_while_discovery_running"
+                    )
+                    return await orig_hub_unload()
+
+                org_hub.async_create_network_hubs = _spy_create_hubs
+                org_hub.async_unload = _spy_org_unload
+                existing_hub.async_unload = _spy_hub_unload
+
+                entered = asyncio.Event()
+
+                async def _slow_inventory(*_args, **_kwargs):
+                    entered.set()
+                    await release.wait()
+                    return [existing_device, added_mt40]
+
+                sdk.organizations.getOrganizationDevices.side_effect = _slow_inventory
+
+                with freeze_time(datetime.now(UTC) + timedelta(minutes=1), real_asyncio=True):
+                    press_task = hass.async_create_task(
+                        hass.services.async_call(
+                            BUTTON_DOMAIN,
+                            ButtonService.PRESS,
+                            {ATTR_ENTITY_ID: discover_button_id},
+                            blocking=True,
+                        )
+                    )
+                    await asyncio.wait_for(entered.wait(), timeout=2)
+
+                    tracked_tasks = list(hass.data[DOMAIN][entry.entry_id]["tasks"])
+                    assert len(tracked_tasks) == 1
+                    discovery_task = tracked_tasks[0]
+                    assert not discovery_task.done()
+
+                    unload_task = hass.async_create_task(
+                        hass.config_entries.async_unload(entry.entry_id)
+                    )
+
+                    # Discovery must be cancelled and unwound before the blocked SDK call returns.
+                    with pytest.raises(asyncio.CancelledError):
+                        await asyncio.wait_for(asyncio.shield(press_task), timeout=2)
+                    assert discovery_task.done() and discovery_task.cancelled()
+
+                    release.set()
+                    assert await asyncio.wait_for(unload_task, timeout=5)
+                    await hass.async_block_till_done()
+
+                assert events == ["org_unload_after_cancel", "hub_unload_after_cancel"]
+                assert create_hubs_calls == 0
+                assert org_hub.network_hubs == {}
+                assert entry.entry_id not in hass.data.get(DOMAIN, {})
+        finally:
+            release.set()
+            if press_task is not None:
+                await asyncio.gather(press_task, return_exceptions=True)
+            if unload_task is not None and not unload_task.done():
+                await asyncio.gather(unload_task, return_exceptions=True)
+            if entry.state is ConfigEntryState.LOADED:
+                assert await hass.config_entries.async_unload(entry.entry_id)
+                await hass.async_block_till_done()
+
 
 class TestButtonSetup:
     """Test button platform setup."""
