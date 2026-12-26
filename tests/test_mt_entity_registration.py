@@ -49,13 +49,13 @@ from tests.builders import HubBuilder, MerakiDeviceBuilder, SensorDataBuilder
 
 @pytest.mark.usefixtures("enable_custom_integrations")
 async def test_mt_with_no_supported_metrics_registers_diagnostics_only(hass: HomeAssistant):
-    """A discovered MT still gets diagnostics when none of its readings are supported."""
+    """An unknown MT model still gets diagnostics when none of its readings are supported."""
     serial = "synthetic-mt-no-supported-metrics"
     network = "synthetic-network"
     device = (
         MerakiDeviceBuilder()
         .as_mt_device()
-        .with_model("MT20")
+        .with_model("MT99")
         .with_serial(serial)
         .with_network_id(network)
         .with_location(0, 0, "Synthetic address")
@@ -65,11 +65,11 @@ async def test_mt_with_no_supported_metrics_registers_diagnostics_only(hass: Hom
     sdk = builder.build_mock_api()
     sdk.organizations.getOrganizationDevices.return_value = [device]
     sdk.sensor.getOrganizationSensorGatewaysConnectionsLatest = AsyncMock(return_value=[])
-    # A temperature row is not an MT20 capability. No rows at all would instead
-    # make the integration fall back to the model's door and battery capabilities.
-    readings = SensorDataBuilder().with_serial(serial).with_metric(MT_SENSOR_TEMPERATURE)
+    # Known MT models create all model-supported entities even on partial or
+    # mismatched first payloads (#828); unknown models still filter by readings.
+    readings = SensorDataBuilder().with_serial(serial).with_metric("unsupportedMetric")
     sdk.sensor.getOrganizationSensorReadingsLatest.return_value = [
-        readings.build_api_device(readings.build_api_reading(celsius=21.5))
+        readings.build_api_device(readings.build_api_reading(value=1))
     ]
 
     config = builder.build_config_entry(hass)

@@ -812,3 +812,26 @@ class TestShouldCreateEntity:
 
         # None entity key - None not in set
         assert should_create_entity(device, None) is False
+
+    def test_should_create_entity_known_model_with_partial_readings(self):
+        """Known MT models keep all supported metrics when readings are partial."""
+        mt15 = {"model": "MT15", "serial": "Q2XX-XXXX-1501", "productType": "mt"}
+        coordinator_data = {
+            "Q2XX-XXXX-1501": {
+                "readings": [{"metric": "temperature", "temperature": {"celsius": 21.5}}]
+            }
+        }
+
+        assert should_create_entity(mt15, "temperature", coordinator_data) is True
+        assert should_create_entity(mt15, "co2", coordinator_data) is True
+        assert should_create_entity(mt15, "noise", coordinator_data) is True
+        assert should_create_entity(mt15, "water", coordinator_data) is False
+        assert should_create_entity(mt15, "battery", coordinator_data) is False
+
+        # Unknown MT models still filter to metrics observed in readings.
+        unknown_mt = {"model": "MT99", "serial": "Q2XX-XXXX-9901", "productType": "mt"}
+        coordinator_data["Q2XX-XXXX-9901"] = {
+            "readings": [{"metric": "temperature", "temperature": {"celsius": 21.5}}]
+        }
+        assert should_create_entity(unknown_mt, "temperature", coordinator_data) is True
+        assert should_create_entity(unknown_mt, "co2", coordinator_data) is False
