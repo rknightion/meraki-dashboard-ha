@@ -125,8 +125,8 @@ async def test_mt_inventory_shared_by_setup_and_rediscovery(hass: HomeAssistant,
             **entry.options,
             CONF_SELECTED_DEVICES: [SERIAL, serial_b],
             CONF_HUB_DISCOVERY_INTERVALS: {
-                f"{NETWORK}_{SENSOR_TYPE_MT}": 120,
-                f"{second_network}_{SENSOR_TYPE_MT}": 180,
+                f"{NETWORK}_{SENSOR_TYPE_MT}": 480,
+                f"{second_network}_{SENSOR_TYPE_MT}": 720,
             },
         },
     )
@@ -169,7 +169,7 @@ async def test_mt_inventory_shared_by_setup_and_rediscovery(hass: HomeAssistant,
     inventory_api.reset_mock()
     devices[0]["name"] = "Rediscovered sensor"
     devices[1]["name"] = "Rediscovered second sensor"
-    later = datetime.now(UTC) + timedelta(seconds=200)
+    later = datetime.now(UTC) + timedelta(seconds=750)
     with (
         patch(
             "custom_components.meraki_dashboard.hubs.network.datetime", wraps=datetime
