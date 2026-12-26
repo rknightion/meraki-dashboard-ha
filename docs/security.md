@@ -26,16 +26,21 @@ and MT devices you want to monitor.
 
 ## MT40 outlet control can cut power
 
-**Experimental, pending hardware testing.** Outlet control is off by default. Enabling it in
-integration options adds a switch for each MT40 in the entry. Only enable it if it is safe for
-Home Assistant users and automations to disconnect the attached equipment.
+**Experimental, pending hardware testing.** Enabling
+[outlet control](getting-started.md#mt40-outlet-control) adds an **Outlet** switch for each selected
+MT40 with a serial number. Only enable it if it is safe for Home Assistant users and automations to
+disconnect the attached equipment.
 
 Turning the outlet on or off requires a key with write access. The integration sends
 `enableDownstreamPower` or `disableDownstreamPower` to `POST /devices/{serial}/sensor/commands`.
-It refuses to send a command unless a recent reading confirms the physical remote lockout is off.
-Home Assistant reports an error if Dashboard refuses the command or cannot confirm completion.
-Check the outlet before retrying: a pending command may still take effect. The switch shows
-reported power, so the state can lag until the next reading.
+It refuses to send a command unless one valid remote lockout reading confirms the physical lockout
+is off. The reading must be no more than 60 minutes old or 60 seconds in the future. If Home
+Assistant reports that lockout is on or unknown, check the physical lockout and wait for a fresh
+reading. Home Assistant also reports an error if Dashboard refuses the command or cannot confirm
+completion. Check API write access and the outlet before retrying: a pending command may still take
+effect. The switch shows reported downstream power, so its state can lag until the next reading.
+When the switch is available, its state is unknown if that reading is missing, duplicated, null or
+outside the same time limits.
 
 ## MT fast refresh writes to the dashboard
 

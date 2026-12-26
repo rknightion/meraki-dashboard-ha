@@ -261,8 +261,8 @@ Each integration instance uses one API key. For multiple organizations:
 
 ### Will this affect my Meraki Dashboard performance?
 
-The integration makes API requests and can send fast refresh commands to MT15 and MT40 devices.
-See [Security](security.md#mt-fast-refresh-writes-to-the-dashboard) for the write operation.
+The integration makes API requests and can send fast refresh commands to MT15 and MT40 devices
+and outlet commands to MT40 devices. See [Security](security.md#api-key-scope) for the write operations.
 
 ## Advanced Usage
 

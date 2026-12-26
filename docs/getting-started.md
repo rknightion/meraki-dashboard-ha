@@ -133,6 +133,17 @@ Under **Configure**, the cache settings control MT alert profile requests:
 Longer cache durations delay retries or visibility of profile changes. The former long cache TTL
 control is no longer used; adjust the two settings above instead.
 
+#### MT40 outlet control
+
+Under **Configure**, use the experimental outlet control option for selected MT40 devices:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `mt40_outlet_control` | Off | **Allow MT40 outlet switching (experimental, requires write access)**. |
+
+See [MT40 outlet control](security.md#mt40-outlet-control-can-cut-power) for access requirements,
+operation and safety considerations.
+
 #### Updating the API key
 
 Under **Configure**, select **Update API Key** and enter a key with access to the configured
