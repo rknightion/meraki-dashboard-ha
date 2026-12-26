@@ -72,8 +72,8 @@ need.
 ## Running both
 
 Nothing about this integration conflicts with also running meraki-dashboard-exporter against the
-same organization - they're independent read-only API consumers (aside from this integration's
-one write path documented in [Security](security.md#mt-fast-refresh-writes-to-the-dashboard)) and
+same organisation - they make independent API requests. This integration can also send commands
+as documented in [Security](security.md#api-key-scope). They
 commonly serve different audiences: Home Assistant automations for the people living in the space,
 Grafana dashboards and alert rules for whoever owns the network infrastructure.
 
@@ -81,6 +81,6 @@ Grafana dashboards and alert rules for whoever owns the network infrastructure.
 
 - [Architecture](architecture.md) - hub-based design and data flow
 - [Device Support](device-support.md) - what's covered as of v0.38.0
-- [Security](security.md) - API key scope and the one write operation
+- [Security](security.md) - API key scope and write operations
 - [meraki-dashboard-exporter](https://m7kni.io/meraki-dashboard-exporter) - the Prometheus/Grafana
   sibling project

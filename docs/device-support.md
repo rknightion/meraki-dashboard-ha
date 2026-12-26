@@ -40,7 +40,7 @@ Environmental monitoring sensors providing real-time data about physical spaces.
 | MT15  | Indoor Air Quality + CO2 | Temperature, Humidity, CO2, PM2.5, TVOC, Noise, Battery |
 | MT20  | Door/Open-Close Sensor | Door Status (Open/Closed), Battery |
 | MT30  | Smart Automation Button | Button Press Events, Battery |
-| MT40  | Smart Power Controller | Real Power, Apparent Power, Voltage, Current, Frequency, Power Factor, Downstream Power, Remote Lockout Switch |
+| MT40  | Smart Power Controller | Real Power, Apparent Power, Voltage, Current, Frequency, Power Factor, Downstream Power, Remote Lockout Switch, optional [outlet control](security.md#mt40-outlet-control-can-cut-power) |
 
 !!! note "MT20/MT30 event timing"
     Door (MT20) and button (MT30) events are surfaced by **polling** the Meraki API on your
