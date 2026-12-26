@@ -376,10 +376,3 @@ class MerakiHubSensorEntity(MerakiHubEntity, SensorEntity):
     ) -> None:
         """Initialize the hub sensor entity."""
         super().__init__(hub, description, config_entry_id, hub_type)
-
-
-# Legacy compatibility aliases - to be removed after migration
-MerakiEntityBase = MerakiEntity
-MerakiSensorEntityBase = MerakiHubSensorEntity  # Note: This was misleading before
-MerakiCoordinatorEntityBase = MerakiCoordinatorEntity
-MerakiHubEntityBase = MerakiHubSensorEntity

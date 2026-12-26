@@ -6,15 +6,11 @@ import pytest
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
-from custom_components.meraki_dashboard.config.hub_config import (
-    HubConfigurationManager,
-)
 from custom_components.meraki_dashboard.config.migration import (
     ConfigMigration,
     async_migrate_config_entry,
 )
 from custom_components.meraki_dashboard.const import (
-    CONF_AUTO_DISCOVERY,
     CONF_DISCOVERY_INTERVAL,
     CONF_DYNAMIC_DATA_INTERVAL,
     CONF_HUB_AUTO_DISCOVERY,
@@ -82,40 +78,3 @@ async def test_async_migrate_config_entry_handles_no_version(hass: HomeAssistant
         mock_update.assert_called_with(entry, version=1)
         instance.async_migrate.assert_awaited_once()
         assert result is True
-
-
-def test_build_schema_dict_global_auto_discovery():
-    manager = HubConfigurationManager({CONF_AUTO_DISCOVERY: False})
-    schema = manager.build_schema_dict({})
-    keys = [marker.schema for marker in schema]
-    assert keys == [CONF_AUTO_DISCOVERY]
-    assert schema[next(iter(schema))] is bool
-
-
-def test_build_schema_dict_with_hubs():
-    manager = HubConfigurationManager({})
-    hubs_info = {"hub1": {"network_name": "Net1", "device_type": "MT", "device_count": 1}}
-    schema = manager.build_schema_dict(hubs_info)
-    keys = {marker.schema for marker in schema}
-    assert "auto_discovery_Net1 (MT)" in keys
-    assert "scan_interval_Net1 (MT)" in keys
-    assert "discovery_interval_Net1 (MT)" in keys
-    assert CONF_STATIC_DATA_INTERVAL in keys
-    assert CONF_SEMI_STATIC_DATA_INTERVAL in keys
-    assert CONF_DYNAMIC_DATA_INTERVAL in keys
-
-
-def test_convert_legacy_intervals_to_seconds():
-    options = {
-        CONF_SCAN_INTERVAL: 1,
-        CONF_DISCOVERY_INTERVAL: 2,
-        CONF_STATIC_DATA_INTERVAL: 3,
-        CONF_SEMI_STATIC_DATA_INTERVAL: 4,
-        CONF_DYNAMIC_DATA_INTERVAL: 5,
-    }
-    result = HubConfigurationManager.convert_legacy_intervals_to_seconds(options)
-    assert result[CONF_SCAN_INTERVAL] == 60
-    assert result[CONF_DISCOVERY_INTERVAL] == 120
-    assert result[CONF_STATIC_DATA_INTERVAL] == 180
-    assert result[CONF_SEMI_STATIC_DATA_INTERVAL] == 240
-    assert result[CONF_DYNAMIC_DATA_INTERVAL] == 300

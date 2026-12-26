@@ -248,7 +248,6 @@ custom_components/meraki_dashboard/
 {category}_{type}.py            # Multi-part names
   device_info.py
   error_handling.py
-  hub_config.py
 
 # Device files use abbreviations
 {device_abbreviation}.py        # Device modules
@@ -284,7 +283,7 @@ def get_device_name(device_data: dict[str, Any]) -> str: ...
 
 # Use specific types where possible
 async def async_get_sensor_data(
-    coordinator: DataUpdateCoordinator[MTCoordinatorData], device_serial: str
+    coordinator: DataUpdateCoordinator[CoordinatorData], device_serial: str
 ) -> SensorReading | None: ...
 
 

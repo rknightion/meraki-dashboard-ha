@@ -33,7 +33,7 @@ coordinator:
 events:
   - changed-files:
     - any-glob-to-any-file:
-      - 'custom_components/meraki_dashboard/events.py'
+      - 'custom_components/meraki_dashboard/event.py'
       - 'custom_components/meraki_dashboard/button.py'
 
 # Constants and utilities

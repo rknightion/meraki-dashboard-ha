@@ -66,18 +66,6 @@ def extract_device_serial_from_identifier(config_entry_id: str, identifier: str)
     return serial or None
 
 
-def extract_device_serial_from_unique_id(config_entry_id: str, unique_id: str) -> str | None:
-    """Extract device serial from an entity unique ID."""
-    prefix = f"{config_entry_id}_"
-    if not unique_id.startswith(prefix):
-        return None
-    remainder = unique_id[len(prefix) :]
-    serial, sep, _rest = remainder.partition("_")
-    if not sep:
-        return None
-    return serial or None
-
-
 class EntityFactory:
     """Factory for creating Meraki entities with decorator-based registration.
 
@@ -740,14 +728,3 @@ def create_network_entity(
         SensorEntity,
         EntityFactory._registry[entity_type](network_hub, description, entry_id),
     )
-
-
-# New pattern-based creation functions
-def create_entities_for_device(
-    coordinator: MerakiSensorCoordinator,
-    device: dict[str, Any],
-    config_entry_id: str,
-    network_hub: Any = None,
-) -> list[Entity]:
-    """Create all applicable entities for a device using the new pattern."""
-    return EntityFactory.create_entities(coordinator, device, config_entry_id)
