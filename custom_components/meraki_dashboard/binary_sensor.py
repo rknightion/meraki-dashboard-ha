@@ -149,17 +149,16 @@ class MerakiMTBinarySensor(MerakiBinarySensorEntity):
     ) -> None:
         """Initialize the MT binary sensor."""
         super().__init__(coordinator, device, description, config_entry_id, network_hub)
+        self._has_seen_reading = False
+        self._last_known_state: bool | None = None
+        self._sync_event_state()
 
-    # device_info property is inherited from base class
+    def _is_periodic_metric(self) -> bool:
+        """Return True for periodic binary measurements that must stay fresh."""
+        return self.entity_description.key == MT_SENSOR_DOWNSTREAM_POWER
 
-    # HA's base property is cached. Read current coordinator data on each access.
-    @property
-    def is_on(self) -> bool | None:  # ty: ignore[incompatible-property-override]
-        """Return true if the binary sensor is on."""
-        device_data = self._coordinator_device_data()
-        if not device_data:
-            return None
-
+    def _extract_metric_state(self, device_data: dict[str, Any]) -> bool | None:
+        """Transform and interpret the binary state from a coordinator device payload."""
         # Use transformer to process data consistently
         from .data.transformers import transformer_registry
 
@@ -174,12 +173,53 @@ class MerakiMTBinarySensor(MerakiBinarySensorEntity):
         # For binary sensors, interpret the value
         if isinstance(value, bool):
             return value
-        elif isinstance(value, int | float):
+        if isinstance(value, int | float):
             return value > 0
-        elif isinstance(value, str):
+        if isinstance(value, str):
             return value.lower() in ("true", "1", "on", "yes", "detected")
 
         return bool(value)
+
+    def _sync_event_state(self) -> None:
+        """Retain the latest reading for event-driven and configuration-state sensors."""
+        if self._is_periodic_metric():
+            return
+        if not self.coordinator.last_update_success:
+            return
+        device_data = self._coordinator_device_data()
+        if not device_data:
+            return
+        readings = device_data.get("readings")
+        if not isinstance(readings, list):
+            return
+
+        key = self.entity_description.key
+        if any(isinstance(reading, dict) and reading.get("metric") == key for reading in readings):
+            self._has_seen_reading = True
+            self._last_known_state = self._extract_metric_state(device_data)
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Retain event-driven and configuration-state readings before writing HA state."""
+        self._sync_event_state()
+        super()._handle_coordinator_update()
+
+    # device_info property is inherited from base class
+
+    # HA's base property is cached. Read current coordinator data on each access.
+    @property
+    def is_on(self) -> bool | None:  # ty: ignore[incompatible-property-override]
+        """Return true if the binary sensor is on."""
+        device_data = self._coordinator_device_data()
+        if self._is_periodic_metric():
+            if not device_data:
+                return None
+            return self._extract_metric_state(device_data)
+
+        self._sync_event_state()
+        if not device_data:
+            return None
+        return self._last_known_state
 
     @property
     def available(self) -> bool:
@@ -192,16 +232,17 @@ class MerakiMTBinarySensor(MerakiBinarySensorEntity):
         if not device_data:
             return False
 
-        readings = device_data.get("readings", [])
-        key = self.entity_description.key
-        if key == MT_SENSOR_DOWNSTREAM_POWER:
+        if self._is_periodic_metric():
+            readings = device_data.get("readings", [])
             return any(
                 reading.get("metric") == MT_SENSOR_DOWNSTREAM_POWER and is_fresh_reading(reading)
                 for reading in readings
             )
+
+        self._sync_event_state()
         # Event-driven and configuration-state sensors stay available once a
         # reading for their own metric has arrived, regardless of age.
-        return any(reading.get("metric") == key for reading in readings)
+        return self._has_seen_reading
 
     # extra_state_attributes property is inherited from base class
 
