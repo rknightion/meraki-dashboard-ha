@@ -1234,3 +1234,81 @@ async def test_removed_mt_sensor_reregisters_when_it_returns_without_reload(
         if entry.state is ConfigEntryState.LOADED:
             assert await hass.config_entries.async_unload(entry.entry_id)
             await hass.async_block_till_done()
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+async def test_mt30_registration_excludes_deprecated_button_sensor(hass: HomeAssistant) -> None:
+    """An MT30 registers the Button press event entity without the removed Button sensor."""
+    serial = "synthetic-mt30-registration"
+    network = "synthetic-network"
+    device = (
+        MerakiDeviceBuilder()
+        .as_mt_device()
+        .with_model("MT30")
+        .with_serial(serial)
+        .with_network_id(network)
+        .with_location(0, 0, "Synthetic address")
+        .build()
+    )
+    builder = HubBuilder().with_organization("synthetic-organisation").add_network(network)
+    sdk = builder.build_mock_api()
+    sdk.organizations.getOrganizationDevices.return_value = [device]
+    sdk.sensor.getOrganizationSensorGatewaysConnectionsLatest = AsyncMock(return_value=[])
+    sdk.sensor.getOrganizationSensorReadingsLatest.return_value = [
+        SensorDataBuilder()
+        .with_serial(serial)
+        .build_api_device(
+            SensorDataBuilder().as_button_press("short").with_timestamp(datetime.now(UTC)).build()
+        )
+    ]
+
+    config = builder.build_config_entry(hass)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data=dict(config.data),
+        options={**config.options, CONF_MT_REFRESH_ENABLED: False},
+        version=MerakiDashboardConfigFlow.VERSION,
+        minor_version=MerakiDashboardConfigFlow.MINOR_VERSION,
+    )
+    entry.add_to_hass(hass)
+    context = AsyncMock()
+    context.__aenter__.return_value = sdk
+    context.__aexit__.return_value = None
+
+    try:
+        with patch("meraki.aio.AsyncDashboardAPI", return_value=context):
+            assert await hass.config_entries.async_setup(entry.entry_id)
+            await hass.async_block_till_done()
+
+        device_uid = f"{entry.entry_id}_{serial}"
+        registry = er.async_get(hass)
+        registered_device = dr.async_get(hass).async_get_device_by_identifier(
+            (DOMAIN, device_uid), entry.entry_id
+        )
+        assert registered_device is not None
+
+        entities = er.async_entries_for_device(
+            registry, registered_device.id, include_disabled_entities=True
+        )
+        assert {
+            (entity.domain, entity.unique_id)
+            for entity in entities
+            if entity.domain in (Platform.SENSOR, Platform.BINARY_SENSOR, Platform.EVENT)
+        } == {
+            (Platform.EVENT, f"{device_uid}_{MT_EVENT_BUTTON_PRESS}"),
+            (Platform.SENSOR, f"{device_uid}_{MT_SENSOR_BATTERY}"),
+            (Platform.SENSOR, f"{device_uid}_{MT_SENSOR_LAST_SEEN}"),
+            (Platform.SENSOR, f"{device_uid}_{MT_SENSOR_SIGNAL_STRENGTH}"),
+            (Platform.SENSOR, f"{device_uid}_{MT_SENSOR_ALERT_THRESHOLDS}"),
+            (Platform.BINARY_SENSOR, f"{device_uid}_{MT_SENSOR_THRESHOLD_EXCEEDED}"),
+        }
+        assert (
+            registry.async_get_entity_id(
+                Platform.SENSOR, DOMAIN, f"{device_uid}_{MT_SENSOR_BUTTON}"
+            )
+            is None
+        )
+    finally:
+        if entry.state is ConfigEntryState.LOADED:
+            assert await hass.config_entries.async_unload(entry.entry_id)
+            await hass.async_block_till_done()

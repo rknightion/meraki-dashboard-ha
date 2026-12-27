@@ -58,9 +58,10 @@ state, not the `press_type` attribute. That way, two successive presses of the s
 both trigger it. The state records when Home Assistant received the event, not when you pressed
 the button.
 
-The **Button** sensor is deprecated and will be removed in a later release. It does not show
-presses. Move automations that use it to the event entity. Automations that use `button_pressed`
-on the `meraki_dashboard_event` bus event can continue to do so.
+The deprecated **Button** sensor (`button`) has been removed in v0.43.0; any existing
+registry entry is left for Home Assistant to show as no longer provided. Move automations that
+used it to the **Button press** (`button_press`) event entity. Automations that use
+`button_pressed` on the `meraki_dashboard_event` bus event can continue to do so.
 
 #### MT Fast Refresh Mode (MT15 & MT40 Only)
 
@@ -142,8 +143,8 @@ See the [Cisco MT40 reporting FAQ](https://documentation.meraki.com/IoT/MT_-_Sen
 
 Event-driven door and water binary sensors and MT40 remote lockout state require a reading for
 their own metric in the latest payload, regardless of its age. They become `unavailable` if that
-metric is omitted. Gateway diagnostics and the deprecated `button` sensor require at least one
-device reading in the payload, and the MT30 `button_press` event entity remains available.
+metric is omitted. Gateway diagnostics require at least one device reading in the payload, and the
+MT30 `button_press` event entity remains available.
 
 MT energy entities require fresh, valid source power readings. They preserve
 their accumulated total across missing or stale readings, including restoration

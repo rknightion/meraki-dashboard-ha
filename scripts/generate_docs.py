@@ -792,6 +792,8 @@ def main() -> int:
             [
                 "## Events",
                 "",
+                "The `button_press` (**Button press**) `event` entity replaces the removed MT `button` sensor.",
+                "",
                 "See [MT30 button press automations](device-support.md#mt30-button-press-automations) for how to use these events.",
                 "",
                 generate_table(

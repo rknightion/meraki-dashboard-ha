@@ -36,6 +36,7 @@ from custom_components.meraki_dashboard.devices.mt import (
     MerakiMTEnergySensor,
     MerakiMTSensor,
 )
+from custom_components.meraki_dashboard.event import MerakiMTButtonPressEvent
 from tests.builders.device_builder import MerakiDeviceBuilder
 from tests.builders.sensor_builder import SensorDataBuilder
 
@@ -410,33 +411,30 @@ def test_energy_invalid_power_breaks_continuity(invalid_power):
 
 
 def test_old_button_event_remains_available():
-    """An old button event is not a periodic measurement."""
+    """The MT30 button press event entity stays available regardless of poll age or failure."""
+    assert MT_SENSOR_BUTTON not in MT_SENSOR_DESCRIPTIONS
     device = MerakiDeviceBuilder().as_mt_device().with_model("MT30").build()
     serial = device["serial"]
     coordinator = MagicMock()
     coordinator.last_update_success = True
+    coordinator.network_hub = MagicMock()
     with freeze_time("2026-01-01T12:00:00Z"):
         reading = (
             SensorDataBuilder()
             .with_serial(serial)
-            .with_metric(MT_SENSOR_BUTTON)
+            .as_button_press("short")
             .with_timestamp(datetime.now(UTC) - timedelta(days=2))
             .build()
         )
-        reading.pop("value", None)
-        reading[MT_SENSOR_BUTTON] = {"pressType": "short"}
         coordinator.data = {serial: {"readings": [reading]}}
-        sensor = MerakiMTSensor(
+        event_entity = MerakiMTButtonPressEvent(
             coordinator,
             device,
-            MT_SENSOR_DESCRIPTIONS[MT_SENSOR_BUTTON],
             "test_entry",
-            MagicMock(),
         )
-        assert sensor.available is True
-        # Button value parsing is independent of the freshness contract.
+        assert event_entity.available is True
         coordinator.last_update_success = False
-        assert sensor.available is False
+        assert event_entity.available is True
 
 
 @pytest.mark.parametrize(
