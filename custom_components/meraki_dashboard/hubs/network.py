@@ -319,6 +319,11 @@ class MerakiNetworkHub:
             return
 
         discovery_start_time = datetime.now(UTC)
+        interval_start = (
+            (_now if _now.tzinfo is not None else _now.replace(tzinfo=UTC))
+            if _now is not None
+            else discovery_start_time
+        )
         self._discovery_in_progress = True
         is_initial_setup = initial_devices is not None
         added_serials: set[str] = set()
@@ -371,8 +376,13 @@ class MerakiNetworkHub:
                     device["network_name"] = self.network_name
                     all_devices.append(device)
 
-                # Cache the full device list before applying selection.
-                cache_api_response(cache_key, all_devices, ttl=self._discovery_interval)
+                # Align local cache expiry with the start of the interval so a
+                # nonzero fetch duration or scheduler delay does not skip the next tick.
+                expires_at = interval_start.timestamp() + self._discovery_interval
+                if expires_at > datetime.now(UTC).timestamp():
+                    cache_api_response(cache_key, all_devices, expires_at=expires_at)
+                else:
+                    invalidate_api_cache(cache_key)
 
             # Keep the full inventory for Options and filter only the active polling list.
             self.discovered_devices = all_devices

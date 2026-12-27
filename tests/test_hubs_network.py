@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
+from freezegun import freeze_time
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
@@ -28,7 +29,9 @@ from custom_components.meraki_dashboard.const import (
     SENSOR_TYPE_MT,
 )
 from custom_components.meraki_dashboard.hubs.network import MerakiNetworkHub
-from tests.builders import MerakiDeviceBuilder, SensorDataBuilder
+from custom_components.meraki_dashboard.hubs.organization import MerakiOrganizationHub
+from custom_components.meraki_dashboard.utils.cache import clear_api_cache
+from tests.builders import HubBuilder, MerakiDeviceBuilder, SensorDataBuilder
 
 
 @pytest.fixture
@@ -619,3 +622,290 @@ class TestNetworkHubEdgeCases:
         assert network_hub.devices[0]["name"] == "MT@Device#1"  # Original name preserved
         assert network_hub.devices[0]["network_id"] == "test_network_id"
         assert network_hub.devices[0]["network_name"] == "Test Network"
+
+
+class TestDiscoveryCacheExpiry:
+    """Test local discovery cache expiry alignment with periodic ticks."""
+
+    @staticmethod
+    def _build_org_hub(
+        hass: HomeAssistant,
+        network_ids: list[str],
+        *,
+        discovery_interval: int = 300,
+        hub_intervals: dict[str, int] | None = None,
+    ):
+        builder = (
+            HubBuilder()
+            .with_organization("synthetic-org")
+            .with_discovery_interval(discovery_interval)
+        )
+        for network_id in network_ids:
+            builder.add_network(network_id, f"Network {network_id}")
+        options: dict[str, object] = {CONF_DISCOVERY_INTERVAL: discovery_interval}
+        if hub_intervals is not None:
+            options[CONF_HUB_DISCOVERY_INTERVALS] = hub_intervals
+        base_entry = builder.build_config_entry(hass)
+        entry = MockConfigEntry(
+            domain=DOMAIN,
+            data=dict(base_entry.data),
+            options=options,
+        )
+        entry.add_to_hass(hass)
+        sdk = builder.build_mock_api()
+        org_hub = MerakiOrganizationHub(
+            hass=hass,
+            api_key="synthetic-api-key",
+            organization_id="synthetic-org",
+            config_entry=entry,
+        )
+        org_hub.dashboard = sdk
+        org_hub.networks = list(builder._hub_data["networks"])
+        return org_hub, sdk
+
+    async def test_periodic_discovery_refreshes_after_nonzero_fetch_duration(
+        self, hass: HomeAssistant
+    ):
+        """A nonzero fetch duration must not make the next periodic tick hit stale cache."""
+        clear_api_cache()
+        interval_seconds = 300
+        fetch_duration = timedelta(seconds=5)
+        network_id = "synthetic-network-a"
+        device_1 = (
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_network_id(network_id)
+            .with_serial("SYNTHETIC-MT-0001")
+            .build()
+        )
+        device_2 = (
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_network_id(network_id)
+            .with_serial("SYNTHETIC-MT-0002")
+            .build()
+        )
+        device_3 = (
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_network_id(network_id)
+            .with_serial("SYNTHETIC-MT-0003")
+            .build()
+        )
+        current_devices = [device_1]
+
+        with freeze_time("2026-01-01T12:00:00Z", real_asyncio=True) as clock:
+            org_hub, sdk = self._build_org_hub(
+                hass, [network_id], discovery_interval=interval_seconds
+            )
+
+            async def get_devices(_org_id, **_kwargs):
+                clock.tick(fetch_duration)
+                return [dict(device) for device in current_devices]
+
+            sdk.organizations.getOrganizationDevices.side_effect = get_devices
+            try:
+                hubs = await org_hub.async_create_network_hubs()
+                hub = hubs[f"{network_id}_{SENSOR_TYPE_MT}"]
+                assert {device["serial"] for device in hub.devices} == {"SYNTHETIC-MT-0001"}
+                sdk.organizations.getOrganizationDevices.reset_mock()
+
+                # Advance past setup cache expiry to start periodic tick 1.
+                clock.tick(timedelta(seconds=interval_seconds + 1))
+                tick1_at = datetime.now(UTC)
+                current_devices = [device_1, device_2]
+                await hub._async_discover_devices(tick1_at)
+                assert sdk.organizations.getOrganizationDevices.await_count == 1
+                assert {device["serial"] for device in hub.devices} == {
+                    "SYNTHETIC-MT-0001",
+                    "SYNTHETIC-MT-0002",
+                }
+
+                # An in-between call (past MIN_DISCOVERY_INTERVAL_SECONDS) uses cache cleanly.
+                current_devices = [device_1, device_2, device_3]
+                clock.tick(timedelta(seconds=120))
+                await hub._async_discover_devices(datetime.now(UTC))
+                assert sdk.organizations.getOrganizationDevices.await_count == 1
+                assert {device["serial"] for device in hub.devices} == {
+                    "SYNTHETIC-MT-0001",
+                    "SYNTHETIC-MT-0002",
+                }
+
+                # Advance to tick2_at = tick1_at + interval_seconds (accounting for 5s + 120s).
+                clock.tick(timedelta(seconds=175))
+                tick2_at = datetime.now(UTC)
+                assert tick2_at == tick1_at + timedelta(seconds=interval_seconds)
+                await hub._async_discover_devices(tick2_at)
+
+                assert sdk.organizations.getOrganizationDevices.await_count == 2
+                assert {device["serial"] for device in hub.devices} == {
+                    "SYNTHETIC-MT-0001",
+                    "SYNTHETIC-MT-0002",
+                    "SYNTHETIC-MT-0003",
+                }
+            finally:
+                await org_hub.async_unload()
+                clear_api_cache()
+
+    async def test_periodic_discovery_reuses_snapshot_refreshed_by_another_hub(
+        self, hass: HomeAssistant
+    ):
+        """Next tick expires local cache and reuses a snapshot another hub just refreshed."""
+        clear_api_cache()
+        interval_seconds = 300
+        fetch_duration = timedelta(seconds=5)
+        network_a = "synthetic-network-a"
+        network_b = "synthetic-network-b"
+        device_a1 = (
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_network_id(network_a)
+            .with_serial("SYNTHETIC-MT-A001")
+            .build()
+        )
+        device_a2 = (
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_network_id(network_a)
+            .with_serial("SYNTHETIC-MT-A002")
+            .build()
+        )
+        device_b1 = (
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_network_id(network_b)
+            .with_serial("SYNTHETIC-MT-B001")
+            .build()
+        )
+        current_devices = [device_a1, device_b1]
+
+        with freeze_time("2026-01-01T12:00:00Z", real_asyncio=True) as clock:
+            org_hub, sdk = self._build_org_hub(
+                hass, [network_a, network_b], discovery_interval=interval_seconds
+            )
+
+            async def get_devices(_org_id, **_kwargs):
+                clock.tick(fetch_duration)
+                return [dict(device) for device in current_devices]
+
+            sdk.organizations.getOrganizationDevices.side_effect = get_devices
+            try:
+                hubs = await org_hub.async_create_network_hubs()
+                hub_a = hubs[f"{network_a}_{SENSOR_TYPE_MT}"]
+                hub_b = hubs[f"{network_b}_{SENSOR_TYPE_MT}"]
+                sdk.organizations.getOrganizationDevices.reset_mock()
+
+                # Tick 1 for hub_a at +301s (takes 5s).
+                clock.tick(timedelta(seconds=interval_seconds + 1))
+                tick1_a = datetime.now(UTC)
+                await hub_a._async_discover_devices(tick1_a)
+                assert sdk.organizations.getOrganizationDevices.await_count == 1
+
+                # 10s before hub_a's next tick, hub_b triggers a fresh org inventory fetch.
+                clock.tick(timedelta(seconds=285))
+                current_devices = [device_a1, device_a2, device_b1]
+                await hub_b._async_discover_devices(datetime.now(UTC), manual=True)
+                assert sdk.organizations.getOrganizationDevices.await_count == 2
+
+                # At hub_a's exact next periodic tick, hub_a's local cache is expired and
+                # it picks up the new device from hub_b's shared inventory without an extra API call.
+                clock.tick(timedelta(seconds=5))
+                tick2_a = datetime.now(UTC)
+                assert tick2_a == tick1_a + timedelta(seconds=interval_seconds)
+                await hub_a._async_discover_devices(tick2_a)
+
+                assert sdk.organizations.getOrganizationDevices.await_count == 2
+                assert {device["serial"] for device in hub_a.devices} == {
+                    "SYNTHETIC-MT-A001",
+                    "SYNTHETIC-MT-A002",
+                }
+            finally:
+                await org_hub.async_unload()
+                clear_api_cache()
+
+    async def test_periodic_discovery_preserves_cadence_and_manual_bypass(
+        self, hass: HomeAssistant
+    ):
+        """Custom hub cadence, scheduled callback delay, and manual bypass work together."""
+        clear_api_cache()
+        hub_interval = 420
+        fetch_duration = timedelta(seconds=5)
+        network_id = "synthetic-network-c"
+        device_1 = (
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_network_id(network_id)
+            .with_serial("SYNTHETIC-MT-C001")
+            .build()
+        )
+        device_2 = (
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_network_id(network_id)
+            .with_serial("SYNTHETIC-MT-C002")
+            .build()
+        )
+        device_3 = (
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_network_id(network_id)
+            .with_serial("SYNTHETIC-MT-C003")
+            .build()
+        )
+        current_devices = [device_1]
+
+        with freeze_time("2026-01-01T12:00:00Z", real_asyncio=True) as clock:
+            org_hub, sdk = self._build_org_hub(
+                hass,
+                [network_id],
+                discovery_interval=300,
+                hub_intervals={f"{network_id}_{SENSOR_TYPE_MT}": hub_interval},
+            )
+
+            async def get_devices(_org_id, **_kwargs):
+                clock.tick(fetch_duration)
+                return [dict(device) for device in current_devices]
+
+            sdk.organizations.getOrganizationDevices.side_effect = get_devices
+            try:
+                hubs = await org_hub.async_create_network_hubs()
+                hub = hubs[f"{network_id}_{SENSOR_TYPE_MT}"]
+                sdk.organizations.getOrganizationDevices.reset_mock()
+
+                # Simulate HA scheduling tick 1 at scheduled_at while task starts 2s later.
+                clock.tick(timedelta(seconds=hub_interval + 1))
+                scheduled_at = datetime.now(UTC)
+                clock.tick(timedelta(seconds=2))
+                await hub._async_discover_devices(scheduled_at)
+                assert sdk.organizations.getOrganizationDevices.await_count == 1
+
+                # Next tick at scheduled_at + hub_interval (accounting for 2s + 5s) refreshes.
+                current_devices = [device_1, device_2]
+                clock.tick(timedelta(seconds=hub_interval - 7))
+                tick2_at = datetime.now(UTC)
+                assert tick2_at == scheduled_at + timedelta(seconds=hub_interval)
+                await hub._async_discover_devices(tick2_at)
+                assert sdk.organizations.getOrganizationDevices.await_count == 2
+                assert {device["serial"] for device in hub.devices} == {
+                    "SYNTHETIC-MT-C001",
+                    "SYNTHETIC-MT-C002",
+                }
+
+                # Manual discovery in between bypasses local cache immediately.
+                current_devices = [device_1, device_2, device_3]
+                clock.tick(timedelta(seconds=60))
+                await hub._async_discover_devices(manual=True)
+                assert sdk.organizations.getOrganizationDevices.await_count == 3
+                assert {device["serial"] for device in hub.devices} == {
+                    "SYNTHETIC-MT-C001",
+                    "SYNTHETIC-MT-C002",
+                    "SYNTHETIC-MT-C003",
+                }
+
+                # Still cached before hub_interval (420s) elapses from manual start.
+                clock.tick(timedelta(seconds=360))
+                await hub._async_discover_devices(datetime.now(UTC))
+                assert sdk.organizations.getOrganizationDevices.await_count == 3
+            finally:
+                await org_hub.async_unload()
+                clear_api_cache()
