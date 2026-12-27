@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any, cast
 
@@ -10,13 +11,23 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN
+from . import async_setup_network_hub_runtime
+from .const import DOMAIN, SIGNAL_DEVICES_DISCOVERED
 from .entities.base import MerakiButtonEntity
+from .hubs.network import MIN_DISCOVERY_INTERVAL_SECONDS, MerakiNetworkHub
+from .hubs.organization import MerakiOrganizationHub
 from .utils.device_info import DeviceInfoBuilder
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _observe_discovery_failure(task: asyncio.Task[None]) -> None:
+    """Retrieve any failure even if all shielded button waiters were cancelled."""
+    if not task.cancelled():
+        task.exception()
 
 
 async def async_setup_entry(
@@ -95,8 +106,9 @@ class MerakiUpdateSensorDataButton(MerakiButtonEntity):
                 _LOGGER.warning("No coordinators found for sensor data update")
                 return
 
+            coordinator_snapshot = list(coordinators.values())
             all_succeeded = True
-            for coordinator in coordinators.values():
+            for coordinator in coordinator_snapshot:
                 if not await coordinator.async_request_manual_refresh():
                     all_succeeded = False
 
@@ -107,7 +119,7 @@ class MerakiUpdateSensorDataButton(MerakiButtonEntity):
 
         if not all_succeeded:
             raise HomeAssistantError("Could not update sensor data. Check the integration logs.")
-        _LOGGER.info("Updated sensor data for %d coordinators", len(coordinators))
+        _LOGGER.info("Updated sensor data for %d coordinators", len(coordinator_snapshot))
 
     # HA's base property is cached. Read current coordinators on each access.
     @property
@@ -142,6 +154,7 @@ class MerakiDiscoverDevicesButton(MerakiButtonEntity):
         self.org_hub = org_hub
         self._config_entry = config_entry
         self.hass = org_hub.hass
+        self._discovery_task: asyncio.Task[None] | None = None
 
         # Initialize parent with domain data
         domain_data = self.hass.data[DOMAIN][config_entry.entry_id]
@@ -159,24 +172,136 @@ class MerakiDiscoverDevicesButton(MerakiButtonEntity):
             .build(),
         )
 
+    def _is_entry_active(self) -> bool:
+        """Return True while this button's config entry load is active."""
+        domain_data = self.hass.data.get(DOMAIN, {}).get(self._config_entry.entry_id)
+        if not isinstance(domain_data, dict) or domain_data.get("unloading") is True:
+            return False
+        return not (
+            "organization_hub" in domain_data
+            and domain_data["organization_hub"] is not self.org_hub
+        )
+
+    async def async_will_remove_from_hass(self) -> None:
+        """Cancel and await any in-flight discovery task when the entity is removed."""
+        task = self._discovery_task
+        self._discovery_task = None
+        if task is not None and not task.done():
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+        await super().async_will_remove_from_hass()
+
     async def async_press(self) -> None:
         """Handle button press to discover devices."""
+        if not self._is_entry_active():
+            return
+
+        domain_data = self.hass.data[DOMAIN][self._config_entry.entry_id]
+        task = self._discovery_task
+        if task is None or task.done():
+            task = self.hass.async_create_task(self._async_run_discovery())
+            tasks: set[asyncio.Task[Any]] = domain_data.setdefault("tasks", set())
+            if not task.done():
+                tasks.add(task)
+
+            def _cleanup(finished: asyncio.Task[None]) -> None:
+                tasks.discard(finished)
+                if self._discovery_task is finished:
+                    self._discovery_task = None
+                _observe_discovery_failure(finished)
+
+            task.add_done_callback(_cleanup)
+            self._discovery_task = task
+        await asyncio.shield(task)
+
+    async def _async_run_discovery(self) -> None:
+        """Execute one throttled, organization-wide manual discovery pass."""
         try:
             _LOGGER.info("Manual organization-wide device discovery requested")
+
+            if not self._is_entry_active():
+                return
 
             # Get network hubs from domain data
             domain_data = self.hass.data[DOMAIN][self._config_entry.entry_id]
             network_hubs = domain_data.get("network_hubs", {})
+            is_real_org_hub = isinstance(self.org_hub, MerakiOrganizationHub)
 
-            if not network_hubs:
+            existing_hubs = list(network_hubs.values())
+            existing_hub_ids = set(network_hubs)
+            has_untracked = is_real_org_hub and self.org_hub.has_untracked_mt_networks(network_hubs)
+
+            if not existing_hubs and not has_untracked:
                 _LOGGER.warning("No network hubs found for device discovery")
                 return
 
-            # Trigger discovery for all network hubs
+            eligible_hubs = [
+                hub
+                for hub in existing_hubs
+                if not isinstance(hub, MerakiNetworkHub) or hub._should_discover_devices()
+            ]
+            can_refresh_inventory = is_real_org_hub and self.org_hub.should_discover_inventory()
+            can_discover_untracked = has_untracked and can_refresh_inventory
+
+            if not eligible_hubs and not can_discover_untracked:
+                _LOGGER.debug(
+                    "Manual device discovery skipped: discovery throttle (%ds) is active",
+                    MIN_DISCOVERY_INTERVAL_SECONDS,
+                )
+                return
+
+            inventory = None
+            if is_real_org_hub:
+                inventory = await self.org_hub.async_get_sensor_inventory(
+                    refresh=can_refresh_inventory
+                )
+
+            if not self._is_entry_active():
+                return
+
+            if is_real_org_hub:
+                self.org_hub.invalidate_sensor_readings_cache()
+
             discovery_count = 0
-            for network_hub in network_hubs.values():
-                await network_hub._async_discover_devices(manual=True)
+            for network_hub in eligible_hubs:
+                if not self._is_entry_active():
+                    return
+                await network_hub._async_discover_devices(
+                    manual=True,
+                    invalidate_readings_cache=False,
+                )
                 discovery_count += 1
+
+            if can_discover_untracked and self._is_entry_active():
+                all_hubs = await self.org_hub.async_create_network_hubs(
+                    refresh=False,
+                    devices_by_network=inventory,
+                )
+                if not self._is_entry_active():
+                    return
+                new_hubs = {
+                    hub_id: hub
+                    for hub_id, hub in all_hubs.items()
+                    if hub_id not in existing_hub_ids
+                }
+                if new_hubs:
+                    for hub in new_hubs.values():
+                        if not self._is_entry_active():
+                            return
+                        await async_setup_network_hub_runtime(
+                            self.hass,
+                            self._config_entry,
+                            self.org_hub,
+                            hub,
+                            initial_setup=False,
+                            invalidate_readings_cache=False,
+                        )
+                    if self._is_entry_active():
+                        async_dispatcher_send(
+                            self.hass,
+                            f"{SIGNAL_DEVICES_DISCOVERED}_{self._config_entry.entry_id}",
+                        )
+                    discovery_count += len(new_hubs)
 
             _LOGGER.info("Completed device discovery for %d network hubs", discovery_count)
 
@@ -189,10 +314,10 @@ class MerakiDiscoverDevicesButton(MerakiButtonEntity):
     @property
     def available(self) -> bool:  # ty: ignore[incompatible-property-override]
         """Return True if entity is available."""
-        if self.org_hub is None:
+        if self.org_hub is None or not self._is_entry_active():
             return False
 
-        # Check if we have network hubs
+        # Allow discovery when network hubs exist or when the org has networks to scan.
         domain_data = self.hass.data[DOMAIN][self._config_entry.entry_id]
         network_hubs = domain_data.get("network_hubs", {})
-        return len(network_hubs) > 0
+        return bool(network_hubs) or bool(getattr(self.org_hub, "networks", ()))

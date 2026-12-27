@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, cast
 
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_interval
 
 from ..const import (
@@ -24,9 +26,11 @@ from ..const import (
     DEFAULT_DISCOVERY_INTERVAL,
     DEFAULT_EXTENDED_CACHE_TTL,
     DEFAULT_STANDARD_CACHE_TTL,
+    DOMAIN,
     MT_REFRESH_COMMAND_INTERVAL,
     MT_SENSOR_THRESHOLD_EXCEEDED,
     SENSOR_TYPE_MT,
+    SIGNAL_DEVICES_DISCOVERED,
 )
 from ..data.alert_profiles import evaluate_alert_profile
 from ..data.transformers import transformer_registry
@@ -264,7 +268,11 @@ class MerakiNetworkHub:
             )
             return True
 
+        except asyncio.CancelledError:
+            await self.async_unload()
+            raise
         except Exception as err:
+            await self.async_unload()
             _LOGGER.error("Error setting up %s hub: %s", self.hub_name, err, exc_info=err)
             return False
 
@@ -303,6 +311,7 @@ class MerakiNetworkHub:
         *,
         initial_devices: list[MerakiDeviceData] | None = None,
         manual: bool = False,
+        invalidate_readings_cache: bool = True,
     ) -> None:
         """Discover devices, skipping the per-network cache for a manual request."""
         # Check if discovery is needed to avoid redundant API calls
@@ -311,6 +320,8 @@ class MerakiNetworkHub:
 
         discovery_start_time = datetime.now(UTC)
         self._discovery_in_progress = True
+        is_initial_setup = initial_devices is not None
+        added_serials: set[str] = set()
 
         try:
             # Refresh selected devices from current options to reflect updates
@@ -366,6 +377,13 @@ class MerakiNetworkHub:
             # Keep the full inventory for Options and filter only the active polling list.
             self.discovered_devices = all_devices
             previous_count = len(self.devices)
+            previous_serials = {
+                serial
+                for device in self.devices
+                if isinstance(device, dict)
+                and isinstance((serial := device.get("serial")), str)
+                and serial
+            }
             if self._selected_devices:
                 self.devices = [
                     device
@@ -374,6 +392,14 @@ class MerakiNetworkHub:
                 ]
             else:
                 self.devices = all_devices
+            current_serials = {
+                serial
+                for device in self.devices
+                if isinstance(device, dict)
+                and isinstance((serial := device.get("serial")), str)
+                and serial
+            }
+            added_serials = current_serials - previous_serials
 
             # Track discovery completion
             self._last_discovery_time = datetime.now(UTC)
@@ -404,6 +430,54 @@ class MerakiNetworkHub:
                 raise
         finally:
             self._discovery_in_progress = False
+
+        if added_serials and not is_initial_setup:
+            await self._async_handle_new_devices(
+                invalidate_readings_cache=invalidate_readings_cache
+            )
+
+    async def _async_handle_new_devices(self, *, invalidate_readings_cache: bool = True) -> None:
+        """Start services, refresh the coordinator, and notify platforms for new MT devices."""
+        domain_data = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)
+        if (
+            not isinstance(domain_data, dict)
+            or domain_data.get("unloading") is True
+            or (
+                "organization_hub" in domain_data
+                and domain_data["organization_hub"] is not self.organization_hub
+            )
+        ):
+            return
+
+        if (
+            self.device_type == SENSOR_TYPE_MT
+            and self.mt_refresh_service
+            and not self.mt_refresh_service.is_running
+            and self.config_entry.options.get(CONF_MT_REFRESH_ENABLED, True)
+            and any(device.get("model", "").upper() in ("MT15", "MT40") for device in self.devices)
+        ):
+            refresh_interval = self.config_entry.options.get(
+                CONF_MT_REFRESH_INTERVAL, MT_REFRESH_COMMAND_INTERVAL
+            )
+            await self.mt_refresh_service.async_start(interval=refresh_interval)
+
+        if not isinstance(domain_data.get("coordinators"), dict):
+            return
+
+        from .. import async_setup_network_hub_runtime
+
+        await async_setup_network_hub_runtime(
+            self.hass,
+            self.config_entry,
+            self.organization_hub,
+            self,
+            initial_setup=False,
+            invalidate_readings_cache=invalidate_readings_cache,
+        )
+        async_dispatcher_send(
+            self.hass,
+            f"{SIGNAL_DEVICES_DISCOVERED}_{self.config_entry.entry_id}",
+        )
 
     @with_standard_retries("realtime")
     @handle_api_errors(convert_auth_errors=False, convert_connection_errors=False)

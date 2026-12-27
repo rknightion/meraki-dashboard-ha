@@ -110,6 +110,7 @@ ASSURANCE_OTHER: Final = "other"
 ASSURANCE_RECENT_LIMIT: Final = 10
 ASSURANCE_RESOLUTION_WINDOW_HOURS: Final = 24
 SIGNAL_ASSURANCE_ALERTS_UPDATED: Final = f"{DOMAIN}_assurance_alerts_updated"
+SIGNAL_DEVICES_DISCOVERED: Final = f"{DOMAIN}_devices_discovered"
 ATTR_ASSURANCE_RECENT_ALERTS: Final = "recent_alerts"
 
 # Entity attributes

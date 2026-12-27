@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from homeassistant.components.event import EventDeviceClass, EventEntity, EventEntityDescription
+from homeassistant.const import Platform
+from homeassistant.core import callback
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .const import (
     DOMAIN,
@@ -14,8 +17,9 @@ from .const import (
     MT_EVENT_BUTTON_PRESS,
     MT_SENSOR_BUTTON,
     SENSOR_TYPE_MT,
+    SIGNAL_DEVICES_DISCOVERED,
 )
-from .entities.base import MerakiCoordinatorEntity
+from .entities.base import MerakiCoordinatorEntity, PlatformEntityTracker
 from .entities.factory import EntityFactory
 from .services import EventFilter, EventSubscriber
 from .utils.device_info import should_create_entity
@@ -43,10 +47,19 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up physical button press entities for this config entry."""
-    async_add_entities(
-        [
-            EntityFactory.create_entity(
-                SENSOR_TYPE_MT, MT_EVENT_BUTTON_PRESS, coordinator, device, config_entry.entry_id
+    entity_tracker = PlatformEntityTracker[EventEntity](hass, Platform.EVENT)
+
+    def _collect_entities() -> list[EventEntity]:
+        candidates = [
+            cast(
+                EventEntity,
+                EntityFactory.create_entity(
+                    SENSOR_TYPE_MT,
+                    MT_EVENT_BUTTON_PRESS,
+                    coordinator,
+                    device,
+                    config_entry.entry_id,
+                ),
             )
             for coordinator in hass.data[DOMAIN][config_entry.entry_id]["coordinators"].values()
             if coordinator.network_hub.device_type == SENSOR_TYPE_MT
@@ -54,6 +67,22 @@ async def async_setup_entry(
             # Use model capabilities alone. A button can be idle at setup.
             if device.get("serial") and should_create_entity(device, MT_SENSOR_BUTTON)
         ]
+        return entity_tracker.filter_new(candidates)
+
+    async_add_entities(_collect_entities())
+
+    @callback
+    def _handle_discovered_devices() -> None:
+        new_entities = _collect_entities()
+        if new_entities:
+            async_add_entities(new_entities)
+
+    config_entry.async_on_unload(
+        async_dispatcher_connect(
+            hass,
+            f"{SIGNAL_DEVICES_DISCOVERED}_{config_entry.entry_id}",
+            _handle_discovered_devices,
+        )
     )
 
 

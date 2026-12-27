@@ -7,7 +7,9 @@ from typing import Any, cast
 
 from homeassistant.components.sensor import PLATFORM_SCHEMA, SensorEntity
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.const import Platform
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
@@ -17,12 +19,14 @@ from .const import (
     MT_SENSOR_LAST_SEEN,
     MT_SENSOR_SIGNAL_STRENGTH,
     SENSOR_TYPE_MT,
+    SIGNAL_DEVICES_DISCOVERED,
 )
 from .devices.mt import MT_ENERGY_SENSOR_DESCRIPTIONS, MT_SENSOR_DESCRIPTIONS
 from .devices.organization import (
     NETWORK_HUB_SENSOR_DESCRIPTIONS,
     ORG_HUB_SENSOR_DESCRIPTIONS,
 )
+from .entities.base import PlatformEntityTracker
 from .entities.factory import (
     EntityFactory,
     create_device_entity,
@@ -54,63 +58,83 @@ async def async_setup_entry(
     # Get the domain data
     domain_data = hass.data[DOMAIN][config_entry.entry_id]
     organization_hub = domain_data["organization_hub"]
+    entity_tracker = PlatformEntityTracker[SensorEntity](hass, Platform.SENSOR)
 
-    entities: list[SensorEntity] = []
+    def _collect_entities(*, include_org: bool) -> list[SensorEntity]:
+        candidates: list[SensorEntity] = []
 
-    # Create organization-level sensors
-    _LOGGER.debug("Creating organization hub sensors")
-    for description in ORG_HUB_SENSOR_DESCRIPTIONS.values():
-        try:
-            entity = create_organization_entity(
-                description.key, organization_hub, description, config_entry.entry_id
+        if include_org:
+            _LOGGER.debug("Creating organization hub sensors")
+            for description in ORG_HUB_SENSOR_DESCRIPTIONS.values():
+                try:
+                    entity = create_organization_entity(
+                        description.key, organization_hub, description, config_entry.entry_id
+                    )
+                    candidates.append(entity)
+                except ValueError:
+                    _LOGGER.warning("Unknown organization sensor type: %s", description.key)
+
+        for network_hub in domain_data["network_hubs"].values():
+            _LOGGER.debug(
+                "Processing network hub: %s (type: %s)",
+                network_hub.hub_name,
+                network_hub.device_type,
             )
-            entities.append(entity)
-        except ValueError:
-            _LOGGER.warning("Unknown organization sensor type: %s", description.key)
 
-    # Process each network hub
-    network_hubs = domain_data["network_hubs"]
-    for network_hub in network_hubs.values():
-        _LOGGER.debug(
-            "Processing network hub: %s (type: %s)",
-            network_hub.hub_name,
-            network_hub.device_type,
-        )
+            for description in NETWORK_HUB_SENSOR_DESCRIPTIONS.values():
+                try:
+                    entity = create_network_entity(
+                        "network_device_count",
+                        network_hub,
+                        description,
+                        config_entry.entry_id,
+                    )
+                    candidates.append(entity)
+                except ValueError:
+                    _LOGGER.warning("Unknown network sensor type: network_device_count")
 
-        # Create network hub device count sensor
-        for description in NETWORK_HUB_SENSOR_DESCRIPTIONS.values():
-            try:
-                entity = create_network_entity(
-                    "network_device_count",
-                    network_hub,
-                    description,
-                    config_entry.entry_id,
-                )
-                entities.append(entity)
-            except ValueError:
-                _LOGGER.warning("Unknown network sensor type: network_device_count")
+            if network_hub.device_type == SENSOR_TYPE_MT:
+                _collect_mt_sensors(hass, network_hub, config_entry, candidates)
 
-        # Create MT device sensors
-        if network_hub.device_type == SENSOR_TYPE_MT:
-            await _setup_mt_sensors(hass, network_hub, config_entry, entities)
+        return entity_tracker.filter_new(candidates)
 
-    if any(entity.entity_description.key == MT_SENSOR_BUTTON for entity in entities):
-        _LOGGER.warning(
-            "The MT Button sensor is deprecated and will be removed in a later release. "
-            "Use the Button press event entity in your automations instead"
-        )
+    def _log_button_deprecation(entities_to_check: list[SensorEntity]) -> None:
+        if any(entity.entity_description.key == MT_SENSOR_BUTTON for entity in entities_to_check):
+            _LOGGER.warning(
+                "The MT Button sensor is deprecated and will be removed in a later release. "
+                "Use the Button press event entity in your automations instead"
+            )
 
+    entities = _collect_entities(include_org=True)
+    _log_button_deprecation(entities)
     _LOGGER.debug("Created %d sensor entities", len(entities))
     async_add_entities(entities, True)
 
+    @callback
+    def _handle_discovered_devices() -> None:
+        new_entities = _collect_entities(include_org=False)
+        if not new_entities:
+            return
+        _log_button_deprecation(new_entities)
+        _LOGGER.debug("Adding %d dynamically discovered sensor entities", len(new_entities))
+        async_add_entities(new_entities, True)
 
-async def _setup_mt_sensors(
+    config_entry.async_on_unload(
+        async_dispatcher_connect(
+            hass,
+            f"{SIGNAL_DEVICES_DISCOVERED}_{config_entry.entry_id}",
+            _handle_discovered_devices,
+        )
+    )
+
+
+def _collect_mt_sensors(
     hass: HomeAssistant,
     network_hub: Any,
     config_entry: ConfigEntry,
     entities: list[SensorEntity],
 ) -> None:
-    """Set up MT sensor entities."""
+    """Collect MT sensor entities for a network hub."""
     _LOGGER.debug("Setting up MT sensors for %s", network_hub.hub_name)
 
     # Get the coordinator for this network from domain data
