@@ -141,10 +141,15 @@ Both limits are independent of the integration's polling interval and gateway co
 status. A small future-clock tolerance avoids treating minor clock differences as an outage.
 See the [Cisco MT40 reporting FAQ](https://documentation.meraki.com/IoT/MT_-_Sensors/Product_Information/MT_Overviews_and_Datasheets/MT40_Smart_Power_Controller_FAQ).
 
-Event-driven door and water binary sensors and MT40 remote lockout state require a reading for
-their own metric in the latest payload, regardless of its age. They become `unavailable` if that
-metric is omitted. Gateway diagnostics require at least one device reading in the payload, and the
-MT30 `button_press` event entity remains available.
+Event-driven door and water binary sensors and the MT40 remote lockout switch binary sensor stay
+`unavailable` until a successful poll returns a reading for their own metric (including after a
+Home Assistant restart or integration reload). Once at least one reading arrives, regardless of its
+age, the entity stays available and retains its last known state if later polls omit that metric
+while still returning data for the device. It becomes `unavailable` again when a poll fails, when
+the coordinator has no data, or when the device itself is absent or empty in the latest payload
+(for example, if the device is offline or reports no readings); when polling and device data
+recover, the retained state returns. Gateway diagnostics require at least one device reading in the
+payload, and the MT30 `button_press` event entity remains available.
 
 MT energy entities require fresh, valid source power readings. They preserve
 their accumulated total across missing or stale readings, including restoration
