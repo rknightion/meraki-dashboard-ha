@@ -38,9 +38,17 @@ This integration is in the **default** HACS repository - no custom repository UR
 
 ### Manual installation
 
-1. Download the latest `meraki_dashboard.zip` release from [GitHub Releases](https://github.com/rknightion/meraki-dashboard-ha/releases).
-2. Extract the contents of `meraki_dashboard.zip` into `custom_components/meraki_dashboard/` in your Home Assistant configuration directory.
-3. Restart Home Assistant and add the integration under **Settings -> Devices & Services**.
+1. Download the latest `meraki_dashboard.zip` release from [GitHub Releases](https://github.com/rknightion/meraki-dashboard-ha/releases/latest), verify its build provenance or SHA-256 checksum, and extract its contents into `custom_components/meraki_dashboard/` in your Home Assistant configuration directory:
+
+```sh
+wget https://github.com/rknightion/meraki-dashboard-ha/releases/latest/download/meraki_dashboard.zip
+gh attestation verify meraki_dashboard.zip --repo rknightion/meraki-dashboard-ha
+unzip meraki_dashboard.zip -d /config/custom_components/meraki_dashboard/
+```
+
+See [Getting started](https://m7kni.io/meraki-dashboard-ha/getting-started/#verify-the-release-archive) for offline bundle (`SHA256SUMS.intoto.jsonl`) and SHA-256 checksum (`SHA256SUMS`) verification commands.
+
+2. Restart Home Assistant and add the integration under **Settings -> Devices & Services**.
 
 ## Architecture
 

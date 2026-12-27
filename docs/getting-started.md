@@ -50,8 +50,9 @@ The Meraki Dashboard integration is available in the **default HACS repository**
 If you prefer to install manually or HACS is not available:
 
 1. Download `meraki_dashboard.zip` from the [latest GitHub release](https://github.com/rknightion/meraki-dashboard-ha/releases/latest)
-2. Extract the archive's contents into `custom_components/meraki_dashboard/` in your Home Assistant configuration directory
-3. Restart Home Assistant
+2. Verify its build provenance or SHA-256 checksum (see below)
+3. Extract the archive's contents into `custom_components/meraki_dashboard/` in your Home Assistant configuration directory
+4. Restart Home Assistant
 
 **Directory Structure:**
 ```text
@@ -61,6 +62,32 @@ custom_components/
     ├── manifest.json
     ├── config_flow.py
     └── ... (other files)
+```
+
+#### Verify the release archive
+
+Each release attaches a SHA-256 checksum manifest (`SHA256SUMS`) and a build provenance bundle
+(`SHA256SUMS.intoto.jsonl`) alongside `meraki_dashboard.zip`.
+
+To verify with the GitHub CLI that `meraki_dashboard.zip` was built by this repository's
+release workflow:
+
+```sh
+gh attestation verify meraki_dashboard.zip --repo rknightion/meraki-dashboard-ha
+```
+
+To verify offline using the provenance bundle attached to the release:
+
+```sh
+wget https://github.com/rknightion/meraki-dashboard-ha/releases/latest/download/SHA256SUMS.intoto.jsonl
+gh attestation verify meraki_dashboard.zip --bundle SHA256SUMS.intoto.jsonl --repo rknightion/meraki-dashboard-ha
+```
+
+To verify only the SHA-256 checksum without `gh`:
+
+```sh
+wget https://github.com/rknightion/meraki-dashboard-ha/releases/latest/download/SHA256SUMS
+sha256sum -c SHA256SUMS
 ```
 
 ## Configuration

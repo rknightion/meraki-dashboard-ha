@@ -65,7 +65,9 @@ jobs:
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
     permissions:
-      contents: write # upload release zip and edit release notes
+      contents: write      # upload release assets and update release notes
+      id-token: write      # mint OIDC token for build provenance attestation
+      attestations: write  # record build provenance attestation with GitHub
     steps:
       - name: Checkout release tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -74,36 +76,54 @@ jobs:
           persist-credentials: false
 
       - name: Create integration zip
+        env:
+          NEEDS_RELEASE_PLEASE_OUTPUTS_VERSION: ${{ needs.release-please.outputs.version }}
         run: |
+          set -euo pipefail
           VERSION="${NEEDS_RELEASE_PLEASE_OUTPUTS_VERSION}"
           echo "Creating zip for version ${VERSION}"
 
-          # Create zip from inside the integration directory
-          cd "${{ github.workspace }}/custom_components/meraki_dashboard"
-          zip -r "meraki_dashboard.zip" ./ -x "*.pyc" "*/__pycache__/*" "*/.DS_Store"
+          rm -f "${GITHUB_WORKSPACE}/meraki_dashboard.zip" "${GITHUB_WORKSPACE}/SHA256SUMS" "${GITHUB_WORKSPACE}/SHA256SUMS.intoto.jsonl"
 
-          # Move zip back to workspace
-          mv "meraki_dashboard.zip" "${GITHUB_WORKSPACE}/"
-        env:
-          NEEDS_RELEASE_PLEASE_OUTPUTS_VERSION: ${{ needs.release-please.outputs.version }}
+          # Create zip from inside the integration directory so manifest.json stays at the archive root.
+          (
+            cd "${GITHUB_WORKSPACE}/custom_components/meraki_dashboard"
+            zip -r "${GITHUB_WORKSPACE}/meraki_dashboard.zip" ./ -x "*.pyc" "__pycache__/*" "*/__pycache__/*" ".DS_Store" "*/.DS_Store"
+          )
 
-      - name: Upload zip to release
+          cd "${GITHUB_WORKSPACE}"
+          sha256sum "meraki_dashboard.zip" > "SHA256SUMS"
+
+      - name: Attest build provenance
+        id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: SHA256SUMS
+
+      - name: Upload release assets
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NEEDS_RELEASE_PLEASE_OUTPUTS_TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
+          BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
         run: |
+          set -euo pipefail
           TAG_NAME="${NEEDS_RELEASE_PLEASE_OUTPUTS_TAG_NAME}"
           ZIP_FILE="meraki_dashboard.zip"
+          CHECKSUM_FILE="SHA256SUMS"
+          BUNDLE_FILE="SHA256SUMS.intoto.jsonl"
 
-          echo "Uploading ${ZIP_FILE} to release ${TAG_NAME}"
+          cp "${BUNDLE_PATH}" "${BUNDLE_FILE}"
 
-          gh release upload "${TAG_NAME}" "${ZIP_FILE}" --clobber
+          echo "Uploading ${ZIP_FILE}, ${CHECKSUM_FILE}, and ${BUNDLE_FILE} to release ${TAG_NAME}"
+
+          gh release upload "${TAG_NAME}" "${ZIP_FILE}" "${CHECKSUM_FILE}" "${BUNDLE_FILE}" --clobber
 
       - name: Add installation instructions to release notes
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NEEDS_RELEASE_PLEASE_OUTPUTS_TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
         run: |
+          set -euo pipefail
           TAG_NAME="${NEEDS_RELEASE_PLEASE_OUTPUTS_TAG_NAME}"
 
           gh release view "${TAG_NAME}" --json body -q '.body' > release_body.txt
@@ -120,6 +140,8 @@ jobs:
           Download `meraki_dashboard.zip` and extract its contents into `custom_components/meraki_dashboard/` in your Home Assistant configuration directory.
 
           Or use HACS to install this integration.
+
+          To verify `meraki_dashboard.zip` before installing, check `SHA256SUMS` (`sha256sum -c SHA256SUMS`) or run `gh attestation verify meraki_dashboard.zip --repo rknightion/meraki-dashboard-ha` (or offline using `SHA256SUMS.intoto.jsonl` with `--bundle SHA256SUMS.intoto.jsonl`).
           EOF
 
           gh release edit "${TAG_NAME}" --notes-file release_body.txt
