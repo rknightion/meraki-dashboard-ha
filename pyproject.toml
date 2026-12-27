@@ -118,6 +118,7 @@ skips = ["B101", "B601"]
 
 [tool.ruff]
 extend = ".github/python/ruff.toml"
+extend-exclude = [".github/privacy/sweep"]
 
 [tool.ruff.per-file-target-version]
 # Keep the existing syntax target for shipped code to avoid unrelated reformatting.
