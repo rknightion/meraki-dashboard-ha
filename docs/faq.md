@@ -326,6 +326,22 @@ place.
 - Review and optimize per-hub intervals for your MT sensors
 - Dismiss the repair notice once you've reviewed it
 
+### What happens to network hub entities on upgrade or network rename?
+
+Network hub entities (such as **Device Count**) use unique IDs keyed by Meraki network ID rather
+than network display name. Renaming a network in the Meraki Dashboard and reloading the integration
+updates the existing hub without creating duplicate entities.
+
+On upgrade or integration setup, any legacy name-based network hub entries in the Home Assistant
+entity registry are migrated in place before platforms load:
+
+- **Preserved entity ID and history:** the retained entry keeps its existing `entity_id` and
+  historical data.
+- **Duplicate cleanup:** if earlier network renames left duplicate registry entries for the same
+  hub entity, the entry matching the current network name (or the oldest matching entry) is
+  retained and the stale duplicates are removed automatically. If the target unique ID is already
+  used by another config entry, migration for that entity is skipped and logged.
+
 ---
 
 **Still need help?** Check the troubleshooting sections above or [open an issue](https://github.com/rknightion/meraki-dashboard-ha/issues) on GitHub.
