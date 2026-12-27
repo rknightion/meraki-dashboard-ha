@@ -237,6 +237,7 @@ async def async_setup_network_hub_runtime(
     hub: MerakiNetworkHub,
     *,
     initial_setup: bool = False,
+    invalidate_readings_cache: bool = True,
 ) -> None:
     """Register a network hub device and ensure its coordinator is created and polled."""
     domain_data = hass.data.get(DOMAIN, {}).get(entry.entry_id)
@@ -301,7 +302,7 @@ async def async_setup_network_hub_runtime(
                 timer_handle = hass.loop.call_later(5, _refresh_coordinator, entry.entry_id, hub_id)
                 domain_data["timers"].append(timer_handle)
         else:
-            if hasattr(org_hub, "invalidate_sensor_readings_cache"):
+            if invalidate_readings_cache and hasattr(org_hub, "invalidate_sensor_readings_cache"):
                 org_hub.invalidate_sensor_readings_cache()
             await coordinator.async_refresh()
 
@@ -313,7 +314,7 @@ async def async_setup_network_hub_runtime(
         )
     elif not initial_setup:
         coordinator.devices = hub.devices
-        if hasattr(org_hub, "invalidate_sensor_readings_cache"):
+        if invalidate_readings_cache and hasattr(org_hub, "invalidate_sensor_readings_cache"):
             org_hub.invalidate_sensor_readings_cache()
         await coordinator.async_refresh()
 

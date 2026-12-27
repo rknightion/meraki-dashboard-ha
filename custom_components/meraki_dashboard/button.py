@@ -259,11 +259,17 @@ class MerakiDiscoverDevicesButton(MerakiButtonEntity):
             if not self._is_entry_active():
                 return
 
+            if is_real_org_hub:
+                self.org_hub.invalidate_sensor_readings_cache()
+
             discovery_count = 0
             for network_hub in eligible_hubs:
                 if not self._is_entry_active():
                     return
-                await network_hub._async_discover_devices(manual=True)
+                await network_hub._async_discover_devices(
+                    manual=True,
+                    invalidate_readings_cache=False,
+                )
                 discovery_count += 1
 
             if can_discover_untracked and self._is_entry_active():
@@ -288,6 +294,7 @@ class MerakiDiscoverDevicesButton(MerakiButtonEntity):
                             self.org_hub,
                             hub,
                             initial_setup=False,
+                            invalidate_readings_cache=False,
                         )
                     if self._is_entry_active():
                         async_dispatcher_send(

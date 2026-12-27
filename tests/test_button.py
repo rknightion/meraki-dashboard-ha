@@ -2,7 +2,7 @@
 
 import asyncio
 from datetime import UTC, datetime, timedelta
-from typing import cast
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -679,6 +679,268 @@ class TestMerakiDiscoverDevicesButton:
                 await asyncio.gather(press_task, return_exceptions=True)
             if unload_task is not None and not unload_task.done():
                 await asyncio.gather(unload_task, return_exceptions=True)
+            if entry.state is ConfigEntryState.LOADED:
+                assert await hass.config_entries.async_unload(entry.entry_id)
+                await hass.async_block_till_done()
+
+    @pytest.mark.usefixtures("enable_custom_integrations")
+    async def test_manual_discovery_shares_single_readings_fetch_across_multiple_networks(
+        self, hass: HomeAssistant
+    ):
+        """One discovery pass invalidates readings once and shares one fetch across all hubs."""
+        existing_net_1 = "synthetic-network-existing-1"
+        existing_net_2 = "synthetic-network-existing-2"
+        empty_net_1 = "synthetic-network-empty-1"
+        empty_net_2 = "synthetic-network-empty-2"
+
+        existing_dev_1 = (
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_model("MT11")
+            .with_serial("SYNTHETIC-MT-MULTI-EX1")
+            .with_network_id(existing_net_1)
+            .build()
+        )
+        existing_dev_2 = (
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_model("MT11")
+            .with_serial("SYNTHETIC-MT-MULTI-EX2")
+            .with_network_id(existing_net_2)
+            .build()
+        )
+        added_existing_1 = (
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_model("MT11")
+            .with_serial("SYNTHETIC-MT-MULTI-NEW1")
+            .with_network_id(existing_net_1)
+            .build()
+        )
+        added_existing_2 = (
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_model("MT11")
+            .with_serial("SYNTHETIC-MT-MULTI-NEW2")
+            .with_network_id(existing_net_2)
+            .build()
+        )
+        added_empty_1 = (
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_model("MT11")
+            .with_serial("SYNTHETIC-MT-MULTI-EMPTY1")
+            .with_network_id(empty_net_1)
+            .build()
+        )
+        added_empty_2 = (
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_model("MT11")
+            .with_serial("SYNTHETIC-MT-MULTI-EMPTY2")
+            .with_network_id(empty_net_2)
+            .build()
+        )
+
+        builder = (
+            HubBuilder()
+            .with_organization("synthetic-organisation")
+            .add_network(existing_net_1, "Existing 1")
+            .add_network(existing_net_2, "Existing 2")
+            .add_network(empty_net_1, "Empty 1")
+            .add_network(empty_net_2, "Empty 2")
+        )
+        sdk = builder.build_mock_api()
+        sdk.organizations.getOrganizationDevices.return_value = [existing_dev_1, existing_dev_2]
+        sdk.sensor.getOrganizationSensorGatewaysConnectionsLatest = AsyncMock(return_value=[])
+
+        def _reading_row(serial: str, celsius: float) -> dict[str, Any]:
+            sb = (
+                SensorDataBuilder()
+                .with_serial(serial)
+                .with_metric(MT_SENSOR_TEMPERATURE)
+                .with_current_timestamp()
+            )
+            return sb.build_api_device(sb.build_api_reading(celsius=celsius))
+
+        sdk.sensor.getOrganizationSensorReadingsLatest.return_value = [
+            _reading_row(existing_dev_1["serial"], 20.0),
+            _reading_row(existing_dev_2["serial"], 20.5),
+        ]
+
+        config = builder.build_config_entry(hass)
+        options = dict(config.options)
+        options[CONF_AUTO_DISCOVERY] = False
+        options[CONF_MT_REFRESH_ENABLED] = False
+        entry = MockConfigEntry(
+            domain=DOMAIN,
+            data=dict(config.data),
+            options=options,
+            version=MerakiDashboardConfigFlow.VERSION,
+            minor_version=MerakiDashboardConfigFlow.MINOR_VERSION,
+        )
+        entry.add_to_hass(hass)
+        context = AsyncMock()
+        context.__aenter__.return_value = sdk
+        context.__aexit__.return_value = None
+
+        try:
+            with patch("meraki.aio.AsyncDashboardAPI", return_value=context):
+                assert await hass.config_entries.async_setup(entry.entry_id)
+                await hass.async_block_till_done()
+
+                discover_button_id = er.async_get(hass).async_get_entity_id(
+                    Platform.BUTTON, DOMAIN, f"{entry.entry_id}_discover_devices"
+                )
+                assert discover_button_id is not None
+
+                sdk.sensor.getOrganizationSensorReadingsLatest.reset_mock()
+                sdk.organizations.getOrganizationDevices.return_value = [
+                    existing_dev_1,
+                    existing_dev_2,
+                    added_existing_1,
+                    added_existing_2,
+                    added_empty_1,
+                    added_empty_2,
+                ]
+                sdk.sensor.getOrganizationSensorReadingsLatest.return_value = [
+                    _reading_row(existing_dev_1["serial"], 21.9),
+                    _reading_row(existing_dev_2["serial"], 22.1),
+                    _reading_row(added_existing_1["serial"], 23.5),
+                    _reading_row(added_existing_2["serial"], 24.5),
+                    _reading_row(added_empty_1["serial"], 25.5),
+                    _reading_row(added_empty_2["serial"], 26.5),
+                ]
+
+                with freeze_time(
+                    datetime.now(UTC) + timedelta(minutes=1),
+                    real_asyncio=True,
+                    tick=True,
+                ):
+                    await hass.services.async_call(
+                        BUTTON_DOMAIN,
+                        ButtonService.PRESS,
+                        {ATTR_ENTITY_ID: discover_button_id},
+                        blocking=True,
+                    )
+                    await hass.async_block_till_done()
+
+                assert sdk.sensor.getOrganizationSensorReadingsLatest.await_count == 1
+
+                entity_registry = er.async_get(hass)
+                expected_temps = {
+                    existing_dev_1["serial"]: "21.9",
+                    existing_dev_2["serial"]: "22.1",
+                    added_existing_1["serial"]: "23.5",
+                    added_existing_2["serial"]: "24.5",
+                    added_empty_1["serial"]: "25.5",
+                    added_empty_2["serial"]: "26.5",
+                }
+                for serial, expected_state in expected_temps.items():
+                    entity_id = entity_registry.async_get_entity_id(
+                        Platform.SENSOR,
+                        DOMAIN,
+                        f"{entry.entry_id}_{serial}_{MT_SENSOR_TEMPERATURE}",
+                    )
+                    assert entity_id is not None
+                    state = hass.states.get(entity_id)
+                    assert state is not None
+                    assert state.state == expected_state
+        finally:
+            if entry.state is ConfigEntryState.LOADED:
+                assert await hass.config_entries.async_unload(entry.entry_id)
+                await hass.async_block_till_done()
+
+    @pytest.mark.usefixtures("enable_custom_integrations")
+    async def test_single_hub_discovery_outside_button_still_invalidates_readings_cache(
+        self, hass: HomeAssistant
+    ):
+        """Direct single-hub discovery invalidates warm org readings so new sensors populate."""
+        network_id = "synthetic-network-single"
+        existing_dev = (
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_model("MT11")
+            .with_serial("SYNTHETIC-MT-SINGLE-1")
+            .with_network_id(network_id)
+            .build()
+        )
+        added_dev = (
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_model("MT11")
+            .with_serial("SYNTHETIC-MT-SINGLE-2")
+            .with_network_id(network_id)
+            .build()
+        )
+        builder = HubBuilder().with_organization("synthetic-organisation").add_network(network_id)
+        sdk = builder.build_mock_api()
+        sdk.organizations.getOrganizationDevices.return_value = [existing_dev]
+        sdk.sensor.getOrganizationSensorGatewaysConnectionsLatest = AsyncMock(return_value=[])
+
+        def _reading_row(serial: str, celsius: float) -> dict[str, Any]:
+            sb = (
+                SensorDataBuilder()
+                .with_serial(serial)
+                .with_metric(MT_SENSOR_TEMPERATURE)
+                .with_current_timestamp()
+            )
+            return sb.build_api_device(sb.build_api_reading(celsius=celsius))
+
+        sdk.sensor.getOrganizationSensorReadingsLatest.return_value = [
+            _reading_row(existing_dev["serial"], 20.0),
+        ]
+
+        config = builder.build_config_entry(hass)
+        options = dict(config.options)
+        options[CONF_AUTO_DISCOVERY] = False
+        options[CONF_MT_REFRESH_ENABLED] = False
+        entry = MockConfigEntry(
+            domain=DOMAIN,
+            data=dict(config.data),
+            options=options,
+            version=MerakiDashboardConfigFlow.VERSION,
+            minor_version=MerakiDashboardConfigFlow.MINOR_VERSION,
+        )
+        entry.add_to_hass(hass)
+        context = AsyncMock()
+        context.__aenter__.return_value = sdk
+        context.__aexit__.return_value = None
+
+        try:
+            with patch("meraki.aio.AsyncDashboardAPI", return_value=context):
+                assert await hass.config_entries.async_setup(entry.entry_id)
+                await hass.async_block_till_done()
+
+                hub = hass.data[DOMAIN][entry.entry_id]["network_hubs"][
+                    f"{network_id}_{SENSOR_TYPE_MT}"
+                ]
+                sdk.sensor.getOrganizationSensorReadingsLatest.reset_mock()
+                sdk.organizations.getOrganizationDevices.return_value = [existing_dev, added_dev]
+                sdk.sensor.getOrganizationSensorReadingsLatest.return_value = [
+                    _reading_row(existing_dev["serial"], 20.0),
+                    _reading_row(added_dev["serial"], 24.5),
+                ]
+
+                with freeze_time(
+                    datetime.now(UTC) + timedelta(minutes=1),
+                    real_asyncio=True,
+                    tick=True,
+                ):
+                    await hub._async_discover_devices(manual=True)
+                    await hass.async_block_till_done()
+
+                assert sdk.sensor.getOrganizationSensorReadingsLatest.await_count == 1
+                entity_id = er.async_get(hass).async_get_entity_id(
+                    Platform.SENSOR,
+                    DOMAIN,
+                    f"{entry.entry_id}_{added_dev['serial']}_{MT_SENSOR_TEMPERATURE}",
+                )
+                assert entity_id is not None
+                state = hass.states.get(entity_id)
+                assert state is not None
+                assert state.state == "24.5"
+        finally:
             if entry.state is ConfigEntryState.LOADED:
                 assert await hass.config_entries.async_unload(entry.entry_id)
                 await hass.async_block_till_done()

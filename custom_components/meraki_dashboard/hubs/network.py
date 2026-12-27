@@ -311,6 +311,7 @@ class MerakiNetworkHub:
         *,
         initial_devices: list[MerakiDeviceData] | None = None,
         manual: bool = False,
+        invalidate_readings_cache: bool = True,
     ) -> None:
         """Discover devices, skipping the per-network cache for a manual request."""
         # Check if discovery is needed to avoid redundant API calls
@@ -431,9 +432,11 @@ class MerakiNetworkHub:
             self._discovery_in_progress = False
 
         if added_serials and not is_initial_setup:
-            await self._async_handle_new_devices()
+            await self._async_handle_new_devices(
+                invalidate_readings_cache=invalidate_readings_cache
+            )
 
-    async def _async_handle_new_devices(self) -> None:
+    async def _async_handle_new_devices(self, *, invalidate_readings_cache: bool = True) -> None:
         """Start services, refresh the coordinator, and notify platforms for new MT devices."""
         domain_data = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)
         if (
@@ -469,6 +472,7 @@ class MerakiNetworkHub:
             self.organization_hub,
             self,
             initial_setup=False,
+            invalidate_readings_cache=invalidate_readings_cache,
         )
         async_dispatcher_send(
             self.hass,
