@@ -3,6 +3,7 @@
 import logging
 import zlib
 from datetime import UTC, datetime, timedelta
+from itertools import count
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -1308,6 +1309,191 @@ async def test_mt30_registration_excludes_deprecated_button_sensor(hass: HomeAss
             )
             is None
         )
+    finally:
+        if entry.state is ConfigEntryState.LOADED:
+            assert await hass.config_entries.async_unload(entry.entry_id)
+            await hass.async_block_till_done()
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+@pytest.mark.parametrize(
+    (
+        "model",
+        "metric",
+        "initial_fields",
+        "expected_initial_state",
+        "updated_fields",
+        "expected_updated_state",
+        "fallback_metric",
+        "fallback_fields",
+    ),
+    [
+        (
+            "MT20",
+            MT_SENSOR_DOOR,
+            {"open": True},
+            STATE_ON,
+            {"open": False},
+            STATE_OFF,
+            MT_SENSOR_BATTERY,
+            {"percentage": 92},
+        ),
+        (
+            "MT12",
+            MT_SENSOR_WATER,
+            {"present": True},
+            STATE_ON,
+            {"present": False},
+            STATE_OFF,
+            MT_SENSOR_BATTERY,
+            {"percentage": 88},
+        ),
+        (
+            "MT40",
+            MT_SENSOR_REMOTE_LOCKOUT_SWITCH,
+            {"locked": False},
+            STATE_OFF,
+            {"locked": True},
+            STATE_ON,
+            MT_SENSOR_VOLTAGE,
+            {"level": 120.5},
+        ),
+    ],
+)
+async def test_mt_event_and_config_binary_sensors_stay_available_when_omitted(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    model: str,
+    metric: str,
+    initial_fields: dict[str, bool],
+    expected_initial_state: str,
+    updated_fields: dict[str, bool],
+    expected_updated_state: str,
+    fallback_metric: str,
+    fallback_fields: dict[str, object],
+) -> None:
+    """Event-driven and config-state binary sensors keep their state when omitted."""
+    serial = f"synthetic-{model.lower()}-omitted"
+    network = "synthetic-network"
+    device = (
+        MerakiDeviceBuilder()
+        .as_mt_device()
+        .with_model(model)
+        .with_serial(serial)
+        .with_network_id(network)
+        .with_location(0, 0, "Synthetic address")
+        .build()
+    )
+    builder = HubBuilder().with_organization("synthetic-organisation").add_network(network)
+    sdk = builder.build_mock_api()
+    sdk.organizations.getOrganizationDevices.return_value = [device]
+    sdk.sensor.getOrganizationSensorGatewaysConnectionsLatest = AsyncMock(return_value=[])
+
+    now = datetime.now(UTC)
+    sdk.sensor.getOrganizationSensorReadingsLatest.return_value = [
+        SensorDataBuilder()
+        .with_serial(serial)
+        .build_api_device(
+            _mt_reading(serial, metric, now, **initial_fields),
+            _mt_reading(serial, fallback_metric, now, **fallback_fields),
+        )
+    ]
+
+    config = builder.build_config_entry(hass)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data=dict(config.data),
+        options={**config.options, CONF_MT_REFRESH_ENABLED: False},
+        version=MerakiDashboardConfigFlow.VERSION,
+        minor_version=MerakiDashboardConfigFlow.MINOR_VERSION,
+    )
+    entry.add_to_hass(hass)
+    context = AsyncMock()
+    context.__aenter__.return_value = sdk
+    context.__aexit__.return_value = None
+
+    try:
+        with patch("meraki.aio.AsyncDashboardAPI", return_value=context):
+            assert await hass.config_entries.async_setup(entry.entry_id)
+            await hass.async_block_till_done()
+
+        device_uid = f"{entry.entry_id}_{serial}"
+        registry = er.async_get(hass)
+        entity_id = registry.async_get_entity_id(
+            Platform.BINARY_SENSOR, DOMAIN, f"{device_uid}_{metric}"
+        )
+        assert entity_id is not None
+
+        def current_state() -> str:
+            state = hass.states.get(entity_id)
+            assert state is not None
+            return state.state
+
+        assert current_state() == expected_initial_state
+
+        entry_data = hass.data[DOMAIN][entry.entry_id]
+        coordinator = next(iter(entry_data["coordinators"].values()))
+        cache_clock = count(start=int(hass.loop.time()) + 3600, step=3600)
+        monkeypatch.setattr(entry_data["organization_hub"], "_cache_now", lambda: next(cache_clock))
+
+        # Subsequent successful payload omits the event/config binary metric.
+        later = datetime.now(UTC)
+        sdk.sensor.getOrganizationSensorReadingsLatest.return_value = [
+            SensorDataBuilder()
+            .with_serial(serial)
+            .build_api_device(_mt_reading(serial, fallback_metric, later, **fallback_fields))
+        ]
+        with patch("meraki.aio.AsyncDashboardAPI", return_value=context):
+            await coordinator.async_refresh()
+            await hass.async_block_till_done()
+
+        assert current_state() == expected_initial_state
+
+        # New reading updates state and a later omission keeps the new state.
+        sdk.sensor.getOrganizationSensorReadingsLatest.return_value = [
+            SensorDataBuilder()
+            .with_serial(serial)
+            .build_api_device(_mt_reading(serial, metric, later, **updated_fields))
+        ]
+        with patch("meraki.aio.AsyncDashboardAPI", return_value=context):
+            await coordinator.async_refresh()
+            await hass.async_block_till_done()
+
+        assert current_state() == expected_updated_state
+
+        sdk.sensor.getOrganizationSensorReadingsLatest.return_value = [
+            SensorDataBuilder()
+            .with_serial(serial)
+            .build_api_device(_mt_reading(serial, fallback_metric, later, **fallback_fields))
+        ]
+        with patch("meraki.aio.AsyncDashboardAPI", return_value=context):
+            await coordinator.async_refresh()
+            await hass.async_block_till_done()
+
+        assert current_state() == expected_updated_state
+
+        # Failed coordinator update drops availability; recovery restores the retained state.
+        sdk.sensor.getOrganizationSensorReadingsLatest.side_effect = RuntimeError("poll failed")
+        with patch("meraki.aio.AsyncDashboardAPI", return_value=context):
+            await coordinator.async_refresh()
+            await hass.async_block_till_done()
+
+        assert current_state() == STATE_UNAVAILABLE
+
+        sdk.sensor.getOrganizationSensorReadingsLatest.side_effect = None
+        with patch("meraki.aio.AsyncDashboardAPI", return_value=context):
+            await coordinator.async_refresh()
+            await hass.async_block_till_done()
+
+        assert current_state() == expected_updated_state
+
+        # Device disappearing from coordinator payload drops availability.
+        sdk.sensor.getOrganizationSensorReadingsLatest.return_value = []
+        with patch("meraki.aio.AsyncDashboardAPI", return_value=context):
+            await coordinator.async_refresh()
+            await hass.async_block_till_done()
+
+        assert current_state() == STATE_UNAVAILABLE
     finally:
         if entry.state is ConfigEntryState.LOADED:
             assert await hass.config_entries.async_unload(entry.entry_id)
