@@ -181,6 +181,9 @@ class HubBuilder:
         mock_api.organizations.getOrganizationDevicesSystemMemoryUsageHistoryByInterval = AsyncMock(
             return_value=[]
         )
+        mock_api.organizations.createOrganizationActionBatch = AsyncMock(
+            return_value={"id": "batch-1"}
+        )
 
         # Mock networks API
         mock_api.networks = MagicMock()

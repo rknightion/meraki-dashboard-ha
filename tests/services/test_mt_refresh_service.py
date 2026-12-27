@@ -1,15 +1,26 @@
 """Tests for MT refresh service."""
 
+import logging
 from datetime import UTC, datetime
-from unittest.mock import AsyncMock, Mock, patch
+from unittest.mock import AsyncMock, Mock, call, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
+from meraki.exceptions import APIError
 
-from custom_components.meraki_dashboard.const import MT_REFRESH_COMMAND_INTERVAL
+from custom_components.meraki_dashboard.const import (
+    API_PRIORITY_LOW,
+    CONF_API_KEY,
+    CONF_ORGANIZATION_ID,
+    MT_REFRESH_COMMAND_INTERVAL,
+    SENSOR_TYPE_MT,
+)
+from custom_components.meraki_dashboard.hubs.network import MerakiNetworkHub
+from custom_components.meraki_dashboard.hubs.organization import MerakiOrganizationHub
 from custom_components.meraki_dashboard.services.mt_refresh_service import (
     MTRefreshService,
 )
+from tests.builders import HubBuilder, MerakiDeviceBuilder
 
 
 class TestMTRefreshService:
@@ -339,3 +350,258 @@ class TestMTRefreshServiceIntegration:
         # Should have attempted one batch with 10 devices
         assert service._batch_attempts == 1
         assert service._batch_successes == 1
+
+
+def _make_fake_aiohttp_session() -> AsyncMock:
+    """Build a fake aiohttp.ClientSession async context manager returning 201."""
+    mock_response = AsyncMock()
+    mock_response.status = 201
+    mock_response.text = AsyncMock(return_value='{"id": "batch_1"}')
+
+    post_cm = AsyncMock()
+    post_cm.__aenter__.return_value = mock_response
+    post_cm.__aexit__.return_value = None
+
+    mock_session = Mock()
+    mock_session.post.return_value = post_cm
+
+    session_cm = AsyncMock()
+    session_cm.__aenter__.return_value = mock_session
+    session_cm.__aexit__.return_value = None
+    return session_cm
+
+
+def _build_refresh_harness(hass: HomeAssistant):
+    """Build an org hub, MT network hub, and refresh service with builder fixtures."""
+    network_id = "N_123456789"
+    hub_builder = (
+        HubBuilder()
+        .with_organization("test_org_123", "Test Organization")
+        .add_network(network_id, "Test Network", product_types=["sensor"])
+    )
+    config_entry = hub_builder.build_config_entry(hass)
+    sdk = hub_builder.build_mock_api()
+    sdk.organizations.createOrganizationActionBatch = AsyncMock(return_value={"id": "batch_1"})
+
+    org_hub = MerakiOrganizationHub(
+        hass=hass,
+        api_key=config_entry.data[CONF_API_KEY],
+        organization_id=config_entry.data[CONF_ORGANIZATION_ID],
+        config_entry=config_entry,
+    )
+    org_hub.dashboard = sdk
+
+    mt15 = (
+        MerakiDeviceBuilder()
+        .as_mt_device()
+        .with_model("MT15")
+        .with_serial("Q2XX-MT15-0001")
+        .with_network_id(network_id)
+        .build()
+    )
+    mt40 = (
+        MerakiDeviceBuilder()
+        .as_mt_device()
+        .with_model("MT40")
+        .with_serial("Q2XX-MT40-0002")
+        .with_network_id(network_id)
+        .build()
+    )
+
+    network_hub = MerakiNetworkHub(
+        org_hub, network_id, "Test Network", SENSOR_TYPE_MT, config_entry
+    )
+    network_hub.devices = [mt15, mt40]
+    service = network_hub.mt_refresh_service
+    assert service is not None
+    return org_hub, sdk, service
+
+
+class TestMTRefreshServiceRateLimiterAndSession:
+    """Regression tests pinning rate-limiter, API counter, and session reuse."""
+
+    @pytest.fixture(autouse=True)
+    def block_mt_action_batch(self):
+        """Allow the real _send_action_batch to run in these regression tests."""
+        yield
+
+    async def test_mt_refresh_uses_rate_limiter_and_increments_api_counters(
+        self, hass: HomeAssistant
+    ):
+        """MT fast-refresh must submit through the rate limiter and bump API counters."""
+        org_hub, sdk, service = _build_refresh_harness(hass)
+        service._running = True
+        try:
+            with (
+                patch.object(
+                    org_hub._rate_limiter,
+                    "submit",
+                    wraps=org_hub._rate_limiter.submit,
+                ) as submit_spy,
+                patch("aiohttp.ClientSession", return_value=_make_fake_aiohttp_session()),
+            ):
+                await service._async_refresh_devices(datetime.now(UTC))
+
+            assert submit_spy.await_count == 1
+            assert submit_spy.await_args is not None
+            assert submit_spy.await_args.kwargs["priority"] == API_PRIORITY_LOW
+            assert org_hub.total_api_calls == 1
+            assert org_hub.api_calls_per_minute == 1
+            assert sdk.organizations.createOrganizationActionBatch.await_count == 1
+            assert sdk.organizations.createOrganizationActionBatch.await_args == call(
+                "test_org_123",
+                [
+                    {
+                        "resource": "/devices/Q2XX-MT15-0001/sensor/commands",
+                        "operation": "create",
+                        "body": {"operation": "refreshData"},
+                    },
+                    {
+                        "resource": "/devices/Q2XX-MT40-0002/sensor/commands",
+                        "operation": "create",
+                        "body": {"operation": "refreshData"},
+                    },
+                ],
+                confirmed=True,
+                synchronous=False,
+            )
+            assert service._batch_attempts == 1
+            assert service._batch_successes == 1
+            assert service._batch_failures == 0
+        finally:
+            await service.async_stop()
+            await org_hub.async_unload()
+
+    async def test_mt_refresh_reuses_existing_session_across_ticks(self, hass: HomeAssistant):
+        """Multiple MT fast-refresh ticks must reuse the SDK session, not create ClientSession."""
+        org_hub, sdk, service = _build_refresh_harness(hass)
+        service._running = True
+        try:
+            with patch(
+                "aiohttp.ClientSession", return_value=_make_fake_aiohttp_session()
+            ) as client_session_mock:
+                await service._async_refresh_devices(datetime.now(UTC))
+                await service._async_refresh_devices(datetime.now(UTC))
+
+            assert client_session_mock.call_count == 0
+            assert service.dashboard is org_hub.dashboard
+            assert sdk.organizations.createOrganizationActionBatch.await_count == 2
+            assert org_hub.total_api_calls == 2
+            assert service._batch_attempts == 2
+            assert service._batch_successes == 2
+        finally:
+            await service.async_stop()
+            await org_hub.async_unload()
+
+
+def _make_sdk_api_error(status: int, body: dict[str, object]) -> APIError:
+    """Build a meraki.exceptions.APIError for a mocked HTTP error response."""
+    response = Mock()
+    response.status_code = status
+    response.reason_phrase = "Error"
+    response.json.return_value = body
+    response.text = str(body)
+    return APIError(
+        {"tags": ["organizations"], "operation": "createOrganizationActionBatch"}, response
+    )
+
+
+class TestMTRefreshServiceErrorIsolation:
+    """Tests for SDK error translation and per-network isolation."""
+
+    async def test_gateway_unavailable_sdk_error_handled_without_error_log(
+        self, hass: HomeAssistant, caplog
+    ):
+        """A 400 'suitable gateway' APIError still counts failed_api_calls and stays at debug."""
+        org_hub, sdk, service = _build_refresh_harness(hass)
+        sdk.organizations.createOrganizationActionBatch.side_effect = _make_sdk_api_error(
+            400,
+            {"errors": ["A suitable gateway was not available for sending this command."]},
+        )
+        service._running = True
+        try:
+            with caplog.at_level(logging.DEBUG):
+                await service._async_refresh_devices(datetime.now(UTC))
+
+            assert org_hub.total_api_calls == 0
+            assert org_hub.failed_api_calls == 1
+            assert service._batch_attempts == 1
+            assert service._batch_failures == 1
+            assert service._consecutive_gateway_failures == 1
+            assert not [r for r in caplog.records if r.levelno >= logging.ERROR]
+        finally:
+            await service.async_stop()
+            await org_hub.async_unload()
+
+    async def test_per_network_failure_isolation_on_shared_org_hub(self, hass: HomeAssistant):
+        """A failure in one network's batch does not block another network on the same org hub."""
+        net1_id = "N_111111111"
+        net2_id = "N_222222222"
+        hub_builder = (
+            HubBuilder()
+            .with_organization("test_org_123", "Test Organization")
+            .add_network(net1_id, "Network One", product_types=["sensor"])
+            .add_network(net2_id, "Network Two", product_types=["sensor"])
+        )
+        config_entry = hub_builder.build_config_entry(hass)
+        sdk = hub_builder.build_mock_api()
+        sdk.organizations.createOrganizationActionBatch = AsyncMock(
+            side_effect=[
+                _make_sdk_api_error(500, {"errors": ["Internal error"]}),
+                {"id": "batch_net2"},
+            ]
+        )
+
+        org_hub = MerakiOrganizationHub(
+            hass=hass,
+            api_key=config_entry.data[CONF_API_KEY],
+            organization_id=config_entry.data[CONF_ORGANIZATION_ID],
+            config_entry=config_entry,
+        )
+        org_hub.dashboard = sdk
+
+        dev1 = (
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_model("MT15")
+            .with_serial("Q2XX-NET1-0001")
+            .with_network_id(net1_id)
+            .build()
+        )
+        dev2 = (
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_model("MT40")
+            .with_serial("Q2XX-NET2-0002")
+            .with_network_id(net2_id)
+            .build()
+        )
+
+        net1_hub = MerakiNetworkHub(org_hub, net1_id, "Network One", SENSOR_TYPE_MT, config_entry)
+        net1_hub.devices = [dev1]
+        net2_hub = MerakiNetworkHub(org_hub, net2_id, "Network Two", SENSOR_TYPE_MT, config_entry)
+        net2_hub.devices = [dev2]
+
+        svc1 = net1_hub.mt_refresh_service
+        svc2 = net2_hub.mt_refresh_service
+        assert svc1 is not None
+        assert svc2 is not None
+        svc1._running = True
+        svc2._running = True
+
+        try:
+            await svc1._async_refresh_devices(datetime.now(UTC))
+            await svc2._async_refresh_devices(datetime.now(UTC))
+
+            assert svc1._batch_attempts == 1
+            assert svc1._batch_failures == 1
+            assert svc1._batch_successes == 0
+            assert svc2._batch_attempts == 1
+            assert svc2._batch_failures == 0
+            assert svc2._batch_successes == 1
+            assert org_hub.failed_api_calls == 1
+            assert org_hub.total_api_calls == 1
+        finally:
+            await svc1.async_stop()
+            await svc2.async_stop()
+            await org_hub.async_unload()

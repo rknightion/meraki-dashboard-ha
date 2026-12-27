@@ -10,11 +10,11 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
-import aiohttp
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.event import async_track_time_interval
+from meraki.exceptions import APIError, AsyncAPIError
 
-from ..const import MT_REFRESH_COMMAND_INTERVAL
+from ..const import API_PRIORITY_LOW, MT_REFRESH_COMMAND_INTERVAL
 from ..types import MerakiDeviceData
 
 if TYPE_CHECKING:
@@ -191,14 +191,16 @@ class MTRefreshService:
         if not mt_devices:
             return
 
+        dashboard = self.dashboard
+        if dashboard is None:
+            _LOGGER.error("Dashboard API not initialized for MT refresh service")
+            return
+
         self._batch_attempts += 1
 
         try:
-            # Get organization hub for API key and org ID
             org_hub = self.network_hub.organization_hub
-            api_key = org_hub._api_key
             org_id = org_hub.organization_id
-            base_url = org_hub.base_url
 
             # Build action batch payload
             actions = []
@@ -219,33 +221,30 @@ class MTRefreshService:
                 _LOGGER.warning("No valid devices to batch refresh")
                 return
 
-            payload = {"confirmed": True, "synchronous": False, "actions": actions}
-
-            # Make the API call
-            url = f"{base_url}/organizations/{org_id}/actionBatches"
-            headers = {
-                "X-Cisco-Meraki-API-Key": api_key,
-                "Content-Type": "application/json",
-            }
-
             _LOGGER.debug("Sending action batch with %d sensor refresh commands", len(actions))
 
-            async with (
-                aiohttp.ClientSession() as session,
-                session.post(
-                    url,
-                    headers=headers,
-                    json=payload,
-                    timeout=aiohttp.ClientTimeout(total=30),
-                ) as response,
-            ):
-                response_text = await response.text()
-                self._handle_batch_response(response.status, response_text, mt_devices)
+            result = await org_hub.async_api_call(
+                dashboard.organizations.createOrganizationActionBatch,
+                org_id,
+                actions,
+                confirmed=True,
+                synchronous=False,
+                priority=API_PRIORITY_LOW,
+            )
 
+            if isinstance(result, dict) and result.get("errors"):
+                self._handle_batch_response(400, json.dumps(result), mt_devices)
+                return
+
+            response_text = json.dumps(result) if isinstance(result, dict) else "{}"
+            self._handle_batch_response(201, response_text, mt_devices)
+
+        except (APIError, AsyncAPIError) as err:
+            self._handle_sdk_batch_error(err, mt_devices)
         except TimeoutError:
             self._record_batch_failure(mt_devices)
             _LOGGER.error(
-                "Action batch timed out after 30 seconds. Will retry in %d seconds.",
+                "Action batch timed out. Will retry in %d seconds.",
                 self._refresh_interval,
             )
         except Exception as err:
@@ -256,6 +255,37 @@ class MTRefreshService:
                 self._refresh_interval,
                 exc_info=err,
             )
+
+    def _handle_sdk_batch_error(self, err: APIError, mt_devices: list[MerakiDeviceData]) -> None:
+        """Translate a Meraki SDK API error into batch failure accounting and logging."""
+        response = getattr(err, "response", None)
+        status = (
+            getattr(err, "status", None)
+            or getattr(err, "status_code", None)
+            or getattr(err, "statusCode", None)
+            or getattr(response, "status_code", None)
+            or getattr(response, "status", None)
+        )
+        message = getattr(err, "message", None)
+        if isinstance(message, (dict, list)):
+            response_text = json.dumps(message)
+        elif isinstance(message, str) and message:
+            response_text = message
+        else:
+            resp_text = getattr(response, "text", None)
+            response_text = resp_text if isinstance(resp_text, str) and resp_text else str(err)
+
+        if isinstance(status, int):
+            self._handle_batch_response(status, response_text, mt_devices)
+            return
+
+        self._record_batch_failure(mt_devices)
+        _LOGGER.error(
+            "Action batch failed with exception: %s. Will retry in %d seconds.",
+            err,
+            self._refresh_interval,
+            exc_info=err,
+        )
 
     def _record_batch_failure(self, mt_devices: list[MerakiDeviceData]) -> None:
         """Bump failure counters for a failed batch (no logging)."""

@@ -44,25 +44,6 @@ def clear_cache():
 
 
 @pytest.fixture(autouse=True)
-def block_mt_action_batch():
-    """Stop the MT refresh service from making a real action-batch HTTP call.
-
-    ``MTRefreshService._send_action_batch`` posts directly via ``aiohttp`` (it does
-    not go through the mocked Meraki SDK), so any test that fully sets up the
-    integration with MT15/MT40 devices would otherwise open a real socket — which
-    the Home Assistant test harness blocks. No test exercises the real method (the
-    dedicated tests patch it per-instance, which still overrides this), so a no-op
-    default keeps integration-setup tests hermetic.
-    """
-    with patch(
-        "custom_components.meraki_dashboard.services.mt_refresh_service."
-        "MTRefreshService._send_action_batch",
-        new_callable=AsyncMock,
-    ):
-        yield
-
-
-@pytest.fixture(autouse=True)
 async def stop_lingering_rate_limiters():
     """Cancel any rate-limiter worker tasks a test left running.
 
