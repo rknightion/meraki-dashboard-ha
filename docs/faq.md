@@ -167,10 +167,10 @@ found MT sensors without reloading the integration. You can also press the organ
 **Discover devices** button, even when auto-discovery is off.
 
 Manual discovery skips hubs where discovery is already running or completed less than 30 seconds
-ago, skips repeated organisation-wide inventory fetches within 30 seconds, and shares one in-flight
-run across concurrent presses. When eligible, it updates existing hubs, creates hubs for previously
-empty networks in the organisation that now have MT sensors, and registers new entities without
-reloading the integration.
+ago and shares one in-flight run across concurrent presses. When eligible, it updates existing
+hubs, creates hubs for previously empty networks in the organisation that now have MT sensors,
+and registers new entities without reloading the integration. See
+[MT device discovery](api-optimization.md#mt-device-discovery) for the inventory throttle.
 
 If you create a new network in Meraki Dashboard after setup, reload the integration so the
 organisation hub picks up the new network list. If you selected specific devices, include the new
@@ -343,10 +343,10 @@ entity registry are migrated in place before platforms load:
 
 - **Preserved entity ID and history:** the retained entry keeps its existing `entity_id` and
   historical data.
-- **Duplicate cleanup:** if earlier network renames left duplicate registry entries for the same
-  hub entity, the entry matching the current network name (or the oldest matching entry) is
-  retained and the stale duplicates are removed automatically. If the target unique ID is already
-  used by another config entry, migration for that entity is skipped and logged.
+- **Duplicate cleanup:** if the entry with the target unique ID already exists, it is retained.
+  Otherwise, the entry matching the current network name (or the oldest matching entry) is retained
+  and stale duplicates are removed automatically. If the target unique ID is already used by
+  another config entry, migration for that entity is skipped and logged.
 
 ---
 

@@ -115,8 +115,8 @@ Entities are created based on device capabilities:
   partial or omits metrics that have not reported yet
 - For unknown MT models, sensor and binary sensor registration filters the integration's
   capability list by the metric names in the setup readings when any are present. Otherwise it
-  uses the full list. A later reading does not create a missing entity until the integration is
-  reloaded
+  uses the full list. A later reading alone does not create a missing entity. Reload the integration
+  to recheck the available metrics
 - Signal strength, last seen, and alert profile entities (`alert_thresholds` and
   `threshold_exceeded`) are always created for MT devices
 - The button press event entity uses model capabilities without filtering by readings

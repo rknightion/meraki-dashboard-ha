@@ -120,8 +120,7 @@ If you're using a regional Meraki dashboard:
 - **Discovery interval**: How often to check for new devices (default: 1 hour).
 - **Discover devices**: Check existing network hubs and previously empty networks in the
   organisation on demand, even when auto-discovery is off, creating any new network hub and
-  entities without reloading. Repeated presses within 30 seconds are skipped, and concurrent
-  presses share one discovery pass. See
+  entities without reloading. Concurrent presses share one discovery pass. See
   [adding devices or networks](faq.md#what-if-i-add-new-devices-or-networks) for device selection
   and newly created Meraki networks.
 

@@ -36,11 +36,12 @@ Manual discovery (**Discover devices**) checks the 30-second discovery throttle 
 Meraki API. If no existing hub is eligible and the organisation-wide inventory was fetched less than
 30 seconds ago, the press is skipped without an API call. Concurrent presses share a single in-flight
 discovery pass. When eligible, manual discovery skips per-hub device-list caches, refreshes the
-organisation-wide inventory snapshot if the 30-second inventory throttle allows it (otherwise reusing
-the 15-second shared snapshot), updates eligible hubs, creates hubs for previously empty networks in
-the organisation that now have MT sensors, and registers new entities without reloading the
-integration. Discovery on an existing hub is skipped if it is already running or completed less than
-30 seconds ago.
+organisation-wide inventory snapshot if the 30-second inventory throttle allows it. Otherwise it
+uses the shared snapshot if still cached; if that 15-second cache has expired, it fetches inventory
+again for eligible hubs. It updates eligible hubs and registers new entities without reloading the
+integration. When the inventory throttle allows a refresh, it also creates hubs for previously
+empty networks in the organisation that now have MT sensors. Discovery on an existing hub is
+skipped if it is already running or completed less than 30 seconds ago.
 
 If a temporary inventory error prevents setup, Home Assistant waits to retry instead of loading the
 entry with no network hubs. If Meraki rejects the credentials, Home Assistant asks you to
