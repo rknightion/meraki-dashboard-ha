@@ -131,6 +131,19 @@ def test_translation_setup_and_options_mt_only_copy(path: Path) -> None:
             assert phrase not in lowered, f"{path.name} {key} has stale wording {phrase!r}: {text}"
 
 
+@pytest.mark.parametrize(
+    "path",
+    [INTEGRATION_DIR / "strings.json", *(TRANSLATIONS_DIR / f"{loc}.json" for loc in LOCALES)],
+)
+def test_reauth_description_includes_organization_name(path: Path) -> None:
+    """Ensure reauth description renders the {organization_name} placeholder in every locale."""
+    data = _load_json(path)
+    description = data["config"]["step"]["reauth"]["description"]
+    assert "organization_name" in _extract_placeholders(description), (
+        f"{path.name} config.step.reauth.description omits {{organization_name}}: {description}"
+    )
+
+
 @pytest.mark.usefixtures("enable_custom_integrations")
 @pytest.mark.parametrize(
     ("locale", "finish_keyword"),

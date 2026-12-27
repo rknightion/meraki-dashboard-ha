@@ -431,6 +431,36 @@ async def test_setup_and_reauth_mask_api_key(hass, mock_config_flow, mock_config
         assert getattr(field, "config", {}).get("type") == TextSelectorType.PASSWORD
 
 
+async def test_device_selection_interval_selectors_use_minute_units(hass, mock_config_flow):
+    """Expose minute units on setup scan and discovery interval selectors."""
+    mock_config_flow._available_devices = []
+
+    result = await mock_config_flow.async_step_device_selection()
+
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "device_selection"
+    schema = result["data_schema"].schema
+    for key in (CONF_SCAN_INTERVAL, CONF_DISCOVERY_INTERVAL):
+        assert getattr(schema[key], "config", {}).get("unit_of_measurement") == "minutes"
+
+
+async def test_reauth_form_passes_organization_name_placeholder(
+    hass, mock_config_flow, mock_config_entry
+):
+    """Pass the entry title as organization_name to the reauth form."""
+    mock_config_flow.context = {
+        "source": config_entries.SOURCE_REAUTH,
+        "entry_id": mock_config_entry.entry_id,
+    }
+    hass.config_entries._entries[mock_config_entry.entry_id] = mock_config_entry
+
+    result = await mock_config_flow.async_step_reauth()
+
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "reauth"
+    assert result["description_placeholders"]["organization_name"] == mock_config_entry.title
+
+
 @pytest.mark.usefixtures("enable_custom_integrations")
 class TestConfigFlowEdgeCases:
     """Test config flow edge cases."""
