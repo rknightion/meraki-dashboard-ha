@@ -36,8 +36,8 @@ Environmental monitoring sensors providing real-time data about physical spaces.
 | MT10  | Temperature & Humidity | Temperature, Humidity, Battery |
 | MT11  | Temperature Probe | Temperature (external probe), Battery |
 | MT12  | Water Leak Detection | Water Detection, Battery |
-| MT14  | Indoor Air Quality | Temperature, Humidity, PM2.5, TVOC, Noise, Battery |
-| MT15  | Indoor Air Quality + CO2 | Temperature, Humidity, CO2, PM2.5, TVOC, Noise, Battery |
+| MT14  | Indoor Air Quality | Temperature, Humidity, Indoor Air Quality, PM2.5, TVOC, Noise, Battery |
+| MT15  | Indoor Air Quality + CO2 | Temperature, Humidity, Indoor Air Quality, CO2, PM2.5, TVOC, Noise |
 | MT20  | Door/Open-Close Sensor | Door Status (Open/Closed), Battery |
 | MT30  | Smart Automation Button | Button Press Events, Battery |
 | MT40  | Smart Power Controller | Real Power, Apparent Power, Voltage, Current, Frequency, Power Factor, Downstream Power, Remote Lockout Switch, optional [outlet control](security.md#mt40-outlet-control-can-cut-power) |
@@ -113,10 +113,13 @@ Entities are created based on device capabilities:
 - Known MT models (`MT10`, `MT11`, `MT12`, `MT14`, `MT15`, `MT20`, `MT30`, `MT40`) register
   all model-supported metrics immediately at setup, even when the initial readings payload is
   partial or omits metrics that have not reported yet
-- Unknown MT models retain readings-based filtering: when readings are present, only metrics
-  observed in the readings payload create entities
+- For unknown MT models, sensor and binary sensor registration filters the integration's
+  capability list by the metric names in the setup readings when any are present. Otherwise it
+  uses the full list. A later reading does not create a missing entity until the integration is
+  reloaded
 - Signal strength, last seen, and alert profile entities (`alert_thresholds` and
   `threshold_exceeded`) are always created for MT devices
+- The button press event entity uses model capabilities without filtering by readings
 - Entities follow consistent naming patterns
 
 ## Metric Availability
@@ -124,9 +127,6 @@ Entities are created based on device capabilities:
 Not all MT models support all metrics:
 
 - Check the model specification table above for specific capabilities
-- Known MT models register every model-supported entity up front, with any omitted metric
-  starting as `unavailable` until its reading arrives
-- Unknown MT models only register metrics seen in recent readings when readings are available
 - Some metrics require specific firmware versions
 
 ### Stale MT readings
@@ -140,9 +140,9 @@ Both limits are independent of the integration's polling interval and gateway co
 status. A small future-clock tolerance avoids treating minor clock differences as an outage.
 See the [Cisco MT40 reporting FAQ](https://documentation.meraki.com/IoT/MT_-_Sensors/Product_Information/MT_Overviews_and_Datasheets/MT40_Smart_Power_Controller_FAQ).
 
-Event-driven door and water binary sensors and persistent MT40 remote lockout state remain
-`unavailable` until a reading for their own metric arrives, then stay available regardless of
-reading age. Gateway diagnostics and the deprecated `button` sensor require at least one
+Event-driven door and water binary sensors and MT40 remote lockout state require a reading for
+their own metric in the latest payload, regardless of its age. They become `unavailable` if that
+metric is omitted. Gateway diagnostics and the deprecated `button` sensor require at least one
 device reading in the payload, and the MT30 `button_press` event entity remains available.
 
 MT energy entities require fresh, valid source power readings. They preserve

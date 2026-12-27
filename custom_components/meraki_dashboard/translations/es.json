@@ -27,7 +27,7 @@
       },
       "device_selection": {
         "title": "Configurar dispositivos y opciones",
-        "description": "Configura qué dispositivos Meraki supervisar y con qué frecuencia actualizar sus datos.\n\nSe encontraron {device_count} dispositivo(s) en tu organización.",
+        "description": "Configura qué sensores Meraki MT supervisar y con qué frecuencia actualizar sus datos.\n\nSe encontraron {device_count} dispositivo(s) en tu organización.",
         "data": {
           "name": "Nombre de la integración",
           "selected_devices": "Seleccionar dispositivos específicos",
@@ -100,11 +100,11 @@
           "standard_cache_ttl": "Minutos de espera antes de volver a consultar un perfil de alertas MT no disponible. Valor predeterminado: 15 minutos.",
           "extended_cache_ttl": "Minutos durante los que se guardan en caché los perfiles de alertas MT obtenidos correctamente. Valor predeterminado: 30 minutos.",
           "update_api_key": "Marca esta casilla para actualizar tu clave API de Meraki Dashboard. Se te pedirá la nueva clave en el siguiente paso.",
-          "scan_interval": "Frecuencia con la que se actualizan los datos de los sensores (en segundos). Ejemplos: 30 = 30 s, 60 = 1 min, 300 = 5 min, 600 = 10 min. Los sensores MT pueden llegar hasta 1 segundo con la actualización rápida habilitada. Otros tipos de dispositivo tienen un mínimo de 60 segundos (1 minuto).",
+          "scan_interval": "Frecuencia con la que se actualizan los datos de los sensores (en segundos). Ejemplos: 30 = 30 s, 60 = 1 min, 300 = 5 min, 600 = 10 min. Los sensores MT pueden llegar hasta 1 segundo con la actualización rápida habilitada.",
           "discovery_interval": "Frecuencia con la que se buscan nuevos dispositivos en tus redes (en minutos). El valor predeterminado es 60 minutos. Valores más bajos encuentran dispositivos más rápido pero aumentan el uso de la API.",
           "auto_discovery": "Cuando está habilitado, descubre y añade automáticamente nuevos dispositivos a medida que aparecen en tus redes Meraki. Recomendado: habilitado.",
           "selected_devices": "Opcional: Selecciona los sensores MT que quieres supervisar. Deja el campo vacío para supervisar todos los sensores MT.",
-          "static_data_interval": "Frecuencia con la que se actualiza la información a nivel de organización, como licencias y datos de administradores (en minutos). Estos datos cambian rara vez, por lo que se recomiendan intervalos más largos. Predeterminado: 240 minutos (4 horas).",
+          "static_data_interval": "Frecuencia con la que se actualiza la información a nivel de organización (en minutos). Estos datos cambian rara vez, por lo que se recomiendan intervalos más largos. Predeterminado: 240 minutos (4 horas).",
           "semi_static_data_interval": "Frecuencia con la que se actualizan la configuración de red y el inventario de dispositivos (en minutos). Incluye configuraciones de red y modelos de dispositivo. Predeterminado: 60 minutos (1 hora).",
           "dynamic_data_interval": "Frecuencia con la que se actualizan las lecturas en tiempo real de los sensores y las métricas de los dispositivos (en minutos). Incluye temperatura, humedad y otras métricas MT. Valor predeterminado: 5-10 minutos."
         }
@@ -147,7 +147,7 @@
     "error": {
       "invalid_auth": "Clave API no válida. Verifica que tu clave API sea correcta y no haya caducado. Puedes generar una nueva clave API en tu Meraki Dashboard en Organization > Settings > Dashboard API access.",
       "invalid_permissions": "Esta clave API no tiene acceso a la organización de Meraki configurada. Usa una clave con acceso de lectura a esa organización.",
-      "cannot_connect": "No se pudo conectar con la API de Meraki. Verifica tu conexión a Internet y asegúrate de que la API de Meraki sea accesible. Si usas una URL base personalizada, confirma que sea correcta.",
+      "cannot_connect": "No se pudo conectar con la API de Meraki. Verifica tu conexión a Internet, asegúrate de que la API de Meraki sea accesible y confirma que la región de la API configurada sea correcta.",
       "no_organizations": "No se encontraron organizaciones para esta clave API. Verifica que tu clave API esté asociada a una organización de Meraki y cuente con los permisos necesarios.",
       "unknown": "Se produjo un error inesperado al conectar con la API de Meraki. Consulta los registros de Home Assistant para más detalles e inténtalo de nuevo."
     },
@@ -241,5 +241,17 @@
       "name": "Descubrir todos los dispositivos",
       "description": "Buscar nuevos dispositivos en todas las redes"
     }
+  },
+  "common": {
+    "device": "Dispositivo",
+    "environmental_sensors": "Sensores ambientales",
+    "hub_list_item": "• **{hub_name}** ({device_label}): {device_count} dispositivos",
+    "hub_select_option_label": "{hub_name} ({device_label}, {device_count} dispositivos)",
+    "hub_selection_done": "Finalizar (no hay más redes)",
+    "hub_settings_explanation": "**Configuración específica de la red:**\n\nDespués de guardar esta pantalla, podrás configurar el descubrimiento automático, el intervalo de actualización y el intervalo de descubrimiento de cada red.",
+    "mt_environmental_sensors": "MT - Sensores ambientales",
+    "no_networks_configured": "Aún no hay redes configuradas. Las redes aparecerán aquí después de la configuración inicial.",
+    "unknown_device": "Dispositivo desconocido",
+    "unknown_network": "Red desconocida"
   }
 }

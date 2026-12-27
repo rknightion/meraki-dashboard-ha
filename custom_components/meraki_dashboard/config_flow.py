@@ -9,10 +9,11 @@ import meraki.aio
 from homeassistant import config_entries
 from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.const import CONF_NAME
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigValidationError
 from homeassistant.helpers import selector
 from homeassistant.helpers.selector import Selector
+from homeassistant.helpers.translation import async_get_translations
 from meraki.exceptions import APIError, AsyncAPIError
 
 from .config.schemas import (
@@ -21,6 +22,7 @@ from .config.schemas import (
     DeviceSerialConfig,
     MerakiConfigSchema,
     OrganizationIDConfig,
+    resolve_hub_scan_interval,
 )
 from .const import (
     CONF_API_KEY,
@@ -101,6 +103,52 @@ def _extract_error_status(err: Exception) -> int | None:
 
 # Sentinel value for finishing hub configuration
 HUB_SELECTION_DONE = "__done__"
+
+_DEFAULT_COMMON_TRANSLATIONS: dict[str, str] = {
+    "device": "Device",
+    "environmental_sensors": "Environmental Sensors",
+    "hub_list_item": "• **{hub_name}** ({device_label}): {device_count} devices",
+    "hub_select_option_label": "{hub_name} ({device_label}, {device_count} devices)",
+    "hub_selection_done": "Finish (no more networks)",
+    "hub_settings_explanation": (
+        "**Network-Specific Settings:**\n\n"
+        "After saving this screen, you'll be able to configure each network's "
+        "auto-discovery, update interval, and discovery interval."
+    ),
+    "mt_environmental_sensors": "MT - Environmental Sensors",
+    "no_networks_configured": (
+        "No networks configured yet. Networks will appear here after initial setup."
+    ),
+    "unknown_device": "Unknown Device",
+    "unknown_network": "Unknown Network",
+}
+
+
+async def _async_get_common_translations(hass: HomeAssistant | None) -> dict[str, str]:
+    """Return localized common strings for the active Home Assistant language."""
+    translations = dict(_DEFAULT_COMMON_TRANSLATIONS)
+    if hass is None:
+        return translations
+
+    language = getattr(getattr(hass, "config", None), "language", None) or "en"
+    try:
+        raw_translations = await async_get_translations(
+            hass,
+            language,
+            "common",
+            integrations=[DOMAIN],
+        )
+    except Exception:  # noqa: BLE001 - Fall back to English defaults if translation loading fails.
+        _LOGGER.debug("Could not load common translations for language %s", language)
+        return translations
+
+    prefix = f"component.{DOMAIN}.common."
+    for key in _DEFAULT_COMMON_TRANSLATIONS:
+        if translated := raw_translations.get(f"{prefix}{key}"):
+            translations[key] = translated
+
+    return translations
+
 
 # Configure third-party logging for config flow (temporary, less verbose)
 # Only show errors during setup to prevent spam
@@ -304,7 +352,9 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         CONF_ORGANIZATION_ID: org_id,
                     },
                     options={
-                        CONF_SCAN_INTERVAL: DEFAULT_SCAN_INTERVAL,
+                        CONF_SCAN_INTERVAL: DEVICE_TYPE_SCAN_INTERVALS.get(
+                            SENSOR_TYPE_MT, DEFAULT_SCAN_INTERVAL
+                        ),
                         CONF_AUTO_DISCOVERY: True,
                         CONF_DISCOVERY_INTERVAL: DEFAULT_DISCOVERY_INTERVAL,
                         CONF_SELECTED_DEVICES: [],
@@ -409,15 +459,17 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             )
 
         # Create device selector
+        common = await _async_get_common_translations(self.hass)
         device_options = []
         for device in self._available_devices:
             device_name = sanitize_device_name(
                 device.get("name") or f"{device.get('model', 'MT')} {device['serial'][-4:]}"
             )
+            network_name = device.get("network_name") or common["unknown_network"]
             device_options.append(
                 selector.SelectOptionDict(
                     value=device["serial"],
-                    label=f"{device_name} ({device.get('network_name', 'Unknown Network')})",
+                    label=f"{device_name} ({network_name})",
                 )
             )
 
@@ -442,7 +494,7 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         selector.NumberSelectorConfig(
                             min=MIN_SCAN_INTERVAL_MINUTES,
                             max=60,
-                            step=1,
+                            step=0.5,
                             mode=selector.NumberSelectorMode.BOX,
                         )
                     ),
@@ -610,6 +662,7 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
         # Get current hub information from hass.data if available
         hubs_info = await self._get_available_hubs()
         current_options = dict(self.config_entry.options or {})
+        common = await _async_get_common_translations(self.hass)
 
         # Create an ordered schema dictionary
         schema_dict: dict[vol.Marker, Selector] = {}
@@ -617,14 +670,14 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
         # 1. Allow selecting specific MT devices to monitor
         available_devices = await self._get_available_devices()
         device_type_labels = {
-            SENSOR_TYPE_MT: "Environmental Sensors",
+            SENSOR_TYPE_MT: common["environmental_sensors"],
         }
         device_options: list[selector.SelectOptionDict] = []
         for device in available_devices:
             device_name = get_device_display_name(device)
-            network_name = device.get("network_name", "Unknown Network")
+            network_name = device.get("network_name") or common["unknown_network"]
             device_type = device.get("device_type", "")
-            device_label = device_type_labels.get(device_type, device_type or "Device")
+            device_label = device_type_labels.get(device_type, device_type or common["device"])
             serial = device.get("serial")
             if not serial:
                 continue
@@ -644,7 +697,7 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
             device_options.append(
                 selector.SelectOptionDict(
                     value=serial,
-                    label=f"{serial} (Unknown Device)",
+                    label=f"{serial} ({common['unknown_device']})",
                 )
             )
 
@@ -739,32 +792,33 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
         if hubs_info:
             # Add hub information to placeholders
             hub_details = []
+            mt_device_labels = {
+                SENSOR_TYPE_MT: common["mt_environmental_sensors"],
+            }
 
             for _hub_key, hub_info in sorted(hubs_info.items()):
                 hub_name = hub_info["network_name"]
                 device_type = hub_info["device_type"]
                 device_count = hub_info["device_count"]
 
-                # Device type label
-                device_type_labels = {
-                    SENSOR_TYPE_MT: "MT - Environmental Sensors",
-                }
-                device_label = device_type_labels.get(device_type, device_type)
+                device_label = mt_device_labels.get(device_type, device_type)
 
                 # Add to hub list
-                hub_details.append(f"• **{hub_name}** ({device_label}): {device_count} devices")
+                hub_details.append(
+                    common["hub_list_item"].format(
+                        hub_name=hub_name,
+                        device_label=device_label,
+                        device_count=device_count,
+                    )
+                )
 
             description_placeholders["hub_list"] = "\n".join(hub_details)
             description_placeholders["has_hubs"] = "true"
-            description_placeholders["hub_settings_explanation"] = (
-                "**Network-Specific Settings:**\n\n"
-                "After saving this screen, you'll be able to configure each network's "
-                "auto-discovery, update interval, and discovery interval."
-            )
+            description_placeholders["hub_settings_explanation"] = common[
+                "hub_settings_explanation"
+            ]
         else:
-            description_placeholders["hub_list"] = (
-                "No networks configured yet. Networks will appear here after initial setup."
-            )
+            description_placeholders["hub_list"] = common["no_networks_configured"]
             description_placeholders["has_hubs"] = "false"
             description_placeholders["hub_settings_explanation"] = ""
 
@@ -794,8 +848,9 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
         if not self._hubs_info:
             return self._finalize_options()
 
+        common = await _async_get_common_translations(self.hass)
         device_type_labels = {
-            SENSOR_TYPE_MT: "Environmental Sensors",
+            SENSOR_TYPE_MT: common["environmental_sensors"],
         }
 
         hub_options = []
@@ -816,15 +871,25 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
             hub_options.append(
                 selector.SelectOptionDict(
                     value=hub_key,
-                    label=f"{hub_name} ({device_label}, {device_count} devices)",
+                    label=common["hub_select_option_label"].format(
+                        hub_name=hub_name,
+                        device_label=device_label,
+                        device_count=device_count,
+                    ),
                 )
             )
-            hub_details.append(f"• **{hub_name}** ({device_label}): {device_count} devices")
+            hub_details.append(
+                common["hub_list_item"].format(
+                    hub_name=hub_name,
+                    device_label=device_label,
+                    device_count=device_count,
+                )
+            )
 
         hub_options.append(
             selector.SelectOptionDict(
                 value=HUB_SELECTION_DONE,
-                label="Finish (no more networks)",
+                label=common["hub_selection_done"],
             )
         )
 
@@ -864,9 +929,10 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
             _LOGGER.debug("Selected hub %s no longer available", self._selected_hub_id)
             return await self.async_step_hub_select()
 
+        common = await _async_get_common_translations(self.hass)
         device_type = hub_info["device_type"]
         device_type_labels = {
-            SENSOR_TYPE_MT: "Environmental Sensors",
+            SENSOR_TYPE_MT: common["environmental_sensors"],
         }
         device_label = device_type_labels.get(device_type, device_type)
 
@@ -885,9 +951,11 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
             self._pending_options = options
             return await self.async_step_hub_select()
 
-        current_scan_seconds = hub_scan_intervals.get(
+        current_scan_seconds = resolve_hub_scan_interval(
+            self.config_entry.data,
+            options,
             self._selected_hub_id,
-            DEVICE_TYPE_SCAN_INTERVALS.get(device_type, 300),
+            device_type,
         )
         current_discovery_minutes = (
             hub_discovery_intervals.get(self._selected_hub_id, DEFAULT_DISCOVERY_INTERVAL) // 60
@@ -1030,10 +1098,15 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
             hubs_info = {}
 
             for hub_id, hub in network_hubs.items():
+                network_name = getattr(hub, "network_name", None)
+                if not network_name:
+                    network_name = (await _async_get_common_translations(self.hass))[
+                        "unknown_network"
+                    ]
                 hubs_info[hub_id] = {
                     "name": hub.hub_name,
                     "device_type": hub.device_type,
-                    "network_name": hub.network_name,
+                    "network_name": network_name,
                     "device_count": len(hub.devices),
                 }
 
@@ -1051,9 +1124,16 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
 
             network_hubs = integration_data.get("network_hubs", {})
             devices: list[dict[str, Any]] = []
+            unknown_network: str | None = None
 
             for hub in network_hubs.values():
-                network_name = getattr(hub, "network_name", "Unknown Network")
+                network_name = getattr(hub, "network_name", None)
+                if not network_name:
+                    if unknown_network is None:
+                        unknown_network = (await _async_get_common_translations(self.hass))[
+                            "unknown_network"
+                        ]
+                    network_name = unknown_network
                 device_type = getattr(hub, "device_type", "")
                 for device in hub.discovered_devices:
                     serial = device.get("serial")

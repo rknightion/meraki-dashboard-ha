@@ -27,7 +27,7 @@
       },
       "device_selection": {
         "title": "Configurer les appareils et options",
-        "description": "Configurez les appareils Meraki à surveiller et la fréquence de mise à jour de leurs données.\n\n{device_count} appareil(s) trouvé(s) dans votre organisation.",
+        "description": "Configurez les capteurs Meraki MT à surveiller et la fréquence de mise à jour de leurs données.\n\n{device_count} appareil(s) trouvé(s) dans votre organisation.",
         "data": {
           "name": "Nom de l'intégration",
           "selected_devices": "Sélectionner des appareils spécifiques",
@@ -104,7 +104,7 @@
           "discovery_interval": "Fréquence de recherche de nouveaux appareils dans vos réseaux (en minutes). La valeur par défaut est 60 minutes. Des valeurs plus faibles détectent les nouveaux appareils plus rapidement mais augmentent l'utilisation de l'API.",
           "auto_discovery": "Lorsqu'elle est activée, découvre et ajoute automatiquement les nouveaux appareils lorsqu'ils apparaissent dans vos réseaux Meraki. Recommandé : activée.",
           "selected_devices": "Facultatif : Sélectionnez les capteurs MT à surveiller. Laissez ce champ vide pour surveiller tous les capteurs MT.",
-          "static_data_interval": "Fréquence de mise à jour des informations au niveau de l'organisation comme les licences et les détails des administrateurs (en minutes). Ces données changent rarement, des intervalles plus longs sont donc recommandés. Par défaut : 240 minutes (4 heures).",
+          "static_data_interval": "Fréquence de mise à jour des informations au niveau de l'organisation (en minutes). Ces données changent rarement, des intervalles plus longs sont donc recommandés. Par défaut : 240 minutes (4 heures).",
           "semi_static_data_interval": "Fréquence de mise à jour de la configuration réseau et de l'inventaire des appareils (en minutes). Inclut les paramètres réseau et les modèles d'appareil. Par défaut : 60 minutes (1 heure).",
           "dynamic_data_interval": "Fréquence de mise à jour des relevés en temps réel et des métriques des appareils (en minutes). Inclut la température, l'humidité et d'autres mesures MT. Par défaut : 5 à 10 minutes."
         }
@@ -147,7 +147,7 @@
     "error": {
       "invalid_auth": "Clé API invalide. Vérifiez que votre clé API est correcte et n'a pas expiré. Vous pouvez générer une nouvelle clé API depuis votre Meraki Dashboard sous Organization > Settings > Dashboard API access.",
       "invalid_permissions": "Cette clé API ne donne pas accès à l'organisation Meraki configurée. Utilisez une clé qui donne un accès en lecture à cette organisation.",
-      "cannot_connect": "Échec de la connexion à l'API Meraki. Vérifiez votre connexion Internet et assurez-vous que l'API Meraki est accessible. Si vous utilisez une URL de base personnalisée, vérifiez qu'elle est correcte.",
+      "cannot_connect": "Échec de la connexion à l'API Meraki. Vérifiez votre connexion Internet, assurez-vous que l'API Meraki est accessible et vérifiez que la région de l'API configurée est correcte.",
       "no_organizations": "Aucune organisation trouvée pour cette clé API. Vérifiez que votre clé API est associée à une organisation Meraki et qu'elle dispose des permissions nécessaires.",
       "unknown": "Une erreur inattendue s'est produite lors de la connexion à l'API Meraki. Consultez les journaux de Home Assistant pour plus de détails et réessayez."
     },
@@ -239,5 +239,17 @@
       "name": "Découvrir tous les appareils",
       "description": "Rechercher de nouveaux appareils sur l'ensemble des réseaux"
     }
+  },
+  "common": {
+    "device": "Appareil",
+    "environmental_sensors": "Capteurs environnementaux",
+    "hub_list_item": "• **{hub_name}** ({device_label}) : {device_count} appareils",
+    "hub_select_option_label": "{hub_name} ({device_label}, {device_count} appareils)",
+    "hub_selection_done": "Terminer (plus de réseaux)",
+    "hub_settings_explanation": "**Paramètres spécifiques au réseau :**\n\nAprès avoir enregistré cet écran, vous pourrez configurer la découverte automatique, l'intervalle de mise à jour et l'intervalle de découverte de chaque réseau.",
+    "mt_environmental_sensors": "MT - Capteurs environnementaux",
+    "no_networks_configured": "Aucun réseau configuré pour le moment. Les réseaux apparaîtront ici après la configuration initiale.",
+    "unknown_device": "Appareil inconnu",
+    "unknown_network": "Réseau inconnu"
   }
 }

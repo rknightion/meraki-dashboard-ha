@@ -7,7 +7,8 @@ All entities MUST inherit from these base classes - no exceptions.
 from __future__ import annotations
 
 import logging
-from typing import Any, cast
+from collections.abc import Callable, Iterable
+from typing import Any, Generic, TypeVar, cast
 
 from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.components.button import ButtonEntity
@@ -16,6 +17,9 @@ from homeassistant.components.sensor import (
     SensorEntity,
     SensorEntityDescription,
 )
+from homeassistant.const import Platform
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity, EntityDescription
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -26,6 +30,7 @@ from ..const import (
     ATTR_NETWORK_ID,
     ATTR_NETWORK_NAME,
     ATTR_SERIAL,
+    DOMAIN,
 )
 from ..coordinator import MerakiSensorCoordinator
 from ..utils.device_info import DeviceInfoBuilder, determine_device_type
@@ -319,10 +324,18 @@ class MerakiHubEntity(MerakiEntity):
         """Generate unique ID for hub entities."""
         if self._hub_type == "org":
             return f"{self._config_entry_id}_org_{self.entity_description.key}"
-        elif hasattr(self._hub, "hub_name"):
-            return f"{self._config_entry_id}_{self._hub.hub_name}_{self.entity_description.key}"
-        else:
-            return f"{self._config_entry_id}_{self._hub_type}_{self.entity_description.key}"
+        network_id = getattr(self._hub, "network_id", None)
+        device_type = getattr(self._hub, "device_type", None)
+        if (
+            isinstance(network_id, str)
+            and network_id
+            and isinstance(device_type, str)
+            and device_type
+        ):
+            return (
+                f"{self._config_entry_id}_{network_id}_{device_type}_{self.entity_description.key}"
+            )
+        return f"{self._config_entry_id}_{self._hub_type}_{self.entity_description.key}"
 
     # Hub entities supply their own availability instead of HA's cached field.
     @property
@@ -401,3 +414,52 @@ class MerakiHubSensorEntity(MerakiHubEntity, SensorEntity):
     ) -> None:
         """Initialize the hub sensor entity."""
         super().__init__(hub, description, config_entry_id, hub_type)
+
+
+EntityT = TypeVar("EntityT", bound=Entity)
+
+
+class PlatformEntityTracker(Generic[EntityT]):
+    """Track submitted platform entities while allowing removed ones to re-register."""
+
+    def __init__(self, hass: HomeAssistant, platform: Platform) -> None:
+        """Initialize the tracker for one entity platform."""
+        self._hass = hass
+        self._platform = platform
+        self._tracked: dict[str, EntityT] = {}
+
+    def filter_new(self, candidates: Iterable[EntityT]) -> list[EntityT]:
+        """Return candidates that are not currently active or registered in Home Assistant."""
+        entity_registry = er.async_get(self._hass)
+        new_entities: list[EntityT] = []
+        for entity in candidates:
+            unique_id = entity.unique_id
+            if unique_id is None:
+                new_entities.append(entity)
+                continue
+
+            previous = self._tracked.get(unique_id)
+            if previous is not None and (
+                previous.registry_entry is None
+                or entity_registry.async_get_entity_id(self._platform, DOMAIN, unique_id)
+                is not None
+            ):
+                continue
+
+            self._tracked[unique_id] = entity
+            entity.async_on_remove(self._make_release_callback(unique_id, entity))
+            new_entities.append(entity)
+        return new_entities
+
+    def _make_release_callback(self, unique_id: str, entity: EntityT) -> Callable[[], None]:
+        """Release a unique ID when its entity is removed from the entity registry."""
+
+        @callback
+        def _release() -> None:
+            if self._tracked.get(unique_id) is not entity:
+                return
+            entity_registry = er.async_get(self._hass)
+            if entity_registry.async_get_entity_id(self._platform, DOMAIN, unique_id) is None:
+                self._tracked.pop(unique_id, None)
+
+        return _release

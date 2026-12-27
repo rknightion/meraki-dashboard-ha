@@ -16,7 +16,7 @@ The integration uses device-specific refresh intervals optimized for each device
 | Device Type | Interval | Notes |
 |---|---|---|
 | Environmental Sensors (MT) | 30 seconds by default | Polling interval is configurable per hub |
-| Device Discovery | 1 hour | Checks existing MT network hubs for devices |
+| Device Discovery | 1 hour | Checks existing MT network hubs for devices and registers new entities |
 
 Network hubs poll on independent schedules. Overlapping requests share an organisation-wide
 sensor-readings fetch and an organisation-wide gateway-connections fetch. Successful results are
@@ -26,11 +26,20 @@ fetch that outlives the cache duration can therefore be followed by another fetc
 ### MT device discovery
 
 When the integration loads, it fetches one organisation-wide inventory of MT sensors. Each network hub
-starts from its own slice of that snapshot and applies your device selection. During rediscovery,
-hubs that need a fresh inventory can share an organisation-wide snapshot cached for 15 seconds.
-Each hub keeps its own discovery schedule and, when auto-discovery is enabled, caches its device
-list for that interval. Manual discovery skips the hub's device-list cache, but can use the shared
-snapshot. Discovery is skipped if it is already running or the hub completed discovery less than
+starts from its own slice of that snapshot and applies your device selection. During periodic
+rediscovery, hubs that need a fresh inventory share an organisation-wide snapshot cached for
+15 seconds. Each hub keeps its own discovery schedule and, when auto-discovery is enabled, caches its
+device list for that interval. Newly discovered sensors on existing hubs register their entities
+without reloading the integration.
+
+Manual discovery (**Discover devices**) checks the 30-second discovery throttle before calling the
+Meraki API. If no existing hub is eligible and the organisation-wide inventory was fetched less than
+30 seconds ago, the press is skipped without an API call. Concurrent presses share a single in-flight
+discovery pass. When eligible, manual discovery skips per-hub device-list caches, refreshes the
+organisation-wide inventory snapshot if the 30-second inventory throttle allows it (otherwise reusing
+the 15-second shared snapshot), updates eligible hubs, creates hubs for previously empty networks in
+the organisation that now have MT sensors, and registers new entities without reloading the
+integration. Discovery on an existing hub is skipped if it is already running or completed less than
 30 seconds ago.
 
 If a temporary inventory error prevents setup, Home Assistant waits to retry instead of loading the

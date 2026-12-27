@@ -4,15 +4,20 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, ClassVar
 
 from ..const import (
+    CONF_HUB_SCAN_INTERVAL,
+    CONF_HUB_SCAN_INTERVALS,
     CONF_MT40_OUTLET_CONTROL,
+    CONF_SCAN_INTERVAL,
     DEFAULT_BASE_URL,
     DEFAULT_DISCOVERY_INTERVAL,
     DEFAULT_SCAN_INTERVAL,
     DEVICE_TYPE_MIN_SCAN_INTERVALS,
+    DEVICE_TYPE_SCAN_INTERVALS,
     DYNAMIC_DATA_REFRESH_INTERVAL_MINUTES,
     MT_REFRESH_COMMAND_INTERVAL,
     MT_REFRESH_MAX_INTERVAL,
@@ -383,13 +388,20 @@ class MerakiConfigSchema:
         """
         options = options or {}
 
+        raw_scan_interval: Any = DEFAULT_SCAN_INTERVAL
+        for source in (options, data):
+            candidate = source.get(CONF_SCAN_INTERVAL)
+            if candidate is not None:
+                raw_scan_interval = candidate
+                break
+
         return cls(
             # Core configuration from data
             api_key=data["api_key"],
             base_url=data.get("base_url", DEFAULT_BASE_URL),
             organization_id=data.get("organization_id", ""),
             # Options configuration
-            scan_interval=options.get("scan_interval", DEFAULT_SCAN_INTERVAL),
+            scan_interval=raw_scan_interval,
             auto_discovery=options.get("auto_discovery", True),
             mt40_outlet_control=options.get(CONF_MT40_OUTLET_CONTROL, False),
             discovery_interval=options.get("discovery_interval", DEFAULT_DISCOVERY_INTERVAL),
@@ -482,3 +494,44 @@ def validate_config_migration(old_config: dict[str, Any], new_config: dict[str, 
         raise ConfigurationError(f"Invalid configuration after migration: {e}") from e
 
     return True
+
+
+def resolve_global_scan_interval(
+    data: Mapping[str, Any] | None,
+    options: Mapping[str, Any] | None,
+) -> int | None:
+    """Return explicitly configured setup/global scan interval in seconds, or None."""
+    for source in (options, data):
+        if source is None:
+            continue
+        value = source.get(CONF_SCAN_INTERVAL)
+        if value is not None:
+            return safe_int_conversion(value, CONF_SCAN_INTERVAL)
+    return None
+
+
+def resolve_hub_scan_interval(
+    data: Mapping[str, Any] | None,
+    options: Mapping[str, Any] | None,
+    hub_id: str,
+    device_type: str,
+) -> int:
+    """Resolve effective scan interval in seconds for a network hub.
+
+    Precedence:
+    1. Explicit per-hub override in ``hub_scan_intervals``.
+    2. Explicit setup/global ``scan_interval`` from options or data.
+    3. Device-type default from ``DEVICE_TYPE_SCAN_INTERVALS`` (or ``DEFAULT_SCAN_INTERVAL``).
+    """
+    for source in (options, data):
+        if source is None:
+            continue
+        hub_intervals = source.get(CONF_HUB_SCAN_INTERVALS)
+        if isinstance(hub_intervals, Mapping) and hub_intervals.get(hub_id) is not None:
+            return safe_int_conversion(hub_intervals[hub_id], CONF_HUB_SCAN_INTERVAL)
+
+    global_scan_interval = resolve_global_scan_interval(data, options)
+    if global_scan_interval is not None:
+        return global_scan_interval
+
+    return DEVICE_TYPE_SCAN_INTERVALS.get(device_type, DEFAULT_SCAN_INTERVAL)

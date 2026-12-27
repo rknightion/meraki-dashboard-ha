@@ -47,6 +47,7 @@ class MerakiRateLimiter:
         self._sequence = 0
         self._workers: list[asyncio.Task] = []
         self._running = False
+        self._closing = False
 
         # Sliding window for request rate limiting (1 second)
         self._rate_window_seconds = 1.0
@@ -98,6 +99,7 @@ class MerakiRateLimiter:
         if self._running:
             return
 
+        self._closing = False
         self._running = True
         for _ in range(self._max_concurrent):
             self._workers.append(asyncio.create_task(self._worker()))
@@ -107,12 +109,17 @@ class MerakiRateLimiter:
         if not self._running:
             return
 
+        self._closing = True
         self._running = False
         for _ in self._workers:
             await self._queue.put((0, self._next_sequence(), None))
 
-        await asyncio.gather(*self._workers, return_exceptions=True)
-        self._workers.clear()
+        try:
+            await asyncio.gather(*self._workers, return_exceptions=True)
+        finally:
+            self._workers.clear()
+            self._drain_queue()
+            self._closing = False
 
     async def submit(
         self,
@@ -147,10 +154,17 @@ class MerakiRateLimiter:
                 result = func(*args, **kwargs)
                 if asyncio.iscoroutine(result):
                     result = await result
-                if not future.cancelled():
+                if not future.done():
                     future.set_result(result)
+            except asyncio.CancelledError as err:
+                if not future.done():
+                    future.cancel(str(err) or None)
+                current_task = asyncio.current_task()
+                worker_cancelling = current_task is not None and current_task.cancelling() > 0
+                if self._closing or not self._running or worker_cancelling:
+                    raise
             except Exception as err:  # noqa: BLE001 - Deliver any callback error to its waiter.
-                if not future.cancelled():
+                if not future.done():
                     future.set_exception(err)
             finally:
                 self._queue.task_done()
@@ -201,3 +215,16 @@ class MerakiRateLimiter:
         """Return the next sequence number for queue ordering."""
         self._sequence += 1
         return self._sequence
+
+    def _drain_queue(self) -> None:
+        """Cancel any remaining queued futures and discard shutdown sentinels."""
+        while not self._queue.empty():
+            try:
+                _priority, _sequence, payload = self._queue.get_nowait()
+            except asyncio.QueueEmpty:
+                break
+            if payload is not None:
+                _func, _args, _kwargs, future = payload
+                if not future.done():
+                    future.cancel()
+            self._queue.task_done()
