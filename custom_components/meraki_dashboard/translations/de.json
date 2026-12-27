@@ -27,7 +27,7 @@
       },
       "device_selection": {
         "title": "Geräte und Optionen konfigurieren",
-        "description": "Lege fest, welche Meraki-Geräte überwacht werden sollen und wie oft ihre Daten aktualisiert werden.\n\n{device_count} Gerät(e) in deiner Organisation gefunden.",
+        "description": "Lege fest, welche Meraki MT-Sensoren überwacht werden sollen und wie oft ihre Daten aktualisiert werden.\n\n{device_count} Gerät(e) in deiner Organisation gefunden.",
         "data": {
           "name": "Integrationsname",
           "selected_devices": "Spezifische Geräte auswählen",
@@ -38,7 +38,7 @@
         },
         "data_description": {
           "name": "Optional: Individueller Name für diese Integrationsinstanz. Wenn nichts angegeben ist, wird der Name deiner Organisation verwendet.",
-          "selected_devices": "Optional: Wähle bestimmte Geräte zur Überwachung aus. Lasse das Feld leer, um alle Geräte der ausgewählten Typen automatisch zu überwachen und neue Geräte beim Hinzufügen zu entdecken.",
+          "selected_devices": "Optional: Wähle bestimmte MT-Sensoren zur Überwachung aus. Lasse das Feld leer, um alle MT-Sensoren automatisch zu überwachen und neue beim Hinzufügen zu entdecken.",
           "scan_interval": "Wie oft aktualisierte Daten von deinen Geräten abgerufen werden (in Minuten). MT-Sensoren verwenden standardmäßig 0,5 Minuten (30 Sekunden), um die MT15/MT40-Schnellaktualisierung zu unterstützen.",
           "mt_refresh_enabled": "Aktiviert schnelle Sensoraktualisierungen für MT15- und MT40-Umweltsensoren, indem gebündelte Aktualisierungskommandos gesendet werden. Dadurch erhältst du nahezu Echtzeitdaten, statt auf Merakis standardmäßiges 20-Minuten-Intervall zu warten. Verwendet Merakis Action Batches API, um die API-Nutzung zu minimieren. Empfohlen: aktiviert (Standard).",
           "auto_discovery": "Wenn aktiviert, entdeckt und fügt die Integration automatisch neue Geräte hinzu, sobald sie deinen Meraki-Netzwerken hinzugefügt werden. Empfohlen: aktiviert.",
@@ -104,9 +104,9 @@
           "discovery_interval": "Wie häufig in deinen Netzwerken nach neuen Geräten gesucht wird (in Minuten). Standardwert ist 60 Minuten. Niedrigere Werte finden neue Geräte schneller, erhöhen aber die API-Nutzung.",
           "auto_discovery": "Wenn aktiviert, werden neue Geräte automatisch entdeckt und hinzugefügt, sobald sie in deinen Meraki-Netzwerken erscheinen. Empfohlen: aktiviert.",
           "selected_devices": "Optional: Wähle die MT-Sensoren aus, die du überwachen möchtest. Lasse das Feld leer, um alle MT-Sensoren zu überwachen.",
-          "static_data_interval": "Wie häufig organisationsbezogene Informationen wie Lizenzen und Administratordetails aktualisiert werden (in Minuten). Diese Daten ändern sich selten, daher werden längere Intervalle empfohlen. Standard: 240 Minuten (4 Stunden).",
+          "static_data_interval": "Wie häufig organisationsbezogene Informationen aktualisiert werden (in Minuten). Diese Daten ändern sich selten, daher werden längere Intervalle empfohlen. Standard: 240 Minuten (4 Stunden).",
           "semi_static_data_interval": "Wie häufig Netzwerkkonfiguration und Gerätebestand aktualisiert werden (in Minuten). Dazu gehören Netzwerkeinstellungen und Gerätemodelle. Standard: 60 Minuten (1 Stunde).",
-          "dynamic_data_interval": "Wie häufig Echtzeit-Sensorwerte und Gerätemetriken aktualisiert werden (in Minuten). Dazu gehören Temperatur, Luftfeuchtigkeit, Client-Anzahl usw. Standard: 5-10 Minuten je nach Gerätetyp."
+          "dynamic_data_interval": "Wie häufig Echtzeit-Sensorwerte und Gerätemetriken aktualisiert werden (in Minuten). Dazu gehören Temperatur, Luftfeuchtigkeit und andere MT-Metriken. Standard: 5-10 Minuten."
         }
       },
       "api_key": {
@@ -147,7 +147,7 @@
     "error": {
       "invalid_auth": "API-Schlüssel ungültig. Prüfe, ob dein API-Schlüssel korrekt ist und nicht abgelaufen ist. Du kannst in deinem Meraki Dashboard unter Organization > Settings > Dashboard API access einen neuen Schlüssel erstellen.",
       "invalid_permissions": "Dieser API-Schlüssel hat keinen Zugriff auf die konfigurierte Meraki-Organisation. Verwende einen Schlüssel mit Lesezugriff auf diese Organisation.",
-      "cannot_connect": "Verbindung zur Meraki-API fehlgeschlagen. Prüfe deine Internetverbindung und ob die Meraki-API erreichbar ist. Wenn du eine benutzerdefinierte Basis-URL verwendest, stelle sicher, dass sie korrekt ist.",
+      "cannot_connect": "Verbindung zur Meraki-API fehlgeschlagen. Prüfe deine Internetverbindung, stelle sicher, dass die Meraki-API erreichbar ist, und überprüfe die konfigurierte API-Region.",
       "no_organizations": "Für diesen API-Schlüssel wurden keine Organisationen gefunden. Prüfe, ob dein API-Schlüssel einer Meraki-Organisation zugeordnet ist und die nötigen Berechtigungen hat.",
       "unknown": "Beim Verbinden mit der Meraki-API ist ein unerwarteter Fehler aufgetreten. Sieh in den Home-Assistant-Protokollen nach und versuche es erneut."
     },
@@ -241,5 +241,17 @@
       "name": "Alle Geräte entdecken",
       "description": "Sucht in allen Netzwerken nach neuen Geräten"
     }
+  },
+  "common": {
+    "device": "Gerät",
+    "environmental_sensors": "Umweltsensoren",
+    "hub_list_item": "• **{hub_name}** ({device_label}): {device_count} Geräte",
+    "hub_select_option_label": "{hub_name} ({device_label}, {device_count} Geräte)",
+    "hub_selection_done": "Fertig (keine weiteren Netzwerke)",
+    "hub_settings_explanation": "**Netzwerkspezifische Einstellungen:**\n\nNach dem Speichern dieses Bildschirms kannst du für jedes Netzwerk die automatische Erkennung, das Aktualisierungsintervall und das Erkennungsintervall konfigurieren.",
+    "mt_environmental_sensors": "MT - Umweltsensoren",
+    "no_networks_configured": "Noch keine Netzwerke konfiguriert. Netzwerke erscheinen hier nach der Ersteinrichtung.",
+    "unknown_device": "Unbekanntes Gerät",
+    "unknown_network": "Unbekanntes Netzwerk"
   }
 }
