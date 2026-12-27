@@ -1,13 +1,12 @@
 # Meraki Dashboard integration for Home Assistant
 
-[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg?style=flat-square)](https://github.com/hacs/integration)
 [![GitHub Release](https://img.shields.io/github/release/rknightion/meraki-dashboard-ha.svg?style=flat-square)](https://github.com/rknightion/meraki-dashboard-ha/releases)
 [![Tests](https://github.com/rknightion/meraki-dashboard-ha/actions/workflows/tests.yml/badge.svg)](https://github.com/rknightion/meraki-dashboard-ha/actions/workflows/tests.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/rknightion/meraki-dashboard-ha/badge)](https://scorecard.dev/viewer/?uri=github.com/rknightion/meraki-dashboard-ha)
 [![Documentation](https://img.shields.io/badge/docs-m7kni.io-003f40.svg?style=flat-square)](https://m7kni.io/meraki-dashboard-ha/)
 [![Licence](https://img.shields.io/github/license/rknightion/meraki-dashboard-ha.svg?style=flat-square)](LICENSE)
 
-Home Assistant custom integration (installable from the default HACS repository) for **Cisco Meraki MT environmental sensors** via the Meraki Dashboard API. It exposes temperature, humidity, air quality (CO2, PM2.5, PM10, TVOC, NO2, O3, IAQ), noise, water leak, door status, button presses, energy and MT40 power metrics as native Home Assistant devices and entities, with automatic multi-network discovery and optional 30-second fast refresh for MT15 and MT40 sensors.
+Monitor **Cisco Meraki MT environmental sensors** in Home Assistant with **Meraki Dashboard** from the built-in Marketplace. The integration uses the Meraki Dashboard API to expose temperature, humidity, air quality (CO2, PM2.5, PM10, TVOC, NO2, O3, IAQ), noise, water leak, door status, button presses, energy and MT40 power metrics as native Home Assistant devices and entities, with automatic multi-network discovery and optional 30-second fast refresh for MT15 and MT40 sensors.
 
 **Scope:** MT environmental sensors only. If you need Prometheus metrics and Grafana alerting across MR, MS, MX, MV and MT devices, use [meraki-dashboard-exporter](https://github.com/rknightion/meraki-dashboard-exporter) instead - see [When to use this integration](https://m7kni.io/meraki-dashboard-ha/comparison/).
 
@@ -24,22 +23,20 @@ Home Assistant custom integration (installable from the default HACS repository)
 - Cisco Meraki Dashboard account with an organisation-level API key (Profile -> API access)
 - At least one Meraki network with MT environmental sensors
 
-### Install via HACS (recommended)
+<a name="install-via-hacs-recommended"></a>
 
-This integration is in the **default** HACS repository.
-If you are new to HACS, [install and configure HACS](https://www.hacs.xyz/docs/use/download/prerequisites/) first.
+### Install from the Marketplace
 
-[![Open your Home Assistant instance to install the Meraki Dashboard integration from HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=rknightion&repository=meraki-dashboard-ha&category=integration)
+You need administrator access to use the [Marketplace](https://www.home-assistant.io/integrations/marketplace/#installing-a-repository).
+For the release ZIP, see [Manual installation](#manual-installation).
 
-1. Open **HACS** in the Home Assistant sidebar and search for **Meraki Dashboard**.
-2. Open the integration, select **Download**, then restart Home Assistant.
-3. Go to **Settings -> Devices & Services -> Add Integration** and search for **Meraki MT Sensors**.
-4. Enter your Meraki API key (and choose a regional Dashboard base URL if needed).
-5. Select your organisation, optionally narrow to specific MT devices, and confirm your polling intervals.
+1. Open **Settings > Marketplace** and search for **Meraki Dashboard** (`meraki-dashboard-ha`).
+2. Open the integration, select **Install**, check the version and confirm.
+3. Restart Home Assistant if prompted, then [configure Meraki MT Sensors](#configure-in-home-assistant).
 
 ### Manual installation
 
-1. Download the latest `meraki_dashboard.zip` release from [GitHub Releases](https://github.com/rknightion/meraki-dashboard-ha/releases/latest), verify its build provenance or SHA-256 checksum, and extract its contents into `custom_components/meraki_dashboard/` in your Home Assistant configuration directory:
+Download the latest `meraki_dashboard.zip` release from [GitHub Releases](https://github.com/rknightion/meraki-dashboard-ha/releases/latest), verify its build provenance or SHA-256 checksum, and extract its contents into `custom_components/meraki_dashboard/` in your Home Assistant configuration directory.
 
 ```sh
 wget https://github.com/rknightion/meraki-dashboard-ha/releases/latest/download/meraki_dashboard.zip
@@ -49,7 +46,13 @@ unzip meraki_dashboard.zip -d /config/custom_components/meraki_dashboard/
 
 See [Getting started](https://m7kni.io/meraki-dashboard-ha/getting-started/#verify-the-release-archive) for offline bundle (`SHA256SUMS.intoto.jsonl`) and SHA-256 checksum (`SHA256SUMS`) verification commands.
 
-2. Restart Home Assistant and add the integration under **Settings -> Devices & Services**.
+Restart Home Assistant after extracting the files.
+
+### Configure in Home Assistant
+
+1. If setup did not open automatically, go to **Settings > Devices & services > Add integration** and search for **Meraki MT Sensors**.
+2. Enter your Meraki API key and choose the API region for your Dashboard.
+3. Select your organisation, optionally narrow the selection to specific MT devices and confirm your polling intervals.
 
 ## Architecture
 
