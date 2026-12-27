@@ -67,9 +67,27 @@ gen:
 gen-check:
     uv run --locked python scripts/generate_docs.py --check
 
+# Run the CI docs check (page kinds, links and docs.toml navigation) using the pin in .github/workflows/tests.yml.
+[group('check')]
+[no-exit-message]
+docs-check:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    pin="$(sed -nE "s|^[[:space:]]*(-[[:space:]]*)?uses:[[:space:]]*['\"]?rknightion/[.]github/[.]github/actions/docs-check@([0-9A-Za-z._-]+).*|\2|p" .github/workflows/tests.yml | head -n1 || true)"
+    if [ -z "$pin" ]; then
+        echo "docs-check: no docs-check pin found in .github/workflows/tests.yml" >&2
+        exit 1
+    fi
+    (
+        cache_dir="${UV_CACHE_DIR:-}"
+        for name in "${!UV_@}"; do unset "$name"; done
+        if [ -n "$cache_dir" ]; then export UV_CACHE_DIR="$cache_dir"; fi
+        exec uv run --no-config --quiet "https://raw.githubusercontent.com/rknightion/.github/${pin}/.github/actions/docs-check/docs_check.py"
+    )
+
 # Run the complete local gate.
 [group('check')]
-check: fmt-check lint typecheck test test-tools gen-check
+check: fmt-check lint typecheck test test-tools gen-check docs-check
 
 # Run dependency and static-security scans.
 [group('check')]

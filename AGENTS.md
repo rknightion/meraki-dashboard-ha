@@ -47,9 +47,13 @@ decision to widen scope.
 
 ## Task interface
 
-`just check` is the gate and must pass before a commit. CI runs the same checks in separate jobs,
-including the read-only check for generated entity documentation. It also runs security and Home
-Assistant validation workflows.
+`just check` (`fmt-check`, `lint`, `typecheck`, `test`, `test-tools`, `gen-check`, `docs-check`) is
+the local gate and must pass before a commit. `docs-check` is included in `just check` because this
+repository already requires `uv`; it checks page kinds, links and `docs.toml` navigation using the
+`docs-check` pin in `.github/workflows/tests.yml` (and can also be run on its own with
+`just docs-check`). CI runs these checks in separate jobs (`lint-and-scan` and `pytest`) alongside
+pull-request security and metadata checks (`privacy-sweep`, `zizmor`, `pr-metadata`) and main-branch
+Home Assistant validation (`validate`).
 
 - Run `just` with stdin from `/dev/null`.
 - If a task you need has no recipe, add one with a `#` doc comment and a `[group(...)]` rather than
