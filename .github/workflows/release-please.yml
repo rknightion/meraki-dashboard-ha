@@ -12,6 +12,7 @@ on:
       - ".renovaterc"
       - ".renovaterc.json"
       - ".renovaterc.json5"
+  workflow_dispatch: {}
 
 concurrency:
   group: release-please-${{ github.ref }}
