@@ -858,7 +858,7 @@ async def test_dynamic_mt_discovery_on_existing_and_empty_networks(
                     entity_registry.async_get_entity_id(
                         Platform.SENSOR,
                         DOMAIN,
-                        f"{entry.entry_id}_{empty_hub.hub_name}_{ORG_SENSOR_DEVICE_COUNT}",
+                        f"{entry.entry_id}_{empty_hub.network_id}_{empty_hub.device_type}_{ORG_SENSOR_DEVICE_COUNT}",
                     )
                     is not None
                 )
