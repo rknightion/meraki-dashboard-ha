@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, cast
 
@@ -312,6 +312,7 @@ class MerakiNetworkHub:
         initial_devices: list[MerakiDeviceData] | None = None,
         manual: bool = False,
         invalidate_readings_cache: bool = True,
+        inventory: Mapping[str, list[MerakiDeviceData]] | None = None,
     ) -> None:
         """Discover devices, skipping the per-network cache for a manual request."""
         # Check if discovery is needed to avoid redundant API calls
@@ -361,7 +362,8 @@ class MerakiNetworkHub:
                 all_devices = cached_devices
             else:
                 if initial_devices is None:
-                    inventory = await self.organization_hub.async_get_sensor_inventory()
+                    if inventory is None:
+                        inventory = await self.organization_hub.async_get_sensor_inventory()
                     initial_devices = inventory.get(self.network_id, [])
 
                 # Do not enrich the shared snapshot in place.

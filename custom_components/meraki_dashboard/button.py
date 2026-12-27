@@ -235,15 +235,20 @@ class MerakiDiscoverDevicesButton(MerakiButtonEntity):
                 _LOGGER.warning("No network hubs found for device discovery")
                 return
 
+            if is_real_org_hub and not self.org_hub.should_discover_inventory():
+                _LOGGER.debug(
+                    "Manual device discovery skipped: discovery throttle (%ds) is active",
+                    MIN_DISCOVERY_INTERVAL_SECONDS,
+                )
+                return
+
             eligible_hubs = [
                 hub
                 for hub in existing_hubs
                 if not isinstance(hub, MerakiNetworkHub) or hub._should_discover_devices()
             ]
-            can_refresh_inventory = is_real_org_hub and self.org_hub.should_discover_inventory()
-            can_discover_untracked = has_untracked and can_refresh_inventory
 
-            if not eligible_hubs and not can_discover_untracked:
+            if not eligible_hubs and not has_untracked:
                 _LOGGER.debug(
                     "Manual device discovery skipped: discovery throttle (%ds) is active",
                     MIN_DISCOVERY_INTERVAL_SECONDS,
@@ -252,9 +257,7 @@ class MerakiDiscoverDevicesButton(MerakiButtonEntity):
 
             inventory = None
             if is_real_org_hub:
-                inventory = await self.org_hub.async_get_sensor_inventory(
-                    refresh=can_refresh_inventory
-                )
+                inventory = await self.org_hub.async_get_sensor_inventory(refresh=True)
 
             if not self._is_entry_active():
                 return
@@ -266,13 +269,16 @@ class MerakiDiscoverDevicesButton(MerakiButtonEntity):
             for network_hub in eligible_hubs:
                 if not self._is_entry_active():
                     return
-                await network_hub._async_discover_devices(
-                    manual=True,
-                    invalidate_readings_cache=False,
-                )
+                discover_kwargs: dict[str, Any] = {
+                    "manual": True,
+                    "invalidate_readings_cache": False,
+                }
+                if inventory is not None and isinstance(network_hub, MerakiNetworkHub):
+                    discover_kwargs["inventory"] = inventory
+                await network_hub._async_discover_devices(**discover_kwargs)
                 discovery_count += 1
 
-            if can_discover_untracked and self._is_entry_active():
+            if has_untracked and self._is_entry_active():
                 all_hubs = await self.org_hub.async_create_network_hubs(
                     refresh=False,
                     devices_by_network=inventory,
