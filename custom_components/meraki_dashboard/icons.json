@@ -7,9 +7,6 @@
       "battery": {
         "default": "mdi:battery"
       },
-      "button": {
-        "default": "mdi:gesture-tap-button"
-      },
       "co2": {
         "default": "mdi:molecule-co2"
       },

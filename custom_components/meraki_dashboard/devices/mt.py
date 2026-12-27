@@ -33,7 +33,6 @@ from ..const import (
     MT_READING_MAX_AGE_SECONDS,
     MT_SENSOR_APPARENT_POWER,
     MT_SENSOR_BATTERY,
-    MT_SENSOR_BUTTON,
     MT_SENSOR_CO2,
     MT_SENSOR_CURRENT,
     MT_SENSOR_FREQUENCY,
@@ -76,11 +75,6 @@ MT_SENSOR_DESCRIPTIONS: dict[str, SensorEntityDescription] = {
         device_class=SensorDeviceClass.BATTERY,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=PERCENTAGE,
-    ),
-    MT_SENSOR_BUTTON: SensorEntityDescription(
-        key=MT_SENSOR_BUTTON,
-        name="Button",
-        icon="mdi:gesture-tap-button",
     ),
     MT_SENSOR_CO2: SensorEntityDescription(
         key=MT_SENSOR_CO2,
@@ -281,8 +275,8 @@ class MerakiMTSensor(MerakiSensorEntity):
 
         readings = device_data.get("readings", [])
         key = self.entity_description.key
-        # Event readings and gateway diagnostics have different lifecycles.
-        if key in (MT_SENSOR_BUTTON, MT_SENSOR_SIGNAL_STRENGTH, MT_SENSOR_LAST_SEEN):
+        # Gateway diagnostics have a different lifecycle from periodic measurements.
+        if key in (MT_SENSOR_SIGNAL_STRENGTH, MT_SENSOR_LAST_SEEN):
             return len(readings) > 0
 
         # The latest-reading endpoint can return an old value for one metric

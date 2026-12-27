@@ -25,28 +25,27 @@ The integration supports the following Meraki device types:
 
 MT devices provide environmental monitoring capabilities:
 
-| Name | Key | Device Class | Unit | State Class | Category | Icon | Precision |
-|----------|----------|----------|----------|----------|----------|----------|----------|
-| Apparent Power | apparentPower | APPARENT_POWER | VA | MEASUREMENT | - | - | - |
-| Battery | battery | BATTERY | % | MEASUREMENT | - | - | - |
-| Button | button | - | - | - | - | mdi:gesture-tap-button | - |
-| CO2 | co2 | CO2 | ppm | MEASUREMENT | - | - | - |
-| Current | current | CURRENT | A | MEASUREMENT | - | - | 2 |
-| Frequency | frequency | FREQUENCY | Hz | MEASUREMENT | - | - | 2 |
-| Humidity | humidity | HUMIDITY | % | MEASUREMENT | - | - | 1 |
-| Indoor Air Quality | indoorAirQuality | AQI | - | MEASUREMENT | - | - | - |
-| Last Seen | lastSeen | TIMESTAMP | - | - | DIAGNOSTIC | - | - |
-| NO2 | no2 | NITROGEN_DIOXIDE | μg/m³ | MEASUREMENT | - | - | - |
-| Noise | noise | SOUND_PRESSURE | dB | MEASUREMENT | - | - | - |
-| Ozone | o3 | OZONE | μg/m³ | MEASUREMENT | - | - | - |
-| PM10 | pm10 | PM10 | μg/m³ | MEASUREMENT | - | - | - |
-| PM2.5 | pm25 | PM25 | μg/m³ | MEASUREMENT | - | - | - |
-| Power Factor | powerFactor | POWER_FACTOR | - | MEASUREMENT | - | - | 3 |
-| Real Power | realPower | POWER | W | MEASUREMENT | - | - | - |
-| Signal Strength | signalStrength | SIGNAL_STRENGTH | SIGNAL_STRENGTH_DECIBELS_MILLIWATT | MEASUREMENT | DIAGNOSTIC | - | - |
-| TVOC | tvoc | VOLATILE_ORGANIC_COMPOUNDS | μg/m³ | MEASUREMENT | - | - | 0 |
-| Temperature | temperature | TEMPERATURE | °C | MEASUREMENT | - | - | 1 |
-| Voltage | voltage | VOLTAGE | V | MEASUREMENT | - | - | 1 |
+| Name | Key | Device Class | Unit | State Class | Category | Precision |
+|----------|----------|----------|----------|----------|----------|----------|
+| Apparent Power | apparentPower | APPARENT_POWER | VA | MEASUREMENT | - | - |
+| Battery | battery | BATTERY | % | MEASUREMENT | - | - |
+| CO2 | co2 | CO2 | ppm | MEASUREMENT | - | - |
+| Current | current | CURRENT | A | MEASUREMENT | - | 2 |
+| Frequency | frequency | FREQUENCY | Hz | MEASUREMENT | - | 2 |
+| Humidity | humidity | HUMIDITY | % | MEASUREMENT | - | 1 |
+| Indoor Air Quality | indoorAirQuality | AQI | - | MEASUREMENT | - | - |
+| Last Seen | lastSeen | TIMESTAMP | - | - | DIAGNOSTIC | - |
+| NO2 | no2 | NITROGEN_DIOXIDE | μg/m³ | MEASUREMENT | - | - |
+| Noise | noise | SOUND_PRESSURE | dB | MEASUREMENT | - | - |
+| Ozone | o3 | OZONE | μg/m³ | MEASUREMENT | - | - |
+| PM10 | pm10 | PM10 | μg/m³ | MEASUREMENT | - | - |
+| PM2.5 | pm25 | PM25 | μg/m³ | MEASUREMENT | - | - |
+| Power Factor | powerFactor | POWER_FACTOR | - | MEASUREMENT | - | 3 |
+| Real Power | realPower | POWER | W | MEASUREMENT | - | - |
+| Signal Strength | signalStrength | SIGNAL_STRENGTH | SIGNAL_STRENGTH_DECIBELS_MILLIWATT | MEASUREMENT | DIAGNOSTIC | - |
+| TVOC | tvoc | VOLATILE_ORGANIC_COMPOUNDS | μg/m³ | MEASUREMENT | - | 0 |
+| Temperature | temperature | TEMPERATURE | °C | MEASUREMENT | - | 1 |
+| Voltage | voltage | VOLTAGE | V | MEASUREMENT | - | 1 |
 
 
 ### MT Energy Sensors
@@ -130,6 +129,8 @@ These sensors provide per-network hub diagnostic information:
 
 ## Events
 
+The `button_press` (**Button press**) `event` entity replaces the removed MT `button` sensor.
+
 See [MT30 button press automations](device-support.md#mt30-button-press-automations) for how to use these events.
 
 | Key | Device Class | Event Types |
@@ -152,7 +153,7 @@ Totals by platform:
 
 | Platform | Count |
 |----------|----------|
-| Sensors | 40 |
+| Sensors | 39 |
 | Binary Sensors | 5 |
 | Buttons | 2 |
 | Events | 1 |
@@ -162,7 +163,7 @@ Totals by device type:
 
 | Device Type | Sensors | Binary Sensors | Events | Switches | Total |
 |----------|----------|----------|----------|----------|----------|
-| MT | 22 | 5 | 1 | 1 | 29 |
+| MT | 21 | 5 | 1 | 1 | 28 |
 | MR | 0 | 0 | 0 | 0 | 0 |
 | MS | 0 | 0 | 0 | 0 | 0 |
 | MV | 0 | 0 | 0 | 0 | 0 |
@@ -179,7 +180,7 @@ Breakdown by description dictionary:
 |----------|----------|
 | MT_ALERT_PROFILE_SENSOR_DESCRIPTIONS | 1 |
 | MT_ENERGY_SENSOR_DESCRIPTIONS | 1 |
-| MT_SENSOR_DESCRIPTIONS | 20 |
+| MT_SENSOR_DESCRIPTIONS | 19 |
 | NETWORK_HUB_SENSOR_DESCRIPTIONS | 1 |
 | ORG_HUB_SENSOR_DESCRIPTIONS | 17 |
 | MT_ALERT_PROFILE_BINARY_SENSOR_DESCRIPTIONS | 1 |
