@@ -144,6 +144,79 @@ class EntityFactory:
         return f"{device_type}_{entity_type}" in cls._registry
 
 
+_MT_SENSOR_METRICS: tuple[str, ...] = (
+    MT_SENSOR_TEMPERATURE,
+    MT_SENSOR_HUMIDITY,
+    MT_SENSOR_CO2,
+    MT_SENSOR_TVOC,
+    MT_SENSOR_PM25,
+    MT_SENSOR_NO2,
+    MT_SENSOR_O3,
+    MT_SENSOR_PM10,
+    MT_SENSOR_NOISE,
+    MT_SENSOR_INDOOR_AIR_QUALITY,
+    MT_SENSOR_BATTERY,
+    MT_SENSOR_POWER_FACTOR,
+    MT_SENSOR_REAL_POWER,
+    MT_SENSOR_VOLTAGE,
+    MT_SENSOR_CURRENT,
+    MT_SENSOR_FREQUENCY,
+    MT_SENSOR_APPARENT_POWER,
+    MT_SENSOR_SIGNAL_STRENGTH,
+    MT_SENSOR_LAST_SEEN,
+)
+
+_MT_BINARY_SENSOR_METRICS: tuple[str, ...] = (
+    MT_SENSOR_WATER,
+    MT_SENSOR_DOOR,
+)
+
+
+def _make_mt_sensor_creator(metric: str) -> Callable[..., Entity]:
+    """Build a lazy-importing entity creator for an MT sensor metric."""
+
+    def _create_mt_sensor(
+        coordinator: MerakiSensorCoordinator,
+        device: dict[str, Any],
+        config_entry_id: str,
+        network_hub: Any = None,
+    ) -> Entity:
+        from ..devices.mt import MerakiMTSensor
+        from ..sensor import MT_SENSOR_DESCRIPTIONS
+
+        return MerakiMTSensor(
+            coordinator,
+            device,
+            MT_SENSOR_DESCRIPTIONS[metric],
+            config_entry_id,
+            network_hub,
+        )
+
+    return _create_mt_sensor
+
+
+def _make_mt_binary_sensor_creator(metric: str) -> Callable[..., Entity]:
+    """Build a lazy-importing entity creator for an MT binary sensor metric."""
+
+    def _create_mt_binary_sensor(
+        coordinator: MerakiSensorCoordinator,
+        device: dict[str, Any],
+        config_entry_id: str,
+        network_hub: Any = None,
+    ) -> Entity:
+        from ..binary_sensor import MT_BINARY_SENSOR_DESCRIPTIONS, MerakiMTBinarySensor
+
+        return MerakiMTBinarySensor(
+            coordinator,
+            device,
+            MT_BINARY_SENSOR_DESCRIPTIONS[metric],
+            config_entry_id,
+            network_hub,
+        )
+
+    return _create_mt_binary_sensor
+
+
 # Import and register all entity types (using lazy imports to avoid circular imports)
 def _register_mt_entities():
     """Register MT (Environmental) sensor entities."""
@@ -178,298 +251,11 @@ def _register_mt_entities():
             network_hub,
         )
 
-    # Temperature sensor
-    @EntityFactory.register(SENSOR_TYPE_MT, MT_SENSOR_TEMPERATURE)
-    def create_mt_temperature(coordinator, device, config_entry_id, network_hub=None):
-        from ..devices.mt import MerakiMTSensor
-        from ..sensor import MT_SENSOR_DESCRIPTIONS
+    for metric in _MT_SENSOR_METRICS:
+        EntityFactory.register(SENSOR_TYPE_MT, metric)(_make_mt_sensor_creator(metric))
 
-        return MerakiMTSensor(
-            coordinator,
-            device,
-            MT_SENSOR_DESCRIPTIONS["temperature"],
-            config_entry_id,
-            network_hub,
-        )
-
-    # Humidity sensor
-    @EntityFactory.register(SENSOR_TYPE_MT, MT_SENSOR_HUMIDITY)
-    def create_mt_humidity(coordinator, device, config_entry_id, network_hub=None):
-        from ..devices.mt import MerakiMTSensor
-        from ..sensor import MT_SENSOR_DESCRIPTIONS
-
-        return MerakiMTSensor(
-            coordinator,
-            device,
-            MT_SENSOR_DESCRIPTIONS["humidity"],
-            config_entry_id,
-            network_hub,
-        )
-
-    # CO2 sensor
-    @EntityFactory.register(SENSOR_TYPE_MT, MT_SENSOR_CO2)
-    def create_mt_co2(coordinator, device, config_entry_id, network_hub=None):
-        from ..devices.mt import MerakiMTSensor
-        from ..sensor import MT_SENSOR_DESCRIPTIONS
-
-        return MerakiMTSensor(
-            coordinator,
-            device,
-            MT_SENSOR_DESCRIPTIONS["co2"],
-            config_entry_id,
-            network_hub,
-        )
-
-    # TVOC sensor
-    @EntityFactory.register(SENSOR_TYPE_MT, MT_SENSOR_TVOC)
-    def create_mt_tvoc(coordinator, device, config_entry_id, network_hub=None):
-        from ..devices.mt import MerakiMTSensor
-        from ..sensor import MT_SENSOR_DESCRIPTIONS
-
-        return MerakiMTSensor(
-            coordinator,
-            device,
-            MT_SENSOR_DESCRIPTIONS["tvoc"],
-            config_entry_id,
-            network_hub,
-        )
-
-    # PM2.5 sensor
-    @EntityFactory.register(SENSOR_TYPE_MT, MT_SENSOR_PM25)
-    def create_mt_pm25(coordinator, device, config_entry_id, network_hub=None):
-        from ..devices.mt import MerakiMTSensor
-        from ..sensor import MT_SENSOR_DESCRIPTIONS
-
-        return MerakiMTSensor(
-            coordinator,
-            device,
-            MT_SENSOR_DESCRIPTIONS["pm25"],
-            config_entry_id,
-            network_hub,
-        )
-
-    # NO2 sensor
-    @EntityFactory.register(SENSOR_TYPE_MT, MT_SENSOR_NO2)
-    def create_mt_no2(coordinator, device, config_entry_id, network_hub=None):
-        from ..devices.mt import MerakiMTSensor
-        from ..sensor import MT_SENSOR_DESCRIPTIONS
-
-        return MerakiMTSensor(
-            coordinator,
-            device,
-            MT_SENSOR_DESCRIPTIONS["no2"],
-            config_entry_id,
-            network_hub,
-        )
-
-    # Ozone sensor
-    @EntityFactory.register(SENSOR_TYPE_MT, MT_SENSOR_O3)
-    def create_mt_o3(coordinator, device, config_entry_id, network_hub=None):
-        from ..devices.mt import MerakiMTSensor
-        from ..sensor import MT_SENSOR_DESCRIPTIONS
-
-        return MerakiMTSensor(
-            coordinator,
-            device,
-            MT_SENSOR_DESCRIPTIONS["o3"],
-            config_entry_id,
-            network_hub,
-        )
-
-    # PM10 sensor
-    @EntityFactory.register(SENSOR_TYPE_MT, MT_SENSOR_PM10)
-    def create_mt_pm10(coordinator, device, config_entry_id, network_hub=None):
-        from ..devices.mt import MerakiMTSensor
-        from ..sensor import MT_SENSOR_DESCRIPTIONS
-
-        return MerakiMTSensor(
-            coordinator,
-            device,
-            MT_SENSOR_DESCRIPTIONS["pm10"],
-            config_entry_id,
-            network_hub,
-        )
-
-    # Noise sensor
-    @EntityFactory.register(SENSOR_TYPE_MT, MT_SENSOR_NOISE)
-    def create_mt_noise(coordinator, device, config_entry_id, network_hub=None):
-        from ..devices.mt import MerakiMTSensor
-        from ..sensor import MT_SENSOR_DESCRIPTIONS
-
-        return MerakiMTSensor(
-            coordinator,
-            device,
-            MT_SENSOR_DESCRIPTIONS["noise"],
-            config_entry_id,
-            network_hub,
-        )
-
-    # Indoor Air Quality sensor
-    @EntityFactory.register(SENSOR_TYPE_MT, MT_SENSOR_INDOOR_AIR_QUALITY)
-    def create_mt_iaq(coordinator, device, config_entry_id, network_hub=None):
-        from ..devices.mt import MerakiMTSensor
-        from ..sensor import MT_SENSOR_DESCRIPTIONS
-
-        return MerakiMTSensor(
-            coordinator,
-            device,
-            MT_SENSOR_DESCRIPTIONS["indoorAirQuality"],
-            config_entry_id,
-            network_hub,
-        )
-
-    # Battery sensor
-    @EntityFactory.register(SENSOR_TYPE_MT, MT_SENSOR_BATTERY)
-    def create_mt_battery(coordinator, device, config_entry_id, network_hub=None):
-        from ..devices.mt import MerakiMTSensor
-        from ..sensor import MT_SENSOR_DESCRIPTIONS
-
-        return MerakiMTSensor(
-            coordinator,
-            device,
-            MT_SENSOR_DESCRIPTIONS["battery"],
-            config_entry_id,
-            network_hub,
-        )
-
-    # Binary sensors for MT devices
-    @EntityFactory.register(SENSOR_TYPE_MT, MT_SENSOR_WATER)
-    def create_mt_water_binary(coordinator, device, config_entry_id, network_hub=None):
-        from ..binary_sensor import MT_BINARY_SENSOR_DESCRIPTIONS, MerakiMTBinarySensor
-
-        return MerakiMTBinarySensor(
-            coordinator,
-            device,
-            MT_BINARY_SENSOR_DESCRIPTIONS["water"],
-            config_entry_id,
-            network_hub,
-        )
-
-    @EntityFactory.register(SENSOR_TYPE_MT, MT_SENSOR_DOOR)
-    def create_mt_door_binary(coordinator, device, config_entry_id, network_hub=None):
-        from ..binary_sensor import MT_BINARY_SENSOR_DESCRIPTIONS, MerakiMTBinarySensor
-
-        return MerakiMTBinarySensor(
-            coordinator,
-            device,
-            MT_BINARY_SENSOR_DESCRIPTIONS["door"],
-            config_entry_id,
-            network_hub,
-        )
-
-    # Power Factor sensor
-    @EntityFactory.register(SENSOR_TYPE_MT, MT_SENSOR_POWER_FACTOR)
-    def create_mt_power_factor(coordinator, device, config_entry_id, network_hub=None):
-        from ..devices.mt import MerakiMTSensor
-        from ..sensor import MT_SENSOR_DESCRIPTIONS
-
-        return MerakiMTSensor(
-            coordinator,
-            device,
-            MT_SENSOR_DESCRIPTIONS["powerFactor"],
-            config_entry_id,
-            network_hub,
-        )
-
-    # Real Power sensor
-    @EntityFactory.register(SENSOR_TYPE_MT, MT_SENSOR_REAL_POWER)
-    def create_mt_real_power(coordinator, device, config_entry_id, network_hub=None):
-        from ..devices.mt import MerakiMTSensor
-        from ..sensor import MT_SENSOR_DESCRIPTIONS
-
-        return MerakiMTSensor(
-            coordinator,
-            device,
-            MT_SENSOR_DESCRIPTIONS["realPower"],
-            config_entry_id,
-            network_hub,
-        )
-
-    # Voltage sensor
-    @EntityFactory.register(SENSOR_TYPE_MT, MT_SENSOR_VOLTAGE)
-    def create_mt_voltage(coordinator, device, config_entry_id, network_hub=None):
-        from ..devices.mt import MerakiMTSensor
-        from ..sensor import MT_SENSOR_DESCRIPTIONS
-
-        return MerakiMTSensor(
-            coordinator,
-            device,
-            MT_SENSOR_DESCRIPTIONS["voltage"],
-            config_entry_id,
-            network_hub,
-        )
-
-    # Current sensor
-    @EntityFactory.register(SENSOR_TYPE_MT, MT_SENSOR_CURRENT)
-    def create_mt_current(coordinator, device, config_entry_id, network_hub=None):
-        from ..devices.mt import MerakiMTSensor
-        from ..sensor import MT_SENSOR_DESCRIPTIONS
-
-        return MerakiMTSensor(
-            coordinator,
-            device,
-            MT_SENSOR_DESCRIPTIONS["current"],
-            config_entry_id,
-            network_hub,
-        )
-
-    # Frequency sensor
-    @EntityFactory.register(SENSOR_TYPE_MT, MT_SENSOR_FREQUENCY)
-    def create_mt_frequency(coordinator, device, config_entry_id, network_hub=None):
-        from ..devices.mt import MerakiMTSensor
-        from ..sensor import MT_SENSOR_DESCRIPTIONS
-
-        return MerakiMTSensor(
-            coordinator,
-            device,
-            MT_SENSOR_DESCRIPTIONS["frequency"],
-            config_entry_id,
-            network_hub,
-        )
-
-    # Apparent Power sensor
-    @EntityFactory.register(SENSOR_TYPE_MT, MT_SENSOR_APPARENT_POWER)
-    def create_mt_apparent_power(coordinator, device, config_entry_id, network_hub=None):
-        from ..devices.mt import MerakiMTSensor
-        from ..sensor import MT_SENSOR_DESCRIPTIONS
-
-        return MerakiMTSensor(
-            coordinator,
-            device,
-            MT_SENSOR_DESCRIPTIONS["apparentPower"],
-            config_entry_id,
-            network_hub,
-        )
-
-    # Signal Strength (RSSI) sensor - from the org-wide gateway-connections fetch
-    # (Lane C), merged onto MTDeviceData. Description lives in devices/mt.py
-    # (Lane C-owned); this only registers the factory entry.
-    @EntityFactory.register(SENSOR_TYPE_MT, MT_SENSOR_SIGNAL_STRENGTH)
-    def create_mt_signal_strength(coordinator, device, config_entry_id, network_hub=None):
-        from ..devices.mt import MerakiMTSensor
-        from ..sensor import MT_SENSOR_DESCRIPTIONS
-
-        return MerakiMTSensor(
-            coordinator,
-            device,
-            MT_SENSOR_DESCRIPTIONS[MT_SENSOR_SIGNAL_STRENGTH],
-            config_entry_id,
-            network_hub,
-        )
-
-    # Last Seen (gateway connection last-connected timestamp) sensor
-    @EntityFactory.register(SENSOR_TYPE_MT, MT_SENSOR_LAST_SEEN)
-    def create_mt_last_seen(coordinator, device, config_entry_id, network_hub=None):
-        from ..devices.mt import MerakiMTSensor
-        from ..sensor import MT_SENSOR_DESCRIPTIONS
-
-        return MerakiMTSensor(
-            coordinator,
-            device,
-            MT_SENSOR_DESCRIPTIONS[MT_SENSOR_LAST_SEEN],
-            config_entry_id,
-            network_hub,
-        )
+    for metric in _MT_BINARY_SENSOR_METRICS:
+        EntityFactory.register(SENSOR_TYPE_MT, metric)(_make_mt_binary_sensor_creator(metric))
 
 
 def _create_assurance_alert_entity(hub: Any, description: Any, entry_id: str) -> Entity:
