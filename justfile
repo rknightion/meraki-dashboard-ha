@@ -94,7 +94,7 @@ refresh-meraki-spec:
 build:
     rm -rf dist
     mkdir -p dist
-    cd custom_components && zip -r ../dist/meraki_dashboard.zip meraki_dashboard/ -x "*.pyc" "*/__pycache__/*" "*/.DS_Store"
+    cd custom_components/meraki_dashboard && zip -r ../../dist/meraki_dashboard.zip ./ -x "*.pyc" "__pycache__/*" "*/__pycache__/*" ".DS_Store" "*/.DS_Store"
     @echo "Package created: dist/meraki_dashboard.zip"
 
 # Remove reproducible build artifacts and caches.
