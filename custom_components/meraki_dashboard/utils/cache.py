@@ -13,19 +13,28 @@ _API_CACHE: dict[str, dict[str, Any]] = {}
 _CACHE_TTL = 300  # 5 minutes default TTL
 
 
-def cache_api_response(key: str, response: Any, ttl: int = _CACHE_TTL) -> None:
-    """Cache an API response with TTL.
+def cache_api_response(
+    key: str,
+    response: Any,
+    ttl: float = _CACHE_TTL,
+    *,
+    expires_at: float | None = None,
+) -> None:
+    """Cache an API response with TTL or an explicit UTC expiry timestamp.
 
     Args:
         key: Cache key
         response: Response data to cache (can be dict, list, etc.)
-        ttl: Time to live in seconds
+        ttl: Time to live in seconds when ``expires_at`` is omitted
+        expires_at: Optional UTC epoch timestamp when the entry expires
     """
+    now = datetime.now(UTC).timestamp()
+    expiry = expires_at if expires_at is not None else now + ttl
     _API_CACHE[key] = {
         "data": response,
-        "expires": datetime.now(UTC).timestamp() + ttl,
+        "expires": expiry,
     }
-    _LOGGER.debug("Cached API response for key: %s (TTL: %ds)", key, ttl)
+    _LOGGER.debug("Cached API response for key: %s (TTL: %.1fs)", key, max(0.0, expiry - now))
 
 
 def get_cached_api_response(key: str) -> Any | None:
@@ -41,7 +50,7 @@ def get_cached_api_response(key: str) -> Any | None:
         return None
 
     cache_entry = _API_CACHE[key]
-    if datetime.now(UTC).timestamp() > cache_entry["expires"]:
+    if datetime.now(UTC).timestamp() >= cache_entry["expires"]:
         # Cache expired
         del _API_CACHE[key]
         _LOGGER.debug("Cache expired for key: %s", key)
@@ -76,7 +85,7 @@ def invalidate_api_cache(key: str) -> bool:
 def cleanup_expired_cache() -> None:
     """Remove expired entries from cache."""
     current_time = datetime.now(UTC).timestamp()
-    expired_keys = [key for key, entry in _API_CACHE.items() if current_time > entry["expires"]]
+    expired_keys = [key for key, entry in _API_CACHE.items() if current_time >= entry["expires"]]
 
     for key in expired_keys:
         del _API_CACHE[key]
