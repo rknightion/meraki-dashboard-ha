@@ -27,27 +27,21 @@ are unsupported and the integration may fail to load.
 
 ## Installation
 
-### Installing via HACS (Recommended)
+### Marketplace installation
 
-The Meraki Dashboard integration is available in the **default HACS repository**. This is the easiest way to install and keep the integration updated—no custom repositories needed.
+Meraki Dashboard is in the built-in [Marketplace](https://www.home-assistant.io/integrations/marketplace/#installing-a-repository)
+catalogue. You need Home Assistant administrator access to install it.
+{ #installing-via-hacs-recommended }
 
-**Prerequisite:** HACS must be installed and configured in your Home Assistant instance.
+1. Open **Settings > Marketplace**. On first use, read the community software warning
+   and accept it if you want to proceed.
+2. Search for **Meraki Dashboard** and open the `meraki-dashboard-ha` repository.
+3. Select **Install**, check the version and select **Install** again.
+4. Restart Home Assistant if prompted, then [configure Meraki MT Sensors](#configuration).
 
-**Steps:**
-
-1. Open HACS in your Home Assistant interface
-2. Click on "Integrations"
-3. Click the "+ Explore & Download Repositories" button
-4. Search for "Meraki Dashboard"
-5. Click on the integration
-6. Click "Download"
-7. Restart Home Assistant
-
-[![Open your Home Assistant instance to install the Meraki Dashboard integration from HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=rknightion&repository=meraki-dashboard-ha&category=integration)
+Marketplace updates appear under **Settings > Updates**.
 
 ### Manual Installation
-
-If you prefer to install manually or HACS is not available:
 
 1. Download `meraki_dashboard.zip` from the [latest GitHub release](https://github.com/rknightion/meraki-dashboard-ha/releases/latest)
 2. Verify its build provenance or SHA-256 checksum (see below)
@@ -101,9 +95,9 @@ sha256sum -c SHA256SUMS
    - Generate a new API key
 
 2. **Configure the Integration**:
-   - In Home Assistant, go to Settings → Devices & Services
-   - Click "Add Integration" and search for "Meraki MT Sensors"
-   - Enter your API key and choose your API region if it differs from the default
+   - If setup did not open automatically, go to **Settings > Devices & services > Add integration**
+     and search for **Meraki MT Sensors**.
+   - Enter your API key and choose your API region if it differs from the default.
 
 ### Organisation and sensor selection
 

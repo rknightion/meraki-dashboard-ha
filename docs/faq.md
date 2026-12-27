@@ -55,13 +55,12 @@ No, this integration requires **Meraki Dashboard** (enterprise/business Meraki),
 
 ### Why can't I find the integration in Home Assistant?
 
-The integration ships in the **default HACS repository**:
-1. Install and configure HACS if you haven't already
-2. Open HACS → Integrations
-3. Click "+ Explore & Download Repositories"
-4. Search for "Meraki Dashboard" (no custom repo needed)
-5. Download the integration and restart Home Assistant
-6. Add the integration through Settings → Devices & Services
+The name depends on where you search.
+
+- In **Settings > Marketplace**, search for **Meraki Dashboard** or `meraki-dashboard-ha`.
+  Only administrators can open the [Marketplace](getting-started.md#marketplace-installation).
+- After installation, restart Home Assistant if prompted. If setup did not open, go to
+  **Settings > Devices & services > Add integration** and search for **Meraki MT Sensors**.
 
 ### I get "Invalid API Key" errors
 
@@ -100,7 +99,7 @@ Try these steps:
 ### Can I configure different intervals for each hub?
 
 Yes! You can set **individual hub intervals**:
-1. Go to Settings → Devices & Services → Meraki Dashboard → Configure
+1. Under **Settings > Devices & services**, open **Meraki MT Sensors** and select **Configure**.
 2. Set **per-hub scan intervals** (in seconds)
 3. Set **per-hub discovery intervals** (in minutes)
 
@@ -137,7 +136,8 @@ it. MT15/MT40 fast refresh does not send refresh commands to MT20 or MT30 device
 
 ### Can I change update intervals after setup?
 
-Yes! Go to Settings → Devices & Services → Meraki Dashboard → Configure to adjust:
+Under **Settings > Devices & services**, open **Meraki MT Sensors** and select **Configure**.
+
 - **Per-hub scan intervals**: How often each hub fetches data
 - **Per-hub discovery intervals**: How often each hub scans for new devices
 - **Organization-wide settings**: Fallback intervals for new hubs
