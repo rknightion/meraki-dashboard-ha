@@ -15,7 +15,11 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
 from .config.migration import async_migrate_config_entry
-from .config.schemas import MerakiConfigSchema
+from .config.schemas import (
+    MerakiConfigSchema,
+    resolve_global_scan_interval,
+    resolve_hub_scan_interval,
+)
 from .const import (
     CONF_API_KEY,
     CONF_AUTO_DISCOVERY,
@@ -24,11 +28,9 @@ from .const import (
     CONF_ENABLED_DEVICE_TYPES,
     CONF_HUB_AUTO_DISCOVERY,
     CONF_HUB_DISCOVERY_INTERVALS,
-    CONF_HUB_SCAN_INTERVALS,
     CONF_MT_REFRESH_ENABLED,
     CONF_MT_REFRESH_INTERVAL,
     CONF_ORGANIZATION_ID,
-    CONF_SCAN_INTERVAL,
     CONF_SELECTED_DEVICES,
     CONF_SEMI_STATIC_DATA_INTERVAL,
     CONF_STATIC_DATA_INTERVAL,
@@ -113,7 +115,12 @@ def _build_startup_summary(
         "all" if not selected_devices else f"{len(selected_devices)} selected"
     )
 
-    scan_interval = options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
+    configured_scan_interval = resolve_global_scan_interval(entry.data, options)
+    scan_interval = (
+        configured_scan_interval
+        if configured_scan_interval is not None
+        else DEVICE_TYPE_SCAN_INTERVALS.get(SENSOR_TYPE_MT, DEFAULT_SCAN_INTERVAL)
+    )
     auto_discovery_default = options.get(CONF_AUTO_DISCOVERY, True)
     discovery_interval_default = options.get(CONF_DISCOVERY_INTERVAL, DEFAULT_DISCOVERY_INTERVAL)
     mt_refresh_enabled = options.get(CONF_MT_REFRESH_ENABLED, True)
@@ -146,7 +153,6 @@ def _build_startup_summary(
         f"Hubs: {len(network_hubs)} (coordinators: {len(coordinator_ids)})",
     ]
 
-    hub_scan_intervals = options.get(CONF_HUB_SCAN_INTERVALS, {})
     hub_discovery_intervals = options.get(CONF_HUB_DISCOVERY_INTERVALS, {})
     hub_auto_discovery = options.get(CONF_HUB_AUTO_DISCOVERY, {})
 
@@ -154,8 +160,11 @@ def _build_startup_summary(
         network_hubs.items(),
         key=lambda item: (item[1].network_name, item[1].device_type),
     ):
-        hub_scan_interval = hub_scan_intervals.get(
-            hub_id, DEVICE_TYPE_SCAN_INTERVALS.get(hub.device_type, scan_interval)
+        hub_scan_interval = resolve_hub_scan_interval(
+            entry.data,
+            options,
+            hub_id,
+            hub.device_type,
         )
         hub_auto_discovery_enabled = hub_auto_discovery.get(hub_id, auto_discovery_default)
         hub_discovery_interval = hub_discovery_intervals.get(hub_id, discovery_interval_default)
@@ -272,11 +281,12 @@ async def async_setup_network_hub_runtime(
     hub_id = f"{hub.network_id}_{hub.device_type}"
     coordinator = coordinators.get(hub_id)
     if coordinator is None:
-        scan_interval = entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
-        hub_scan_intervals = entry.options.get(CONF_HUB_SCAN_INTERVALS, {})
-        hub_scan_interval = hub_scan_intervals.get(
+        # Resolve per-hub override -> explicit setup scan_interval -> device-type default
+        hub_scan_interval = resolve_hub_scan_interval(
+            entry.data,
+            entry.options,
             hub_id,
-            DEVICE_TYPE_SCAN_INTERVALS.get(hub.device_type, scan_interval),
+            hub.device_type,
         )
         coordinator = MerakiSensorCoordinator(
             hass,
