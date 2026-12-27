@@ -22,6 +22,7 @@ from .config.schemas import (
     DeviceSerialConfig,
     MerakiConfigSchema,
     OrganizationIDConfig,
+    resolve_hub_scan_interval,
 )
 from .const import (
     CONF_API_KEY,
@@ -351,7 +352,9 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         CONF_ORGANIZATION_ID: org_id,
                     },
                     options={
-                        CONF_SCAN_INTERVAL: DEFAULT_SCAN_INTERVAL,
+                        CONF_SCAN_INTERVAL: DEVICE_TYPE_SCAN_INTERVALS.get(
+                            SENSOR_TYPE_MT, DEFAULT_SCAN_INTERVAL
+                        ),
                         CONF_AUTO_DISCOVERY: True,
                         CONF_DISCOVERY_INTERVAL: DEFAULT_DISCOVERY_INTERVAL,
                         CONF_SELECTED_DEVICES: [],
@@ -491,7 +494,7 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         selector.NumberSelectorConfig(
                             min=MIN_SCAN_INTERVAL_MINUTES,
                             max=60,
-                            step=1,
+                            step=0.5,
                             mode=selector.NumberSelectorMode.BOX,
                         )
                     ),
@@ -948,9 +951,11 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
             self._pending_options = options
             return await self.async_step_hub_select()
 
-        current_scan_seconds = hub_scan_intervals.get(
+        current_scan_seconds = resolve_hub_scan_interval(
+            self.config_entry.data,
+            options,
             self._selected_hub_id,
-            DEVICE_TYPE_SCAN_INTERVALS.get(device_type, 300),
+            device_type,
         )
         current_discovery_minutes = (
             hub_discovery_intervals.get(self._selected_hub_id, DEFAULT_DISCOVERY_INTERVAL) // 60

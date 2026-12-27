@@ -98,8 +98,8 @@ Configure how often the integration polls for updates:
 |---|---|
 | MT (Environmental Sensors) | 30 seconds |
 
-To change the polling interval, set the scan interval for each network hub under **Configure**.
-The interval chosen during setup does not override the MT hub default.
+An update interval chosen during setup applies to network hubs that do not have a per-hub override.
+To change the polling interval for an individual network hub, set its scan interval under **Configure**.
 
 #### Regional API Endpoints
 
