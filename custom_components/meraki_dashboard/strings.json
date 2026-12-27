@@ -47,7 +47,7 @@
       },
       "reauth": {
         "title": "Reauthenticate Meraki Dashboard",
-        "description": "Your Meraki Dashboard API key has expired or is no longer valid.\n\nPlease provide an updated API key to restore connectivity. You can generate a new API key from your Meraki Dashboard under Organization > Settings > Dashboard API access.",
+        "description": "Your Meraki Dashboard API key for \"{organization_name}\" has expired or is no longer valid.\n\nPlease provide an updated API key to restore connectivity. You can generate a new API key from your Meraki Dashboard under Organization > Settings > Dashboard API access.",
         "data": {
           "api_key": "New API Key"
         },

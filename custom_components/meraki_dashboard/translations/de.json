@@ -47,7 +47,7 @@
       },
       "reauth": {
         "title": "Meraki Dashboard erneut authentifizieren",
-        "description": "Dein Meraki Dashboard-API-Schlüssel ist abgelaufen oder nicht mehr gültig.\n\nBitte gib einen aktualisierten API-Schlüssel ein, um die Verbindung wiederherzustellen. Du kannst einen neuen API-Schlüssel in deinem Meraki Dashboard unter Organization > Settings > Dashboard API access erstellen.",
+        "description": "Dein Meraki Dashboard-API-Schlüssel für \"{organization_name}\" ist abgelaufen oder nicht mehr gültig.\n\nBitte gib einen aktualisierten API-Schlüssel ein, um die Verbindung wiederherzustellen. Du kannst einen neuen API-Schlüssel in deinem Meraki Dashboard unter Organization > Settings > Dashboard API access erstellen.",
         "data": {
           "api_key": "Neuer API-Schlüssel"
         },

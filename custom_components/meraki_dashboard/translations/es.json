@@ -47,7 +47,7 @@
       },
       "reauth": {
         "title": "Volver a autenticar Meraki Dashboard",
-        "description": "Tu clave API de Meraki Dashboard ha caducado o ya no es válida.\n\nProporciona una clave API actualizada para restablecer la conectividad. Puedes generar una nueva clave API en tu Meraki Dashboard en Organization > Settings > Dashboard API access.",
+        "description": "Tu clave API de Meraki Dashboard para \"{organization_name}\" ha caducado o ya no es válida.\n\nProporciona una clave API actualizada para restablecer la conectividad. Puedes generar una nueva clave API en tu Meraki Dashboard en Organization > Settings > Dashboard API access.",
         "data": {
           "api_key": "Nueva clave API"
         },

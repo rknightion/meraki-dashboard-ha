@@ -495,6 +495,7 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                             min=MIN_SCAN_INTERVAL_MINUTES,
                             max=60,
                             step=0.5,
+                            unit_of_measurement="minutes",
                             mode=selector.NumberSelectorMode.BOX,
                         )
                     ),
@@ -511,6 +512,7 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                             min=MIN_DISCOVERY_INTERVAL_MINUTES,
                             max=1440,
                             step=1,
+                            unit_of_measurement="minutes",
                             mode=selector.NumberSelectorMode.BOX,
                         )
                     ),
