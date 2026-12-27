@@ -26,12 +26,13 @@ Home Assistant custom integration (installable from the default HACS repository)
 
 ### Install via HACS (recommended)
 
-This integration is in the **default** HACS repository - no custom repository URL is required.
+This integration is in the **default** HACS repository.
+If you are new to HACS, [install and configure HACS](https://www.hacs.xyz/docs/use/download/prerequisites/) first.
 
 [![Open your Home Assistant instance to install the Meraki Dashboard integration from HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=rknightion&repository=meraki-dashboard-ha&category=integration)
 
-1. Open **HACS** -> **Integrations** -> **+ Explore & Download Repositories**.
-2. Search for **Meraki Dashboard**, download it and restart Home Assistant.
+1. Open **HACS** in the Home Assistant sidebar and search for **Meraki Dashboard**.
+2. Open the integration, select **Download**, then restart Home Assistant.
 3. Go to **Settings -> Devices & Services -> Add Integration** and search for **Meraki MT Sensors**.
 4. Enter your Meraki API key (and choose a regional Dashboard base URL if needed).
 5. Select your organisation, optionally narrow to specific MT devices, and confirm your polling intervals.
