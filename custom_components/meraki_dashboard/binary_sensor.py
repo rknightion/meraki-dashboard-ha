@@ -180,6 +180,16 @@ class MerakiMTBinarySensor(MerakiBinarySensorEntity):
 
         return bool(value)
 
+    @staticmethod
+    def _device_readings(device_data: dict[str, Any] | None) -> list[Any] | None:
+        """Return a non-empty readings list from a coordinator device payload."""
+        if not device_data:
+            return None
+        readings = device_data.get("readings")
+        if not isinstance(readings, list) or not readings:
+            return None
+        return readings
+
     def _sync_event_state(self) -> None:
         """Retain the latest reading for event-driven and configuration-state sensors."""
         if self._is_periodic_metric():
@@ -187,10 +197,8 @@ class MerakiMTBinarySensor(MerakiBinarySensorEntity):
         if not self.coordinator.last_update_success:
             return
         device_data = self._coordinator_device_data()
-        if not device_data:
-            return
-        readings = device_data.get("readings")
-        if not isinstance(readings, list):
+        readings = self._device_readings(device_data)
+        if readings is None or device_data is None:
             return
 
         key = self.entity_description.key
@@ -217,7 +225,7 @@ class MerakiMTBinarySensor(MerakiBinarySensorEntity):
             return self._extract_metric_state(device_data)
 
         self._sync_event_state()
-        if not device_data:
+        if self._device_readings(device_data) is None:
             return None
         return self._last_known_state
 
@@ -228,20 +236,22 @@ class MerakiMTBinarySensor(MerakiBinarySensorEntity):
             return False
 
         # MT-specific availability check: we need actual readings
-        device_data = self._coordinator_device_data()
-        if not device_data:
+        readings = self._device_readings(self._coordinator_device_data())
+        if readings is None:
             return False
 
         if self._is_periodic_metric():
-            readings = device_data.get("readings", [])
             return any(
-                reading.get("metric") == MT_SENSOR_DOWNSTREAM_POWER and is_fresh_reading(reading)
+                isinstance(reading, dict)
+                and reading.get("metric") == MT_SENSOR_DOWNSTREAM_POWER
+                and is_fresh_reading(reading)
                 for reading in readings
             )
 
         self._sync_event_state()
         # Event-driven and configuration-state sensors stay available once a
-        # reading for their own metric has arrived, regardless of age.
+        # reading for their own metric has arrived, regardless of age, as long
+        # as the current payload includes at least one reading for the device.
         return self._has_seen_reading
 
     # extra_state_attributes property is inherited from base class

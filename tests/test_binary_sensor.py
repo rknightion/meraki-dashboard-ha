@@ -529,6 +529,85 @@ class TestEventAndConfigBinarySensorAvailability:
         coordinator.data = {}
         assert sensor.available is False
 
+    @pytest.mark.parametrize(
+        ("model", "metric", "initial_fields", "fallback_metric"),
+        [
+            ("MT20", MT_SENSOR_DOOR, {"open": True}, MT_SENSOR_BATTERY),
+            ("MT12", MT_SENSOR_WATER, {"present": True}, MT_SENSOR_BATTERY),
+            ("MT40", MT_SENSOR_REMOTE_LOCKOUT_SWITCH, {"locked": True}, MT_SENSOR_VOLTAGE),
+        ],
+    )
+    def test_event_and_config_sensor_unavailable_when_readings_empty_and_recovers(
+        self,
+        model: str,
+        metric: str,
+        initial_fields: dict[str, bool],
+        fallback_metric: str,
+    ) -> None:
+        """Empty readings drop availability while preserving cached state for recovery."""
+        device = MerakiDeviceBuilder().as_mt_device().with_model(model).build()
+        serial = device["serial"]
+        coordinator = MagicMock()
+        coordinator.last_update_success = True
+        now = datetime.now(UTC)
+
+        initial_reading = (
+            SensorDataBuilder()
+            .with_serial(serial)
+            .with_metric(metric)
+            .with_timestamp(now)
+            .build_api_reading(**initial_fields)
+        )
+        fallback_reading = (
+            SensorDataBuilder()
+            .with_serial(serial)
+            .with_metric(fallback_metric)
+            .with_timestamp(now)
+            .build_api_reading(percentage=90)
+            if fallback_metric == MT_SENSOR_BATTERY
+            else SensorDataBuilder()
+            .with_serial(serial)
+            .with_metric(fallback_metric)
+            .with_timestamp(now)
+            .build_api_reading(level=120.0)
+        )
+        coordinator.data = {serial: {"readings": [initial_reading]}}
+
+        sensor = MerakiMTBinarySensor(
+            coordinator=coordinator,
+            device=device,
+            description=MT_BINARY_SENSOR_DESCRIPTIONS[metric],
+            config_entry_id="test_entry",
+            network_hub=MagicMock(),
+        )
+        expected_state = next(iter(initial_fields.values()))
+        assert sensor.available is True
+        assert sensor.is_on is expected_state
+
+        # Device row with gateway fields and empty readings list becomes unavailable.
+        coordinator.data = {
+            serial: {
+                "serial": serial,
+                "readings": [],
+                "rssi": -55,
+                "last_connected_at": now.isoformat(),
+            }
+        }
+        assert sensor.available is False
+        assert sensor.is_on is None
+
+        # Non-empty readings without the event metric restore retained state.
+        coordinator.data = {
+            serial: {
+                "serial": serial,
+                "readings": [fallback_reading],
+                "rssi": -55,
+                "last_connected_at": now.isoformat(),
+            }
+        }
+        assert sensor.available is True
+        assert sensor.is_on is expected_state
+
     def test_downstream_power_becomes_unavailable_when_omitted(self) -> None:
         """Periodic downstreamPower still requires a fresh reading in the current payload."""
         device = MerakiDeviceBuilder().as_mt_device().with_model("MT40").build()
