@@ -30,10 +30,6 @@ SENSOR_SECTION_ORDER = [
     "MT_SENSOR_DESCRIPTIONS",
     "MT_ENERGY_SENSOR_DESCRIPTIONS",
     "MT_ALERT_PROFILE_SENSOR_DESCRIPTIONS",
-    "MR_SENSOR_DESCRIPTIONS",
-    "MR_NETWORK_SENSOR_DESCRIPTIONS",
-    "MS_DEVICE_SENSOR_DESCRIPTIONS",
-    "MS_NETWORK_SENSOR_DESCRIPTIONS",
     "ORG_HUB_SENSOR_DESCRIPTIONS",
     "NETWORK_HUB_SENSOR_DESCRIPTIONS",
 ]
@@ -50,22 +46,6 @@ SENSOR_SECTION_DETAILS: dict[str, dict[str, str]] = {
     "MT_ALERT_PROFILE_SENSOR_DESCRIPTIONS": {
         "title": "MT alert profile sensors",
         "intro": "For details, see [MT alert profiles](device-support.md#mt-alert-profiles).",
-    },
-    "MR_SENSOR_DESCRIPTIONS": {
-        "title": "MR Wireless Access Point Sensors",
-        "intro": "MR devices provide wireless metrics per access point:",
-    },
-    "MR_NETWORK_SENSOR_DESCRIPTIONS": {
-        "title": "MR Network Sensors",
-        "intro": "Network-level wireless metrics aggregated per network hub:",
-    },
-    "MS_DEVICE_SENSOR_DESCRIPTIONS": {
-        "title": "MS Switch Sensors",
-        "intro": "MS devices provide switch and port monitoring:",
-    },
-    "MS_NETWORK_SENSOR_DESCRIPTIONS": {
-        "title": "MS Network Sensors",
-        "intro": "Network-level switch metrics aggregated per network hub:",
     },
     "ORG_HUB_SENSOR_DESCRIPTIONS": {
         "title": "Organization-Level Sensors",
@@ -631,6 +611,30 @@ def has_device_entities(
     )
 
 
+def get_supported_device_types(const_values: dict[str, Any]) -> list[str]:
+    """Derive supported device types in stable order from integration constants."""
+    device_type_mappings = const_values.get("DEVICE_TYPE_MAPPINGS")
+    if isinstance(device_type_mappings, dict) and device_type_mappings:
+        return [
+            device_type
+            for device_type in device_type_mappings
+            if isinstance(device_type, str) and device_type
+        ]
+
+    seen: set[str] = set()
+    device_types: list[str] = []
+    for name, value in const_values.items():
+        if (
+            name.startswith("SENSOR_TYPE_")
+            and isinstance(value, str)
+            and value
+            and value not in seen
+        ):
+            seen.add(value)
+            device_types.append(value)
+    return device_types
+
+
 def main() -> int:
     """Generate entity documentation or check it without writing."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -693,17 +697,10 @@ def main() -> int:
         "",
     ]
 
-    device_type_order = [
-        const_values.get("SENSOR_TYPE_MT", "MT"),
-        const_values.get("SENSOR_TYPE_MR", "MR"),
-        const_values.get("SENSOR_TYPE_MS", "MS"),
-        const_values.get("SENSOR_TYPE_MV", "MV"),
-    ]
+    device_type_order = get_supported_device_types(const_values)
     device_type_mappings = const_values.get("DEVICE_TYPE_MAPPINGS", {})
     if isinstance(device_type_mappings, dict) and device_type_mappings:
         for device_type in device_type_order:
-            if device_type not in device_type_mappings:
-                continue
             config = device_type_mappings.get(device_type, {})
             description = config.get("description", "")
             suffix = config.get("name_suffix", "")
@@ -720,15 +717,20 @@ def main() -> int:
             ):
                 details = f"{details} (no entities defined yet)"
             docs_lines.append(f"- **{device_type}** - {details}")
+    elif device_type_order:
+        for device_type in device_type_order:
+            details = "Meraki device type"
+            if not has_device_entities(
+                device_type,
+                sensor_description_dicts,
+                binary_description_dicts,
+                event_description_dicts,
+                switch_counts_by_device_type,
+            ):
+                details = f"{details} (no entities defined yet)"
+            docs_lines.append(f"- **{device_type}** - {details}")
     else:
-        docs_lines.extend(
-            [
-                "- **MT** - Environmental sensors (temperature, humidity, CO2, air quality, power monitoring)",
-                "- **MR** - Wireless access points (SSID status, client counts, RF metrics)",
-                "- **MS** - Switches (port status, PoE consumption, traffic statistics)",
-                "- **MV** - Cameras (coming soon)",
-            ]
-        )
+        docs_lines.append("No supported device types configured.")
 
     docs_lines.extend(["", "## Sensors", ""])
 
@@ -841,32 +843,34 @@ def main() -> int:
     docs_lines.append(f"| Switches | {total_switches} |")
     docs_lines.append("")
 
-    docs_lines.append("Totals by device type:")
-    docs_lines.append("")
-    docs_lines.append("| Device Type | Sensors | Binary Sensors | Events | Switches | Total |")
-    docs_lines.append("|----------|----------|----------|----------|----------|----------|")
-    for device_type in device_type_order:
-        sensor_total = sum(
-            len(entries)
-            for name, entries in sensor_description_dicts.items()
-            if name.startswith(f"{device_type}_")
-        )
-        binary_total = sum(
-            len(entries)
-            for name, entries in binary_description_dicts.items()
-            if name.startswith(f"{device_type}_")
-        )
-        event_total = sum(
-            len(entries)
-            for name, entries in event_description_dicts.items()
-            if name.startswith(f"{device_type}_")
-        )
-        switch_total = switch_counts_by_device_type.get(device_type, 0)
-        total = sensor_total + binary_total + event_total + switch_total
-        docs_lines.append(
-            f"| {device_type} | {sensor_total} | {binary_total} | {event_total} | {switch_total} | {total} |"
-        )
-    docs_lines.append("")
+    if device_type_order:
+        docs_lines.append("Totals by device type:")
+        docs_lines.append("")
+        docs_lines.append("| Device Type | Sensors | Binary Sensors | Events | Switches | Total |")
+        docs_lines.append("|----------|----------|----------|----------|----------|----------|")
+        for device_type in device_type_order:
+            prefix = f"{device_type.upper()}_"
+            sensor_total = sum(
+                len(entries)
+                for name, entries in sensor_description_dicts.items()
+                if name.startswith(prefix)
+            )
+            binary_total = sum(
+                len(entries)
+                for name, entries in binary_description_dicts.items()
+                if name.startswith(prefix)
+            )
+            event_total = sum(
+                len(entries)
+                for name, entries in event_description_dicts.items()
+                if name.startswith(prefix)
+            )
+            switch_total = switch_counts_by_device_type.get(device_type, 0)
+            total = sensor_total + binary_total + event_total + switch_total
+            docs_lines.append(
+                f"| {device_type} | {sensor_total} | {binary_total} | {event_total} | {switch_total} | {total} |"
+            )
+        docs_lines.append("")
 
     missing_device_types = [
         device_type

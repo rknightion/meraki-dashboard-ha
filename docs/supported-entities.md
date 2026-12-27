@@ -164,15 +164,6 @@ Totals by device type:
 | Device Type | Sensors | Binary Sensors | Events | Switches | Total |
 |----------|----------|----------|----------|----------|----------|
 | MT | 21 | 5 | 1 | 1 | 28 |
-| MR | 0 | 0 | 0 | 0 | 0 |
-| MS | 0 | 0 | 0 | 0 | 0 |
-| MV | 0 | 0 | 0 | 0 | 0 |
-
-Device types without entity descriptions yet (device type exists but no entity descriptions are defined):
-
-- MR
-- MS
-- MV
 
 Breakdown by description dictionary:
 
