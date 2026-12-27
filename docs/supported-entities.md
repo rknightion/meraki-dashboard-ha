@@ -137,6 +137,15 @@ See [MT30 button press automations](device-support.md#mt30-button-press-automati
 | button_press | BUTTON | button_pressed |
 
 
+## Switches
+
+Opt-in control for MT40 devices. See [MT40 outlet control](security.md#mt40-outlet-control-can-cut-power) for configuration and write-access requirements.
+
+| Name | Key | Device Class |
+|----------|----------|----------|
+| Outlet | outlet | OUTLET |
+
+
 ## Coverage Summary
 
 Totals by platform:
@@ -147,15 +156,16 @@ Totals by platform:
 | Binary Sensors | 5 |
 | Buttons | 2 |
 | Events | 1 |
+| Switches | 1 |
 
 Totals by device type:
 
-| Device Type | Sensors | Binary Sensors | Events | Total |
-|----------|----------|----------|----------|----------|
-| MT | 22 | 5 | 1 | 28 |
-| MR | 0 | 0 | 0 | 0 |
-| MS | 0 | 0 | 0 | 0 |
-| MV | 0 | 0 | 0 | 0 |
+| Device Type | Sensors | Binary Sensors | Events | Switches | Total |
+|----------|----------|----------|----------|----------|----------|
+| MT | 22 | 5 | 1 | 1 | 29 |
+| MR | 0 | 0 | 0 | 0 | 0 |
+| MS | 0 | 0 | 0 | 0 | 0 |
+| MV | 0 | 0 | 0 | 0 | 0 |
 
 Device types without entity descriptions yet (device type exists but no entity descriptions are defined):
 
