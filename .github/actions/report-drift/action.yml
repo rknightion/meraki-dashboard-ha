@@ -22,6 +22,18 @@ runs:
         INPUTS_TITLE: ${{ inputs.title }}
       run: |
         set -euo pipefail
+        # Print the report first, so it survives a filing failure. stop-commands keeps
+        # report text from being read as workflow commands.
+        stop=$(openssl rand -hex 16)
+        echo "::stop-commands::${stop}"
+        cat "${INPUTS_REPORT_PATH}"
+        echo
+        echo "::${stop}::"
+        # Create the lane label if it is missing. No --force: it would recolour an existing label.
+        labels=$(gh label list --limit 1000 --json name -q '.[].name')
+        if ! grep -Fixq -- "${INPUTS_LANE_LABEL}" <<<"$labels"; then
+          gh label create "${INPUTS_LANE_LABEL}" --color d93f0b --description "Automated drift report"
+        fi
         existing=$(gh issue list --label "${INPUTS_LANE_LABEL}" --state open --json number -q '.[0].number // empty')
         if [ -n "$existing" ]; then
           gh issue comment "$existing" --body-file "${INPUTS_REPORT_PATH}"
