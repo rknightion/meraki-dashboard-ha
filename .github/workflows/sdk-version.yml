@@ -153,15 +153,17 @@ jobs:
         env:
           SDK_LATEST_VERSION: ${{ steps.sdk-latest.outputs.version }}
         run: |
+          # Full output goes to the job log; the issue body is limited to 65536 characters.
+          cat /tmp/sdk-smoke.log
           {
             echo "# SDK smoke test failure"
             echo ""
             echo "The test suite failed when run against Meraki Python SDK \`$SDK_LATEST_VERSION\` (latest final release)."
             echo "The pinned version in \`pyproject.toml\` may need updating, or the integration code needs fixes for the new SDK."
             echo ""
-            echo "## Pytest output"
+            echo "## Pytest output (last 60000 bytes; the job log has all of it)"
             echo '```'
-            cat /tmp/sdk-smoke.log
+            tail -c 60000 /tmp/sdk-smoke.log | sed '1d'
             echo '```'
           } > /tmp/sdk-smoke.md
 
