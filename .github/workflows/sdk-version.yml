@@ -163,7 +163,7 @@ jobs:
             echo ""
             echo "## Pytest output (last 60000 bytes; the job log has all of it)"
             echo '```'
-            tail -c 60000 /tmp/sdk-smoke.log | sed '1d'
+            tail -c 60000 /tmp/sdk-smoke.log
             echo '```'
           } > /tmp/sdk-smoke.md
 
