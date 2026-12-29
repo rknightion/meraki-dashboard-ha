@@ -122,7 +122,7 @@
       },
       "hub_select": {
         "title": "Seleccionar red",
-        "description": "Elige una red para configurar. Después de guardar una red, volverás aquí para configurar otra.\n\n**Redes disponibles:**\n{hub_list}",
+        "description": "Elige una red para configurar. No se guarda ningún cambio hasta que elijas **Finalizar** y envíes el formulario.\n\n**Redes disponibles:**\n{hub_list}",
         "data": {
           "hub_selection": "Red a configurar"
         },
@@ -249,7 +249,7 @@
     "hub_list_item": "• **{hub_name}** ({device_label}): {device_count} dispositivos",
     "hub_select_option_label": "{hub_name} ({device_label}, {device_count} dispositivos)",
     "hub_selection_done": "Finalizar (no hay más redes)",
-    "hub_settings_explanation": "**Configuración específica de la red:**\n\nDespués de guardar esta pantalla, podrás configurar el descubrimiento automático, el intervalo de actualización y el intervalo de descubrimiento de cada red.",
+    "hub_settings_explanation": "**Configuración específica de la red:**\n\nEn la pantalla de selección de red puedes configurar el descubrimiento automático y los intervalos de actualización y de descubrimiento de cada red. Si pasas a esa pantalla, no se guarda ningún cambio hasta que elijas **Finalizar** y envíes el formulario.",
     "mt_environmental_sensors": "MT - Sensores ambientales",
     "no_networks_configured": "Aún no hay redes configuradas. Las redes aparecerán aquí después de la configuración inicial.",
     "unknown_device": "Dispositivo desconocido",

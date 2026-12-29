@@ -122,7 +122,7 @@
       },
       "hub_select": {
         "title": "Netzwerk auswählen",
-        "description": "Wähle ein Netzwerk zur Konfiguration aus. Nach dem Speichern eines Netzwerks kehrst du hierher zurück, um ein weiteres zu konfigurieren.\n\n**Verfügbare Netzwerke:**\n{hub_list}",
+        "description": "Wähle ein Netzwerk zur Konfiguration aus. Änderungen werden erst gespeichert, wenn du **Fertig** auswählst und das Formular absendest.\n\n**Verfügbare Netzwerke:**\n{hub_list}",
         "data": {
           "hub_selection": "Zu konfigurierendes Netzwerk"
         },
@@ -249,7 +249,7 @@
     "hub_list_item": "• **{hub_name}** ({device_label}): {device_count} Geräte",
     "hub_select_option_label": "{hub_name} ({device_label}, {device_count} Geräte)",
     "hub_selection_done": "Fertig (keine weiteren Netzwerke)",
-    "hub_settings_explanation": "**Netzwerkspezifische Einstellungen:**\n\nNach dem Speichern dieses Bildschirms kannst du für jedes Netzwerk die automatische Erkennung, das Aktualisierungsintervall und das Erkennungsintervall konfigurieren.",
+    "hub_settings_explanation": "**Netzwerkspezifische Einstellungen:**\n\nIn der Netzwerkauswahl kannst du die automatische Erkennung, das Aktualisierungsintervall und das Erkennungsintervall für jedes Netzwerk konfigurieren. Wenn du dorthin wechselst, werden Änderungen erst gespeichert, wenn du **Fertig** auswählst und das Formular absendest.",
     "mt_environmental_sensors": "MT - Umweltsensoren",
     "no_networks_configured": "Noch keine Netzwerke konfiguriert. Netzwerke erscheinen hier nach der Ersteinrichtung.",
     "unknown_device": "Unbekanntes Gerät",

@@ -122,7 +122,7 @@
       },
       "hub_select": {
         "title": "Sélectionner un réseau",
-        "description": "Choisissez un réseau à configurer. Après avoir enregistré un réseau, vous reviendrez ici pour en configurer un autre.\n\n**Réseaux disponibles :**\n{hub_list}",
+        "description": "Choisissez un réseau à configurer. Aucune modification n'est enregistrée tant que vous n'avez pas sélectionné **Terminer** et validé le formulaire.\n\n**Réseaux disponibles :**\n{hub_list}",
         "data": {
           "hub_selection": "Réseau à configurer"
         },
@@ -247,7 +247,7 @@
     "hub_list_item": "• **{hub_name}** ({device_label}) : {device_count} appareils",
     "hub_select_option_label": "{hub_name} ({device_label}, {device_count} appareils)",
     "hub_selection_done": "Terminer (plus de réseaux)",
-    "hub_settings_explanation": "**Paramètres spécifiques au réseau :**\n\nAprès avoir enregistré cet écran, vous pourrez configurer la découverte automatique, l'intervalle de mise à jour et l'intervalle de découverte de chaque réseau.",
+    "hub_settings_explanation": "**Paramètres spécifiques au réseau :**\n\nL'écran de sélection du réseau vous permet de configurer la découverte automatique ainsi que les intervalles de mise à jour et de découverte de chaque réseau. Si vous accédez à cet écran, aucune modification n'est enregistrée tant que vous n'avez pas sélectionné **Terminer** et validé le formulaire.",
     "mt_environmental_sensors": "MT - Capteurs environnementaux",
     "no_networks_configured": "Aucun réseau configuré pour le moment. Les réseaux apparaîtront ici après la configuration initiale.",
     "unknown_device": "Appareil inconnu",

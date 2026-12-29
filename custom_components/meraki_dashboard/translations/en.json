@@ -122,7 +122,7 @@
       },
       "hub_select": {
         "title": "Select Network",
-        "description": "Choose a network to configure. After saving a network, you'll return here to configure another one.\n\n**Available Networks:**\n{hub_list}",
+        "description": "Choose a network to configure. Nothing is saved until you choose **Finish** and submit the form.\n\n**Available Networks:**\n{hub_list}",
         "data": {
           "hub_selection": "Network to Configure"
         },
@@ -247,7 +247,7 @@
     "hub_list_item": "• **{hub_name}** ({device_label}): {device_count} devices",
     "hub_select_option_label": "{hub_name} ({device_label}, {device_count} devices)",
     "hub_selection_done": "Finish (no more networks)",
-    "hub_settings_explanation": "**Network-Specific Settings:**\n\nAfter saving this screen, you'll be able to configure each network's auto-discovery, update interval, and discovery interval.",
+    "hub_settings_explanation": "**Network-Specific Settings:**\n\nYou can configure each network's auto-discovery, update interval and discovery interval on the network selection screen. If you go to that screen, nothing is saved until you choose **Finish** and submit the form.",
     "mt_environmental_sensors": "MT - Environmental Sensors",
     "no_networks_configured": "No networks configured yet. Networks will appear here after initial setup.",
     "unknown_device": "Unknown Device",
