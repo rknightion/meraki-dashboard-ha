@@ -488,6 +488,88 @@ async def test_mt15_partial_first_poll_creates_all_supported_entities(
 
 
 @pytest.mark.usefixtures("enable_custom_integrations")
+@pytest.mark.parametrize("model", ["MT15", "MT99"])
+async def test_mt_air_quality_entities_require_device_readings(
+    hass: HomeAssistant, model: str
+) -> None:
+    """Known and unknown MT models get these sensors only when they report them."""
+    reporting = "synthetic-mt-air-quality"
+    non_reporting = "synthetic-mt-temperature-only"
+    network = "synthetic-network"
+    concentrations = {MT_SENSOR_NO2: 21.0, MT_SENSOR_O3: 33.5, MT_SENSOR_PM10: 0.0}
+    builder = HubBuilder().with_organization("synthetic-organisation").add_network(network)
+    sdk = builder.build_mock_api()
+    sdk.organizations.getOrganizationDevices.return_value = [
+        MerakiDeviceBuilder()
+        .as_mt_device()
+        .with_model(model)
+        .with_serial(serial)
+        .with_network_id(network)
+        .with_location(0, 0, "Synthetic address")
+        .build()
+        for serial in (reporting, non_reporting)
+    ]
+    sdk.sensor.getOrganizationSensorGatewaysConnectionsLatest = AsyncMock(return_value=[])
+    now = datetime.now(UTC)
+    sdk.sensor.getOrganizationSensorReadingsLatest.return_value = [
+        SensorDataBuilder()
+        .with_serial(reporting)
+        .build_api_device(
+            _mt_reading(reporting, MT_SENSOR_TEMPERATURE, now, celsius=21.5),
+            *(
+                _mt_reading(reporting, metric, now, concentration=value)
+                for metric, value in concentrations.items()
+            ),
+        ),
+        SensorDataBuilder()
+        .with_serial(non_reporting)
+        .build_api_device(_mt_reading(non_reporting, MT_SENSOR_TEMPERATURE, now, celsius=21.5)),
+    ]
+
+    config = builder.build_config_entry(hass)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data=dict(config.data),
+        options={**config.options, CONF_MT_REFRESH_ENABLED: False},
+        version=MerakiDashboardConfigFlow.VERSION,
+        minor_version=MerakiDashboardConfigFlow.MINOR_VERSION,
+    )
+    entry.add_to_hass(hass)
+    context = AsyncMock()
+    context.__aenter__.return_value = sdk
+    context.__aexit__.return_value = None
+
+    try:
+        with patch("meraki.aio.AsyncDashboardAPI", return_value=context):
+            assert await hass.config_entries.async_setup(entry.entry_id)
+            await hass.async_block_till_done()
+
+        registry = er.async_get(hass)
+        for serial in (reporting, non_reporting):
+            assert registry.async_get_entity_id(
+                Platform.SENSOR, DOMAIN, f"{entry.entry_id}_{serial}_{MT_SENSOR_TEMPERATURE}"
+            )
+        for metric, value in concentrations.items():
+            assert (
+                registry.async_get_entity_id(
+                    Platform.SENSOR, DOMAIN, f"{entry.entry_id}_{non_reporting}_{metric}"
+                )
+                is None
+            )
+            entity_id = registry.async_get_entity_id(
+                Platform.SENSOR, DOMAIN, f"{entry.entry_id}_{reporting}_{metric}"
+            )
+            assert entity_id is not None, f"{model} reported {metric} but has no sensor entity"
+            state = hass.states.get(entity_id)
+            assert state is not None
+            assert float(state.state) == pytest.approx(value)
+    finally:
+        if entry.state is ConfigEntryState.LOADED:
+            assert await hass.config_entries.async_unload(entry.entry_id)
+            await hass.async_block_till_done()
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
 async def test_mt40_partial_first_poll_creates_energy_and_binary_entities(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
 ) -> None:
