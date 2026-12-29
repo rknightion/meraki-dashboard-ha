@@ -369,18 +369,6 @@ class MTRefreshService:
         )
 
     @property
-    def success_rate(self) -> float:
-        """Get the success rate of batch refresh commands.
-
-        Returns:
-            Success rate as a percentage (0-100)
-        """
-        if self._batch_attempts == 0:
-            return 100.0
-
-        return (self._batch_successes / self._batch_attempts) * 100
-
-    @property
     def is_running(self) -> bool:
         """Check if the service is running.
 

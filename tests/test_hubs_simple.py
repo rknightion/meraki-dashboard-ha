@@ -271,41 +271,6 @@ class TestNetworkHubBasics:
 
         assert hub.hub_name == "Test Network (Main)_MT"
 
-    def test_is_recent_reading_functionality(self, hass: HomeAssistant, mock_config_entry):
-        """Test is_recent_reading functionality."""
-        from datetime import UTC, datetime, timedelta
-
-        org_hub = Mock()
-        org_hub.hass = hass
-        org_hub.dashboard = Mock()
-        org_hub.organization_id = "test_org_id"
-
-        hub = MerakiNetworkHub(
-            organization_hub=org_hub,
-            network_id="test_network_id",
-            network_name="Test Network",
-            device_type=SENSOR_TYPE_MT,
-            config_entry=mock_config_entry,
-        )
-
-        # Recent reading should return True
-        recent_time = datetime.now(UTC) - timedelta(minutes=2)
-        reading = {"ts": recent_time.isoformat()}
-        assert hub._is_recent_reading(reading, minutes=5) is True
-
-        # Old reading should return False
-        old_time = datetime.now(UTC) - timedelta(minutes=10)
-        reading = {"ts": old_time.isoformat()}
-        assert hub._is_recent_reading(reading, minutes=5) is False
-
-        # Invalid timestamp should return False
-        reading = {"ts": "invalid-timestamp"}
-        assert hub._is_recent_reading(reading, minutes=5) is False
-
-        # No timestamp should return False
-        reading = {}
-        assert hub._is_recent_reading(reading, minutes=5) is False
-
     async def test_async_unload_empty(self, hass: HomeAssistant, mock_config_entry):
         """Test unload with no active components."""
         org_hub = Mock()

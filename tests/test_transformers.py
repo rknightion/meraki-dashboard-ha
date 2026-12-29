@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from custom_components.meraki_dashboard.data.transformers import (
     MTSensorDataTransformer,
+    OrganizationDataTransformer,
     SafeExtractor,
     transformer_registry,
 )
@@ -118,11 +119,14 @@ class TestTransformerRegistry:
         MT-only: the MR/MS device-transformer registrations were removed
         along with ``MRWirelessDataTransformer``/``MSSwitchDataTransformer``.
         """
-        transformers = transformer_registry.list_device_transformers()
-        assert "MT" in transformers
-        assert "MR" not in transformers
-        assert "MS" not in transformers
-        assert "organization" in transformers
+        assert isinstance(
+            transformer_registry.get_device_transformer("MT"), MTSensorDataTransformer
+        )
+        assert transformer_registry.get_device_transformer("MR") is None
+        assert transformer_registry.get_device_transformer("MS") is None
+        assert isinstance(
+            transformer_registry.get_device_transformer("organization"), OrganizationDataTransformer
+        )
 
     def test_transform_with_registry(self):
         """Test transformation using registry."""
@@ -137,14 +141,3 @@ class TestTransformerRegistry:
         result = transformer_registry.transform_device_data("UNKNOWN", test_data)
         # Should return original data for unknown types
         assert result == test_data
-
-    def test_register_custom_transformer(self):
-        """Test registering custom transformer."""
-
-        class CustomTransformer:
-            def transform(self, raw_data):
-                return {"custom": True}
-
-        transformer_registry.register_device_transformer("CUSTOM", CustomTransformer())
-        result = transformer_registry.transform_device_data("CUSTOM", {"test": "data"})
-        assert result["custom"] is True

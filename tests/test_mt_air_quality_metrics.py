@@ -18,13 +18,11 @@ from custom_components.meraki_dashboard.const import (
     MT_SENSOR_NO2,
     MT_SENSOR_O3,
     MT_SENSOR_PM10,
-    SENSOR_TYPE_MT,
 )
 from custom_components.meraki_dashboard.data.transformers import (
     MTSensorDataTransformer,
 )
 from custom_components.meraki_dashboard.devices.mt import MT_SENSOR_DESCRIPTIONS
-from custom_components.meraki_dashboard.entities.factory import EntityFactory
 
 
 def _reading(metric: str, concentration: float) -> dict:
@@ -67,9 +65,3 @@ def test_sensor_platform_import_without_concentration_deprecation() -> None:
         timeout=20,
     )
     assert "deprecated constant CONCENTRATION_" not in result.stderr, result.stderr
-
-
-def test_air_quality_metrics_registered_in_factory() -> None:
-    """The factory can build entities for each new metric key."""
-    for metric in (MT_SENSOR_NO2, MT_SENSOR_O3, MT_SENSOR_PM10):
-        assert EntityFactory.is_registered(SENSOR_TYPE_MT, metric)

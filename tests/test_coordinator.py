@@ -93,24 +93,6 @@ class TestMerakiSensorCoordinator:
         assert data == {}
         mock_hub.async_get_sensor_data.assert_called_once()
 
-    async def test_async_request_refresh_delayed(self, hass: HomeAssistant, coordinator):
-        """Test delayed refresh functionality."""
-        # Mock the coordinator's async_request_refresh method
-        coordinator.async_request_refresh = AsyncMock()
-
-        # Create a mock event loop
-        loop_mock = MagicMock()
-        hass.loop = loop_mock
-
-        # Call delayed refresh
-        await coordinator.async_request_refresh_delayed(5)
-
-        # Verify call_later was called with correct parameters
-        loop_mock.call_later.assert_called_once()
-        call_args = loop_mock.call_later.call_args[0]
-        assert call_args[0] == 5  # delay seconds
-        assert callable(call_args[1])  # callback function
-
     async def test_coordinator_with_different_scan_intervals(
         self, hass: HomeAssistant, mock_hub, mock_devices, mock_config_entry
     ):

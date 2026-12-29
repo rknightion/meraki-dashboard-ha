@@ -447,18 +447,6 @@ class TestMerakiConfigSchema:
         assert config.auto_discovery is False
         assert len(config.selected_devices) == 1
 
-    def test_to_dict(self):
-        """Test converting schema to dictionary."""
-        config = MerakiConfigSchema(
-            api_key="a1b2c3d4e5f6789012345678901234567890abcd",
-            organization_id="123456",
-            scan_interval=600,
-        )
-        config_dict = config.to_dict()
-        assert config_dict["api_key"] == "a1b2c3d4e5f6789012345678901234567890abcd"
-        assert config_dict["organization_id"] == "123456"
-        assert config_dict["scan_interval"] == 600
-
     def test_invalid_selected_devices(self):
         """Test invalid selected devices."""
         with pytest.raises(ConfigurationError):
@@ -724,20 +712,6 @@ class TestMTRefreshConfig:
 
         assert config.mt_refresh_enabled is False
         assert config.mt_refresh_interval == 15
-
-    def test_mt_refresh_to_dict(self):
-        """Test MT refresh configuration serialization to dict."""
-        config = MerakiConfigSchema(
-            api_key="a1b2c3d4e5f6789012345678901234567890abcd",
-            organization_id="123456",
-            mt_refresh_enabled=False,
-            mt_refresh_interval=10,
-        )
-
-        config_dict = config.to_dict()
-
-        assert config_dict["mt_refresh_enabled"] is False
-        assert config_dict["mt_refresh_interval"] == 10
 
     def test_mt_refresh_various_valid_intervals(self):
         """Test MT refresh with various valid interval values."""

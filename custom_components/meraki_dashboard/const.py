@@ -198,12 +198,10 @@ DYNAMIC_DATA_REFRESH_INTERVAL_MINUTES: Final = 10  # 10 minutes
 # These reduce API call volume by caching device-level metrics
 DEFAULT_STANDARD_CACHE_TTL: Final = 900  # 15 minutes - port status, client counts
 DEFAULT_EXTENDED_CACHE_TTL: Final = 1800  # 30 minutes - connection/latency stats
-DEFAULT_LONG_CACHE_TTL: Final = 3600  # 60 minutes - port configs, STP priorities
 
 # Device metric cache TTL configuration keys
 CONF_STANDARD_CACHE_TTL: Final = "standard_cache_ttl"
 CONF_EXTENDED_CACHE_TTL: Final = "extended_cache_ttl"
-CONF_LONG_CACHE_TTL: Final = "long_cache_ttl"
 
 # Device type mappings
 DEVICE_TYPE_MAPPINGS: Final = {

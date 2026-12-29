@@ -16,6 +16,11 @@ from homeassistant.helpers.entity import EntityCategory
 
 from ..const import (
     ATTR_ASSURANCE_RECENT_ALERTS,
+    ORG_SENSOR_API_CALLS,
+    ORG_SENSOR_API_CALLS_PER_MINUTE,
+    ORG_SENSOR_API_RATE_LIMIT_QUEUE_DEPTH,
+    ORG_SENSOR_API_THROTTLE_EVENTS,
+    ORG_SENSOR_API_THROTTLE_WAIT_SECONDS_TOTAL,
     ORG_SENSOR_ASSURANCE_ACTIVE,
     ORG_SENSOR_ASSURANCE_CONFIGURATION,
     ORG_SENSOR_ASSURANCE_CONNECTIVITY,
@@ -27,6 +32,8 @@ from ..const import (
     ORG_SENSOR_ASSURANCE_OTHER,
     ORG_SENSOR_ASSURANCE_RESOLUTION_AGE,
     ORG_SENSOR_ASSURANCE_WARNING,
+    ORG_SENSOR_DEVICE_COUNT,
+    ORG_SENSOR_FAILED_API_CALLS,
     SIGNAL_ASSURANCE_ALERTS_UPDATED,
 )
 from ..entities.base import MerakiHubSensorEntity
@@ -38,46 +45,46 @@ _LOGGER = logging.getLogger(__name__)
 
 # Organization hub sensor descriptions
 ORG_HUB_SENSOR_DESCRIPTIONS: dict[str, SensorEntityDescription] = {
-    "api_calls": SensorEntityDescription(
-        key="api_calls",
+    ORG_SENSOR_API_CALLS: SensorEntityDescription(
+        key=ORG_SENSOR_API_CALLS,
         name="API Calls",
         icon="mdi:api",
         state_class=SensorStateClass.TOTAL_INCREASING,
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
-    "failed_api_calls": SensorEntityDescription(
-        key="failed_api_calls",
+    ORG_SENSOR_FAILED_API_CALLS: SensorEntityDescription(
+        key=ORG_SENSOR_FAILED_API_CALLS,
         name="Failed API Calls",
         icon="mdi:api-off",
         state_class=SensorStateClass.TOTAL_INCREASING,
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
-    "api_calls_per_minute": SensorEntityDescription(
-        key="api_calls_per_minute",
+    ORG_SENSOR_API_CALLS_PER_MINUTE: SensorEntityDescription(
+        key=ORG_SENSOR_API_CALLS_PER_MINUTE,
         name="API Calls per Minute",
         icon="mdi:timer-outline",
         state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement="calls/min",
     ),
-    "api_throttle_events": SensorEntityDescription(
-        key="api_throttle_events",
+    ORG_SENSOR_API_THROTTLE_EVENTS: SensorEntityDescription(
+        key=ORG_SENSOR_API_THROTTLE_EVENTS,
         name="API Throttle Events (1h)",
         icon="mdi:clock-alert-outline",
         state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement="events",
     ),
-    "api_rate_limit_queue_depth": SensorEntityDescription(
-        key="api_rate_limit_queue_depth",
+    ORG_SENSOR_API_RATE_LIMIT_QUEUE_DEPTH: SensorEntityDescription(
+        key=ORG_SENSOR_API_RATE_LIMIT_QUEUE_DEPTH,
         name="API Rate Limit Queue Depth",
         icon="mdi:format-list-numbered",
         state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement="requests",
     ),
-    "api_throttle_wait_seconds_total": SensorEntityDescription(
-        key="api_throttle_wait_seconds_total",
+    ORG_SENSOR_API_THROTTLE_WAIT_SECONDS_TOTAL: SensorEntityDescription(
+        key=ORG_SENSOR_API_THROTTLE_WAIT_SECONDS_TOTAL,
         name="API Throttle Wait Time",
         icon="mdi:timer-sand",
         state_class=SensorStateClass.TOTAL_INCREASING,
@@ -156,8 +163,8 @@ ORG_HUB_SENSOR_DESCRIPTIONS: dict[str, SensorEntityDescription] = {
 
 # Network hub sensor descriptions
 NETWORK_HUB_SENSOR_DESCRIPTIONS: dict[str, SensorEntityDescription] = {
-    "device_count": SensorEntityDescription(
-        key="device_count",
+    ORG_SENSOR_DEVICE_COUNT: SensorEntityDescription(
+        key=ORG_SENSOR_DEVICE_COUNT,
         name="Device Count",
         icon="mdi:counter",
         state_class=SensorStateClass.MEASUREMENT,

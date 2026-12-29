@@ -316,10 +316,6 @@ class TransformerRegistry:
 
         return decorator
 
-    def register_device_transformer(self, device_type: str, transformer: DataTransformer):
-        """Register a transformer for a specific device type."""
-        self._device_transformers[device_type] = transformer
-
     def get_device_transformer(self, device_type: str) -> DataTransformer | None:
         """Get transformer for a specific device type."""
         return self._device_transformers.get(device_type)
@@ -355,14 +351,6 @@ class TransformerRegistry:
                 _LOGGER.error("Error transforming value for entity type %s: %s", entity_type, e)
                 return raw_value
         return raw_value
-
-    def list_device_transformers(self) -> list[str]:
-        """List all registered device transformer types."""
-        return list(self._device_transformers.keys())
-
-    def list_entity_transformers(self) -> list[str]:
-        """List all registered entity transformer types."""
-        return list(self._entity_transformers.keys())
 
 
 # Global transformer registry instance

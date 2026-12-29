@@ -34,13 +34,11 @@ import pytest
 from custom_components.meraki_dashboard.const import (
     MT_SENSOR_LAST_SEEN,
     MT_SENSOR_SIGNAL_STRENGTH,
-    SENSOR_TYPE_MT,
 )
 from custom_components.meraki_dashboard.devices.mt import (
     MT_SENSOR_DESCRIPTIONS,
     MerakiMTSensor,
 )
-from custom_components.meraki_dashboard.entities.factory import EntityFactory
 
 
 @pytest.fixture(name="mock_coordinator")
@@ -72,16 +70,6 @@ def mock_network_hub():
     hub.network_name = "Test Network"
     hub.network_id = "N_123456789"
     return hub
-
-
-class TestConnectivityEntityRegistration:
-    """The signal-strength / last-seen keys are registered for MT."""
-
-    def test_signal_strength_registered_for_mt(self) -> None:
-        assert EntityFactory.is_registered(SENSOR_TYPE_MT, MT_SENSOR_SIGNAL_STRENGTH)
-
-    def test_last_seen_registered_for_mt(self) -> None:
-        assert EntityFactory.is_registered(SENSOR_TYPE_MT, MT_SENSOR_LAST_SEEN)
 
 
 class TestMTSignalStrengthEntity:

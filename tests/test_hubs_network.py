@@ -13,6 +13,7 @@ from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant.common import MockConfigEntry, async_capture_events
 
 from custom_components.meraki_dashboard.const import (
+    CONF_API_KEY,
     CONF_AUTO_DISCOVERY,
     CONF_DISCOVERY_INTERVAL,
     CONF_HUB_AUTO_DISCOVERY,
@@ -175,9 +176,6 @@ class TestMerakiNetworkHub:
         assert network_hub._selected_devices == set()
         assert network_hub._last_discovery_time is None
         assert network_hub._discovery_in_progress is False
-        assert network_hub.wireless_data == {}
-        assert network_hub.switch_data == {}
-        assert network_hub.camera_data == {}
         assert network_hub._discovery_unsub is None
 
     def test_initialization_mt_device_creates_event_handler(
@@ -480,32 +478,6 @@ class TestMerakiNetworkHub:
         with pytest.raises(MerakiApiError):
             await network_hub.async_get_sensor_data()
 
-    def test_is_recent_reading_true(self, network_hub):
-        """Test is_recent_reading returns True for recent reading."""
-        recent_time = datetime.now(UTC) - timedelta(minutes=2)
-        reading = {"ts": recent_time.isoformat()}
-
-        assert network_hub._is_recent_reading(reading, minutes=5) is True
-
-    def test_is_recent_reading_false(self, network_hub):
-        """Test is_recent_reading returns False for old reading."""
-        old_time = datetime.now(UTC) - timedelta(minutes=10)
-        reading = {"ts": old_time.isoformat()}
-
-        assert network_hub._is_recent_reading(reading, minutes=5) is False
-
-    def test_is_recent_reading_invalid_timestamp(self, network_hub):
-        """Test is_recent_reading with invalid timestamp."""
-        reading = {"ts": "invalid-timestamp"}
-
-        assert network_hub._is_recent_reading(reading, minutes=5) is False
-
-    def test_is_recent_reading_no_timestamp(self, network_hub):
-        """Test is_recent_reading with no timestamp."""
-        reading = {}
-
-        assert network_hub._is_recent_reading(reading, minutes=5) is False
-
     async def test_async_unload(self, network_hub):
         """Test network hub unload."""
         mock_unsub = Mock()
@@ -655,7 +627,7 @@ class TestDiscoveryCacheExpiry:
         sdk = builder.build_mock_api()
         org_hub = MerakiOrganizationHub(
             hass=hass,
-            api_key="synthetic-api-key",
+            api_key=entry.data[CONF_API_KEY],
             organization_id="synthetic-org",
             config_entry=entry,
         )
