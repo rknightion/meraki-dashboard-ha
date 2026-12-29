@@ -64,11 +64,13 @@ Home Assistant validation (`validate`).
 
 ## Python floor
 
-Home Assistant 2026.12.0 is the supported minimum. Keep the HACS minimum and the locked Home
-Assistant and `pytest-homeassistant` versions aligned so CI exercises that floor. Code under
-`custom_components/` runs inside the user's Home Assistant interpreter. Development and tests
-stay on Python 3.14 (at least 3.14.2), an exception to the Python 3.15 standard. The existing Ruff
-syntax target for shipped code is unchanged.
+Keep the HACS minimum in `hacs.json` and the Home Assistant and `pytest-homeassistant` versions
+in `uv.lock` on the same monthly release line (year and month). CI tests the locked patch, not
+necessarily the exact minimum patch. Leave the HACS floor unchanged for patch bumps and move it
+deliberately when moving to a new month. Code under `custom_components/` runs inside the user's
+Home Assistant interpreter. Development and tests stay on Python 3.14 (at least 3.14.2), an
+exception to the Python 3.15 standard. The existing Ruff syntax target for shipped code is
+unchanged.
 
 ## Development trust store
 
