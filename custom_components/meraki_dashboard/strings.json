@@ -97,6 +97,7 @@
         "data_description": {
           "mt_refresh_enabled": "Enables fast sensor updates for MT15 and MT40 environmental sensors by sending batched refresh commands. This allows near-real-time data updates instead of waiting for Meraki's default 20-minute interval. Uses Meraki's Action Batches API to minimize API usage. Recommended: enabled (default).",
           "mt_refresh_interval": "How often to send refresh commands to MT15/MT40 devices (1-60 seconds). Default is 30 seconds. Lower intervals provide faster updates but increase API usage and may trigger rate limits. Only applies when MT15/MT40 fast refresh is enabled above.",
+          "mt40_outlet_control": "Switching off the MT40 outlet can cut power to connected equipment. Outlet control requires a Meraki API key with write access.",
           "standard_cache_ttl": "How many minutes to wait before retrying an unavailable MT alert profile. Default: 15 minutes.",
           "extended_cache_ttl": "How many minutes to cache MT alert profiles after fetching them successfully. Default: 30 minutes.",
           "update_api_key": "Check this box to update your Meraki Dashboard API key. You will be prompted to enter the new key in the next step.",

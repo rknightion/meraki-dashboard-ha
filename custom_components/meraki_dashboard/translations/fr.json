@@ -97,6 +97,7 @@
         "data_description": {
           "mt_refresh_enabled": "Active des mises à jour rapides pour les capteurs environnementaux MT15 et MT40 en envoyant des commandes d'actualisation toutes les quelques secondes. Cela permet d'obtenir des données quasi en temps réel au lieu d'attendre l'intervalle par défaut de 20 minutes de Meraki. Remarque : peut occasionnellement déclencher des avertissements de limitation de débit de l'API Meraki. Recommandé : activée (par défaut).",
           "mt_refresh_interval": "Fréquence d'envoi des commandes d'actualisation aux appareils MT15/MT40 (1-60 secondes). Par défaut : 30 secondes. Des intervalles plus courts fournissent des mises à jour plus rapides mais augmentent l'utilisation de l'API et peuvent déclencher des limites de débit. Ne s'applique que lorsque l'actualisation rapide MT15/MT40 est activée ci-dessus.",
+          "mt40_outlet_control": "Éteindre la prise MT40 peut couper l'alimentation des appareils branchés. La commande de la prise nécessite une clé API Meraki avec un accès en écriture.",
           "standard_cache_ttl": "Nombre de minutes à attendre avant de redemander un profil d'alertes MT indisponible. Par défaut : 15 minutes.",
           "extended_cache_ttl": "Nombre de minutes de mise en cache des profils d'alertes MT récupérés avec succès. Par défaut : 30 minutes.",
           "update_api_key": "Cochez cette case pour mettre à jour votre clé API Meraki Dashboard. Vous serez invité à saisir la nouvelle clé à l'étape suivante.",
