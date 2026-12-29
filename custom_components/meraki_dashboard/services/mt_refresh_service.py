@@ -5,7 +5,6 @@ from __future__ import annotations
 import contextlib
 import json
 import logging
-from collections import defaultdict
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
@@ -55,9 +54,6 @@ class MTRefreshService:
 
         # Refresh interval configuration
         self._refresh_interval = interval
-
-        # Track consecutive failures per device serial (for logging only)
-        self._failure_counts: dict[str, int] = defaultdict(int)
 
         # Throttle the benign "no suitable gateway" 400 (a sensor momentarily out
         # of BLE range of any online gateway): per-cycle logs go to debug, with a
@@ -233,22 +229,22 @@ class MTRefreshService:
             )
 
             if isinstance(result, dict) and result.get("errors"):
-                self._handle_batch_response(400, json.dumps(result), mt_devices)
+                self._handle_batch_response(400, json.dumps(result))
                 return
 
             response_text = json.dumps(result) if isinstance(result, dict) else "{}"
-            self._handle_batch_response(201, response_text, mt_devices)
+            self._handle_batch_response(201, response_text)
 
         except (APIError, AsyncAPIError) as err:
-            self._handle_sdk_batch_error(err, mt_devices)
+            self._handle_sdk_batch_error(err)
         except TimeoutError:
-            self._record_batch_failure(mt_devices)
+            self._batch_failures += 1
             _LOGGER.error(
                 "Action batch timed out. Will retry in %d seconds.",
                 self._refresh_interval,
             )
         except Exception as err:
-            self._record_batch_failure(mt_devices)
+            self._batch_failures += 1
             _LOGGER.error(
                 "Action batch failed with exception: %s. Will retry in %d seconds.",
                 err,
@@ -256,7 +252,7 @@ class MTRefreshService:
                 exc_info=err,
             )
 
-    def _handle_sdk_batch_error(self, err: APIError, mt_devices: list[MerakiDeviceData]) -> None:
+    def _handle_sdk_batch_error(self, err: APIError) -> None:
         """Translate a Meraki SDK API error into batch failure accounting and logging."""
         response = getattr(err, "response", None)
         status = (
@@ -276,10 +272,10 @@ class MTRefreshService:
             response_text = resp_text if isinstance(resp_text, str) and resp_text else str(err)
 
         if isinstance(status, int):
-            self._handle_batch_response(status, response_text, mt_devices)
+            self._handle_batch_response(status, response_text)
             return
 
-        self._record_batch_failure(mt_devices)
+        self._batch_failures += 1
         _LOGGER.error(
             "Action batch failed with exception: %s. Will retry in %d seconds.",
             err,
@@ -287,17 +283,7 @@ class MTRefreshService:
             exc_info=err,
         )
 
-    def _record_batch_failure(self, mt_devices: list[MerakiDeviceData]) -> None:
-        """Bump failure counters for a failed batch (no logging)."""
-        self._batch_failures += 1
-        for device in mt_devices:
-            serial = device.get("serial")
-            if serial:
-                self._failure_counts[serial] += 1
-
-    def _handle_batch_response(
-        self, status: int, response_text: str, mt_devices: list[MerakiDeviceData]
-    ) -> None:
+    def _handle_batch_response(self, status: int, response_text: str) -> None:
         """Update counters and log an action-batch response.
 
         The 400 "a suitable gateway was not available" response is a benign,
@@ -317,10 +303,6 @@ class MTRefreshService:
                 )
             self._consecutive_gateway_failures = 0
             self._gateway_warning_logged = False
-            for device in mt_devices:
-                serial = device.get("serial")
-                if serial and serial in self._failure_counts:
-                    self._failure_counts[serial] = 0
 
             batch_id = "unknown"
             with contextlib.suppress(json.JSONDecodeError, AttributeError):
@@ -331,7 +313,7 @@ class MTRefreshService:
             )
             return
 
-        self._record_batch_failure(mt_devices)
+        self._batch_failures += 1
 
         if status == 400 and "suitable gateway" in response_text.lower():
             self._consecutive_gateway_failures += 1
