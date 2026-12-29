@@ -62,10 +62,8 @@ invalid-explicit-return = "ignore"
 [[tool.ty.overrides]]
 include = ["tests/builders/hub_builder.py"]
 [tool.ty.overrides.rules]
-# Legacy mock factory still models the old hub interface; do not change its behaviour here.
-missing-argument = "ignore"
+# The builder stores its network list alongside scalar fixture values.
 not-iterable = "ignore"
-unknown-argument = "ignore"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
