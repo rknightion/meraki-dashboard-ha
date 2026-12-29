@@ -305,10 +305,11 @@ class TestMerakiDashboardConfigFlow:
             assert result["step_id"] == "reauth"
             assert result["errors"] == {"api_key": "invalid_auth"}
 
+    @pytest.mark.parametrize("status", [403, 404])
     async def test_reauth_flow_forbidden(
-        self, hass: HomeAssistant, mock_config_flow, mock_config_entry
+        self, hass: HomeAssistant, mock_config_flow, mock_config_entry, status: int
     ):
-        """Test reauth flow with forbidden access."""
+        """Show a permissions error when the key cannot access the organisation."""
 
         # Set up reauth context
         mock_config_flow.context = {
@@ -319,7 +320,6 @@ class TestMerakiDashboardConfigFlow:
         mock_config_flow.hass = hass
         hass.config_entries._entries[mock_config_entry.entry_id] = mock_config_entry
 
-        # Simulate forbidden access
         from meraki.exceptions import APIError
 
         # Create a custom APIError that behaves correctly
@@ -330,7 +330,7 @@ class TestMerakiDashboardConfigFlow:
                 # Don't call super().__init__ as it needs specific parameters
 
         api_instance = MagicMock()
-        api_instance.organizations.getOrganization = AsyncMock(side_effect=MockAPIError(403))
+        api_instance.organizations.getOrganization = AsyncMock(side_effect=MockAPIError(status))
 
         with patch(
             "custom_components.meraki_dashboard.config_flow.meraki.aio.AsyncDashboardAPI",
@@ -342,7 +342,7 @@ class TestMerakiDashboardConfigFlow:
 
             assert result["type"] == FlowResultType.FORM
             assert result["step_id"] == "reauth"
-            assert result["errors"] == {"api_key": "no_access"}
+            assert result["errors"] == {CONF_API_KEY: "no_access"}
 
     async def test_options_flow_init(self, hass: HomeAssistant, mock_config_entry):
         """Test options flow initialization without deprecated constructor."""
@@ -657,3 +657,34 @@ class TestConfigFlowEdgeCases:
         # Try to submit without organization selection - this will raise KeyError in actual implementation
         with pytest.raises(KeyError):
             await mock_config_flow.async_step_organization({})
+
+    @pytest.mark.parametrize("existing_entry", [True, False], ids=["early", "late"])
+    async def test_duplicate_organisation(self, hass, mock_dashboard_api, existing_entry):
+        """Abort before discovery, or on submission if the entry was added later."""
+        org_id = MOCK_ORGANIZATION_DATA[0]["id"]
+        entry = MockConfigEntry(
+            domain=DOMAIN, unique_id=org_id, data={CONF_ORGANIZATION_ID: org_id}
+        )
+        if existing_entry:
+            entry.add_to_hass(hass)
+
+        flow = hass.config_entries.flow
+        with patch(
+            "custom_components.meraki_dashboard.config_flow.meraki.aio.AsyncDashboardAPI",
+            return_value=_async_api_context(mock_dashboard_api),
+        ):
+            result = await flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+            result = await flow.async_configure(result["flow_id"], {CONF_API_KEY: "1" * 40})
+            assert result["step_id"] == "organization"
+            result = await flow.async_configure(result["flow_id"], {CONF_ORGANIZATION_ID: org_id})
+
+            if not existing_entry:
+                assert result["step_id"] == "device_selection"
+                entry.add_to_hass(hass)
+                result = await flow.async_configure(result["flow_id"], {})
+
+        assert result["type"] == FlowResultType.ABORT, result.get("step_id")
+        assert result["reason"] == "already_configured"
+        if existing_entry:
+            mock_dashboard_api.organizations.getOrganizationNetworks.assert_not_called()
+            mock_dashboard_api.organizations.getOrganizationDevices.assert_not_called()

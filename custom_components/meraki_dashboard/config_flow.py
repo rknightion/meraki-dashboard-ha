@@ -284,6 +284,8 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     _LOGGER.error("Invalid organization ID format: %s", err)
                     return self.async_abort(reason="invalid_org_id")
 
+                await self.async_set_unique_id(org_id)
+                self._abort_if_unique_id_configured()
                 self._organization_id = org_id
 
                 # Discover available devices before a runtime hub exists.
@@ -340,8 +342,7 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 except Exception:  # pylint: disable=broad-except
                     _LOGGER.exception("Failed to get devices, using auto-discovery")
 
-                # If we can't get devices or there are none, skip to final setup
-                await self.async_set_unique_id(org_id)
+                # Recheck before skipping device selection: an entry may have been added during discovery.
                 self._abort_if_unique_id_configured()
 
                 return self.async_create_entry(
@@ -577,7 +578,7 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 status = _extract_error_status(err)
                 if status == 401:
                     errors[CONF_API_KEY] = "invalid_auth"
-                elif status == 403:
+                elif status in (403, 404):
                     errors[CONF_API_KEY] = "no_access"
                 else:
                     errors["base"] = "cannot_connect"
