@@ -38,6 +38,9 @@ polling, Home Assistant requests reauthentication. Enter a valid key with access
 organisation in the prompt. The integration validates the key and reloads after a successful
 submission.
 
+If the prompt says the key does not have access to the configured Meraki organisation, check the
+key's organisation access in Dashboard and enter a key that can access it.
+
 ### "No Organizations Found"
 
 **Likely cause:** the API key's associated user has no organizations with API access enabled,

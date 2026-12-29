@@ -108,6 +108,8 @@ After entering your API key:
 
 You can change the selection under **Configure**. The picker includes discovered sensors even
 when they were excluded from the current selection.
+An organisation can only be configured once. If it is already configured, setup stops before
+discovering its devices; use the existing integration entry to change its settings.
 
 ### Advanced Configuration Options
 
@@ -121,6 +123,9 @@ Configure how often the integration polls for updates:
 
 An update interval chosen during setup applies to network hubs that do not have a per-hub override.
 To change the polling interval for an individual network hub, set its scan interval under **Configure**.
+On the network selection screen, choose a network to change its auto-discovery and intervals.
+After configuring your networks, choose **Finish (no more networks)** and submit the form to save
+all pending changes. Closing the flow before then discards them.
 
 #### Regional API Endpoints
 
