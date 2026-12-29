@@ -309,10 +309,15 @@ class TestMTRefreshServiceIntegration:
                 CONF_MT_REFRESH_INTERVAL: interval_seconds,
             },
         )
-        hub_builder = HubBuilder().with_organization(org_id).with_api_key(entry.data[CONF_API_KEY])
+        hub_builder = (
+            HubBuilder()
+            .with_organization(org_id)
+            .with_api_key(entry.data[CONF_API_KEY])
+            .add_network(network_id, "Test Network", product_types=["sensor"])
+        )
         sdk = hub_builder.build_mock_api()
-        org_hub = await hub_builder.build_organization_hub(hass, entry)
-        network_hub = MerakiNetworkHub(org_hub, network_id, "Test Network", SENSOR_TYPE_MT, entry)
+        network_hub = await hub_builder.build_network_hub(hass, network_id, SENSOR_TYPE_MT, entry)
+        org_hub = network_hub.organization_hub
         devices = [
             MerakiDeviceBuilder()
             .as_mt_device()
@@ -354,35 +359,39 @@ class TestMTRefreshServiceIntegration:
         finally:
             await org_hub.async_unload()
 
-    async def test_concurrent_refresh_commands(self, hass: HomeAssistant):
-        """Test that batch refresh command is sent for multiple devices."""
-        # Create a fresh mock hub
-        mock_hub = Mock()
-        mock_hub.network_name = "Test Network"
-        mock_hub.devices = [{"serial": f"Q2XX-TEST-{i:04d}", "model": "MT15"} for i in range(10)]
-        mock_hub.dashboard = Mock()
-
-        # Mock the organization hub for batch API
-        org_hub = Mock()
-        org_hub._api_key = "test_api_key"
-        org_hub.organization_id = "test_org"
-        org_hub.base_url = "https://api.meraki.com/api/v1"
-        mock_hub.organization_hub = org_hub
-
+    async def test_concurrent_refresh_commands(self, hass: HomeAssistant) -> None:
+        """Send one refresh batch to all ten devices."""
+        serials = [f"Q2XX-TEST-{i:04d}" for i in range(10)]
+        hub_builder = HubBuilder()
+        sdk = hub_builder.build_mock_api()
+        org_hub = await hub_builder.build_organization_hub(hass)
+        mock_hub = Mock(
+            network_name="Test Network",
+            devices=[
+                MerakiDeviceBuilder().as_mt_device().with_model("MT15").with_serial(serial).build()
+                for serial in serials
+            ],
+            dashboard=sdk,
+            organization_hub=org_hub,
+        )
         service = MTRefreshService(hass, mock_hub)
         service._running = True
 
-        # Mock the _send_action_batch method to simulate successful batch
-        async def mock_send_batch(devices):
-            service._batch_attempts += 1
-            service._batch_successes += 1
-
-        with patch.object(service, "_send_action_batch", side_effect=mock_send_batch):
+        try:
             await service._async_refresh_devices(datetime.now(UTC))
 
-        # Should have attempted one batch with 10 devices
-        assert service._batch_attempts == 1
-        assert service._batch_successes == 1
+            batch = sdk.organizations.createOrganizationActionBatch
+            batch.assert_awaited_once()
+            assert batch.await_args is not None
+            actions = batch.await_args.args[1]
+            assert len(actions) == len(serials)
+            assert {action["resource"] for action in actions} == {
+                f"/devices/{serial}/sensor/commands" for serial in serials
+            }
+            assert service._batch_attempts == 1
+            assert service._batch_successes == 1
+        finally:
+            await org_hub.async_unload()
 
 
 def _make_fake_aiohttp_session() -> AsyncMock:
