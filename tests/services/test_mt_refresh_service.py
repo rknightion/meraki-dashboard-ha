@@ -1,17 +1,22 @@
 """Tests for MT refresh service."""
 
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, Mock, call, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
 from meraki.exceptions import APIError
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.meraki_dashboard.const import (
     API_PRIORITY_LOW,
     CONF_API_KEY,
+    CONF_AUTO_DISCOVERY,
+    CONF_MT_REFRESH_ENABLED,
+    CONF_MT_REFRESH_INTERVAL,
     CONF_ORGANIZATION_ID,
+    DOMAIN,
     MT_REFRESH_COMMAND_INTERVAL,
     SENSOR_TYPE_MT,
 )
@@ -288,11 +293,66 @@ class TestMTRefreshService:
 class TestMTRefreshServiceIntegration:
     """Integration tests for MT refresh service with network hub."""
 
-    async def test_service_with_real_hub_setup(self, hass: HomeAssistant):
-        """Test MT refresh service integration with network hub."""
-        # This would require a full hub setup, which is more complex
-        # For now, we test the service independently
-        # In a real scenario, you'd use HubBuilder to create a full network hub
+    async def test_service_with_real_hub_setup(
+        self, hass: HomeAssistant, mock_config_entry: MockConfigEntry
+    ) -> None:
+        """Refresh eligible devices on setup and on schedule, but not after unload."""
+        network_id = "test-refresh-network"
+        org_id = mock_config_entry.data[CONF_ORGANIZATION_ID]
+        interval_seconds = 12
+        entry = MockConfigEntry(
+            domain=DOMAIN,
+            data=mock_config_entry.data,
+            options={
+                CONF_AUTO_DISCOVERY: False,
+                CONF_MT_REFRESH_ENABLED: True,
+                CONF_MT_REFRESH_INTERVAL: interval_seconds,
+            },
+        )
+        hub_builder = HubBuilder().with_organization(org_id).with_api_key(entry.data[CONF_API_KEY])
+        sdk = hub_builder.build_mock_api()
+        org_hub = await hub_builder.build_organization_hub(hass, entry)
+        network_hub = MerakiNetworkHub(org_hub, network_id, "Test Network", SENSOR_TYPE_MT, entry)
+        devices = [
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_model(model)
+            .with_serial(serial)
+            .with_network_id(network_id)
+            .build()
+            for model, serial in (("MT15", "TEST-REFRESH-MT15"), ("MT14", "TEST-REFRESH-MT14"))
+        ]
+        batch = sdk.organizations.createOrganizationActionBatch
+        expected_batch = call(
+            org_id,
+            [
+                {
+                    "resource": "/devices/TEST-REFRESH-MT15/sensor/commands",
+                    "operation": "create",
+                    "body": {"operation": "refreshData"},
+                }
+            ],
+            confirmed=True,
+            synchronous=False,
+        )
+        step = timedelta(seconds=interval_seconds + 1)
+
+        try:
+            try:
+                assert await network_hub.async_setup(initial_devices=devices)
+                assert batch.await_args_list == [expected_batch]
+
+                async_fire_time_changed(hass, datetime.now(UTC) + step)
+                await hass.async_block_till_done(wait_background_tasks=True)
+                assert batch.await_args_list == [expected_batch, expected_batch]
+            finally:
+                await network_hub.async_unload()
+
+            async_fire_time_changed(hass, datetime.now(UTC) + step)
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert batch.await_args_list == [expected_batch, expected_batch]
+        finally:
+            await org_hub.async_unload()
 
     async def test_concurrent_refresh_commands(self, hass: HomeAssistant):
         """Test that batch refresh command is sent for multiple devices."""
