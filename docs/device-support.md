@@ -114,10 +114,12 @@ Entities are created based on device capabilities:
 - Known MT models (`MT10`, `MT11`, `MT12`, `MT14`, `MT15`, `MT20`, `MT30`, `MT40`) register
   all model-supported metrics immediately at setup, even when the initial readings payload is
   partial or omits metrics that have not reported yet
-- For unknown MT models, sensor and binary sensor registration filters the integration's
-  capability list by the metric names in the setup readings when any are present. Otherwise it
-  uses the full list. A later reading does not create a missing entity until the integration is
-  reloaded
+- Nitrogen dioxide (NO₂), ozone (O₃) and PM10 are exceptions: they are not assumed for any model.
+  The integration creates each sensor only if that device's readings include its metric at setup
+- For other metrics on unknown MT models, sensor and binary sensor registration filters the
+  integration's capability list by the metric names in the setup readings when any are present.
+  Otherwise it uses the full list. A later reading does not create a missing entity until the
+  integration is reloaded
 - Signal strength, last seen, and alert profile entities (`alert_thresholds` and
   `threshold_exceeded`) are always created for MT devices
 - The button press event entity uses model capabilities without filtering by readings

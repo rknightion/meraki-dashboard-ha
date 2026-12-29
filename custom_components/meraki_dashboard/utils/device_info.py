@@ -12,6 +12,9 @@ from homeassistant.helpers import device_registry as dr
 from ..const import (
     DEVICE_TYPE_MAPPINGS,
     DOMAIN,
+    MT_SENSOR_NO2,
+    MT_SENSOR_O3,
+    MT_SENSOR_PM10,
     PRODUCT_TYPE_TO_DEVICE_TYPE,
     SENSOR_TYPE_MT,
 )
@@ -490,6 +493,8 @@ def get_device_display_name(device: dict[str, Any] | MerakiDeviceData) -> str:
     return "Unknown Device"
 
 
+_MT_READING_ONLY_METRICS = frozenset({MT_SENSOR_NO2, MT_SENSOR_O3, MT_SENSOR_PM10})
+
 _MT_ALL_CAPABILITIES: frozenset[str] = frozenset(
     {
         "temperature",
@@ -702,6 +707,15 @@ def should_create_entity(
     # The metric_key comes from sensor descriptions which use EntityType values
     # These need to be mapped to the API metric names for capability checking
     if device_type == SENSOR_TYPE_MT:
+        # These air-quality metrics need evidence from this device, even when
+        # the model is known or discovery would otherwise fall back to a table.
+        if metric_key in _MT_READING_ONLY_METRICS:
+            if not coordinator_data or not (serial := device.get("serial")):
+                return False
+            return metric_key in discover_device_capabilities_from_readings(
+                serial, coordinator_data
+            )
+
         # Known MT models have a fixed capability map, so create every supported
         # entity even when the first readings payload omits some metrics.
         if isinstance(device_model, str) and device_model in _MT_MODEL_CAPABILITIES:
