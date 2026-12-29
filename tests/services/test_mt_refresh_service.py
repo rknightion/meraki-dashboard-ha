@@ -217,26 +217,6 @@ class TestMTRefreshService:
         # Should not attempt any refreshes
         assert service._batch_attempts == 0
 
-    def test_success_rate_no_attempts(self, mt_refresh_service: MTRefreshService):
-        """Test success rate calculation with no attempts."""
-        assert mt_refresh_service.success_rate == 100.0
-
-    def test_success_rate_partial_success(self, mt_refresh_service: MTRefreshService):
-        """Test success rate calculation with partial success."""
-        mt_refresh_service._batch_attempts = 10
-        mt_refresh_service._batch_successes = 7
-        mt_refresh_service._batch_failures = 3
-
-        assert mt_refresh_service.success_rate == 70.0
-
-    def test_success_rate_all_failures(self, mt_refresh_service: MTRefreshService):
-        """Test success rate calculation with all failures."""
-        mt_refresh_service._batch_attempts = 5
-        mt_refresh_service._batch_successes = 0
-        mt_refresh_service._batch_failures = 5
-
-        assert mt_refresh_service.success_rate == 0.0
-
     def test_gateway_unavailable_logs_debug_not_error(
         self, mt_refresh_service: MTRefreshService, caplog
     ):

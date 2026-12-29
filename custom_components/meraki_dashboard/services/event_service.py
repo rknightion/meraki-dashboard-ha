@@ -433,18 +433,3 @@ class MerakiEventService(EventPublisher):
             return "water_detected" if value in (1, True) else "water_cleared"
         else:
             return "state_changed"
-
-    def clear_device_history(self, device_serial: str) -> None:
-        """Clear stored state history for a device.
-
-        Args:
-            device_serial: Device serial number to clear
-        """
-        keys_to_remove = [
-            key for key in self._previous_states if key.startswith(f"{device_serial}_")
-        ]
-        for key in keys_to_remove:
-            del self._previous_states[key]
-
-        self._button_cursors.pop(device_serial, None)
-        self._logged_missing_devices.discard(device_serial)

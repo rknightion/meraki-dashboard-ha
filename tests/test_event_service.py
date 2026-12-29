@@ -431,20 +431,3 @@ class TestMerakiEventService:
 
         # Unknown sensor
         assert event_service._determine_event_type("unknown", True) == "state_changed"
-
-    def test_clear_device_history(self, event_service):
-        """Test clearing device history."""
-        # Add some state
-        event_service._previous_states["ABC123_button"] = {"value": True}
-        event_service._previous_states["ABC123_door"] = {"value": False}
-        event_service._previous_states["XYZ789_button"] = {"value": True}
-        event_service._logged_missing_devices.add("ABC123")
-
-        # Clear ABC123
-        event_service.clear_device_history("ABC123")
-
-        # Check only ABC123 entries were removed
-        assert "ABC123_button" not in event_service._previous_states
-        assert "ABC123_door" not in event_service._previous_states
-        assert "XYZ789_button" in event_service._previous_states
-        assert "ABC123" not in event_service._logged_missing_devices

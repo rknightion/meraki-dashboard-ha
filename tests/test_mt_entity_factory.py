@@ -12,7 +12,6 @@ import pytest
 
 from custom_components.meraki_dashboard.binary_sensor import MerakiMTBinarySensor
 from custom_components.meraki_dashboard.const import (
-    MT_EVENT_BUTTON_PRESS,
     MT_SENSOR_ALERT_THRESHOLDS,
     MT_SENSOR_APPARENT_POWER,
     MT_SENSOR_BATTERY,
@@ -37,7 +36,6 @@ from custom_components.meraki_dashboard.const import (
     MT_SENSOR_TVOC,
     MT_SENSOR_VOLTAGE,
     MT_SENSOR_WATER,
-    MT_SWITCH_OUTLET,
     SENSOR_TYPE_MT,
 )
 from custom_components.meraki_dashboard.devices.alert_profiles import (
@@ -86,10 +84,6 @@ EXPECTED_FACTORY_MT_KEYS = frozenset(
     + EXPECTED_MT_ALERT_PROFILE_METRICS
 )
 
-# Platform modules that register their own MT entities via @EntityFactory.register
-# when imported elsewhere in the test session.
-PLATFORM_REGISTERED_MT_KEYS = frozenset({MT_EVENT_BUTTON_PRESS, MT_SWITCH_OUTLET})
-
 
 @pytest.fixture
 def mock_coordinator() -> MagicMock:
@@ -115,16 +109,10 @@ def mock_network_hub() -> MagicMock:
     return hub
 
 
-def test_mt_factory_registered_keys_match_expected_set() -> None:
-    """EntityFactory registers the exact MT sensor, binary sensor, and alert-profile keys."""
-    capabilities = set(EntityFactory.get_device_capabilities(SENSOR_TYPE_MT))
-
-    assert capabilities >= EXPECTED_FACTORY_MT_KEYS
-    assert capabilities <= EXPECTED_FACTORY_MT_KEYS | PLATFORM_REGISTERED_MT_KEYS
-    assert MT_SENSOR_BUTTON not in capabilities
-    assert not EntityFactory.is_registered(SENSOR_TYPE_MT, MT_SENSOR_BUTTON)
-    for metric in EXPECTED_FACTORY_MT_KEYS:
-        assert EntityFactory.is_registered(SENSOR_TYPE_MT, metric)
+def test_mt_factory_rejects_raw_button_metric() -> None:
+    """Raw button readings are not entities; the button platform handles events."""
+    with pytest.raises(ValueError, match="Unknown entity type"):
+        EntityFactory.create_entity(SENSOR_TYPE_MT, MT_SENSOR_BUTTON)
 
 
 def test_mt_factory_import_is_lazy_and_isolated_keys_exact() -> None:
@@ -148,7 +136,11 @@ print(
     json.dumps(
         {
             "eager": eager,
-            "capabilities": sorted(EntityFactory.get_device_capabilities(SENSOR_TYPE_MT)),
+            "metrics": sorted(
+                key.removeprefix(f"{SENSOR_TYPE_MT}_")
+                for key in EntityFactory._registry
+                if key.startswith(f"{SENSOR_TYPE_MT}_")
+            ),
         }
     )
 )
@@ -163,7 +155,7 @@ print(
     )
     payload = json.loads(result.stdout)
     assert payload["eager"] == []
-    assert set(payload["capabilities"]) == EXPECTED_FACTORY_MT_KEYS
+    assert set(payload["metrics"]) == EXPECTED_FACTORY_MT_KEYS
 
 
 @pytest.mark.parametrize("metric", EXPECTED_MT_SENSOR_METRICS)

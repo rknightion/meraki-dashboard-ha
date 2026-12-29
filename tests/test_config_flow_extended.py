@@ -22,7 +22,6 @@ from custom_components.meraki_dashboard.const import (
     CONF_HUB_SCAN_INTERVAL,
     CONF_HUB_SCAN_INTERVALS,
     CONF_HUB_SELECTION,
-    CONF_LONG_CACHE_TTL,
     CONF_MT_REFRESH_ENABLED,
     CONF_MT_REFRESH_INTERVAL,
     CONF_ORGANIZATION_ID,
@@ -251,6 +250,7 @@ class TestConfigFlowOptionsFlow:
 
     async def test_options_flow_updates_only_active_cache_ttls(self, hass: HomeAssistant):
         """Save active cache settings without exposing a legacy cache control."""
+        legacy_cache_key = "long_cache_ttl"
         config_entry = MockConfigEntry(
             domain=DOMAIN,
             title="Test Organization",
@@ -262,7 +262,7 @@ class TestConfigFlowOptionsFlow:
             options={
                 CONF_SCAN_INTERVAL: DEFAULT_SCAN_INTERVAL,
                 CONF_ENABLED_DEVICE_TYPES: ["MT"],
-                CONF_LONG_CACHE_TTL: 90 * 60,
+                legacy_cache_key: 90 * 60,
             },
             entry_id="test_entry",
         )
@@ -279,7 +279,7 @@ class TestConfigFlowOptionsFlow:
 
         assert result["type"] == FlowResultType.FORM
 
-        assert CONF_LONG_CACHE_TTL not in result["data_schema"].schema
+        assert legacy_cache_key not in result["data_schema"].schema
         result = await hass.config_entries.options.async_configure(
             result["flow_id"],
             user_input={
@@ -291,7 +291,7 @@ class TestConfigFlowOptionsFlow:
         assert result["type"] == FlowResultType.CREATE_ENTRY
         assert result["data"][CONF_STANDARD_CACHE_TTL] == 20 * 60
         assert result["data"][CONF_EXTENDED_CACHE_TTL] == 45 * 60
-        assert result["data"][CONF_LONG_CACHE_TTL] == 90 * 60
+        assert result["data"][legacy_cache_key] == 90 * 60
         assert result["data"][CONF_ENABLED_DEVICE_TYPES] == ["MT"]
 
     async def test_options_flow_enable_mt_refresh(self, hass: HomeAssistant):

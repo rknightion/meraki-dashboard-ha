@@ -70,8 +70,6 @@ class MerakiSensorCoordinator(DataUpdateCoordinator[CoordinatorData]):
         self._update_count = 0
         self._failed_updates = 0
         self._last_update_duration: float | None = None
-        self._known_device_serials: set[str] = set()
-        self._valid_entity_unique_ids: set[str] = set()
         self._missing_device_serials: dict[str, int] = {}
         self._last_cleanup_discovery_time: datetime | None = None
         self._manual_refresh_result: asyncio.Future[bool] | None = None
@@ -90,11 +88,6 @@ class MerakiSensorCoordinator(DataUpdateCoordinator[CoordinatorData]):
         if self._update_count == 0:
             return 100.0
         return ((self._update_count - self._failed_updates) / self._update_count) * 100
-
-    @property
-    def last_update_duration(self) -> float | None:
-        """Get the duration of the last update in seconds."""
-        return self._last_update_duration
 
     @performance_monitor("coordinator_update")
     @with_standard_retries("realtime")
@@ -201,18 +194,6 @@ class MerakiSensorCoordinator(DataUpdateCoordinator[CoordinatorData]):
         await super().async_shutdown()
         self._finish_manual_refresh(False)
 
-    async def async_request_refresh_delayed(self, delay_seconds: int = 5) -> None:
-        """Request a delayed refresh of the coordinator data.
-
-        Args:
-            delay_seconds: Number of seconds to wait before refreshing
-        """
-        # Use Home Assistant's built-in scheduler
-        self.hass.loop.call_later(
-            delay_seconds,
-            lambda: self.hass.async_create_task(self.async_request_refresh()),
-        )
-
     def _get_current_device_serials(self) -> set[str]:
         """Return the set of device serials currently tracked by the hub."""
         devices = getattr(self.hub, "devices", [])
@@ -280,7 +261,6 @@ class MerakiSensorCoordinator(DataUpdateCoordinator[CoordinatorData]):
             ]
 
             orphaned_entries: list[tuple[dr.DeviceEntry, str]] = []
-            valid_device_entries: list[dr.DeviceEntry] = []
             pending_serials: list[str] = []
             observed_serials: set[str] = set()
 
@@ -298,7 +278,6 @@ class MerakiSensorCoordinator(DataUpdateCoordinator[CoordinatorData]):
                 observed_serials.add(serial)
 
                 if serial in current_serials:
-                    valid_device_entries.append(device_entry)
                     self._missing_device_serials.pop(serial, None)
                 else:
                     missing_count = self._missing_device_serials.get(serial, 0) + 1
@@ -308,7 +287,6 @@ class MerakiSensorCoordinator(DataUpdateCoordinator[CoordinatorData]):
                         orphaned_entries.append((device_entry, serial))
                     else:
                         pending_serials.append(serial)
-                        valid_device_entries.append(device_entry)
 
             removed_entities = 0
             removed_devices = 0
@@ -367,15 +345,6 @@ class MerakiSensorCoordinator(DataUpdateCoordinator[CoordinatorData]):
             for serial in list(self._missing_device_serials.keys()):
                 if serial not in observed_serials:
                     self._missing_device_serials.pop(serial, None)
-
-            valid_unique_ids: set[str] = set()
-            for device_entry in valid_device_entries:
-                for entity_entry in er.async_entries_for_device(entity_registry, device_entry.id):
-                    if entity_entry.unique_id:
-                        valid_unique_ids.add(entity_entry.unique_id)
-
-            self._valid_entity_unique_ids = valid_unique_ids
-            self._known_device_serials = current_serials
 
         except Exception as err:
             _LOGGER.error(

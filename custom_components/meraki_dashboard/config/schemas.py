@@ -428,32 +428,6 @@ class MerakiConfigSchema:
             mt_refresh_interval=options.get("mt_refresh_interval", MT_REFRESH_COMMAND_INTERVAL),
         )
 
-    def to_dict(self) -> dict[str, Any]:
-        """Convert schema to dictionary for storage.
-
-        Returns:
-            Dictionary representation of the configuration
-        """
-        return {
-            "api_key": self.api_key,
-            "base_url": self.base_url,
-            "organization_id": self.organization_id,
-            "scan_interval": self.scan_interval,
-            "auto_discovery": self.auto_discovery,
-            CONF_MT40_OUTLET_CONTROL: self.mt40_outlet_control,
-            "discovery_interval": self.discovery_interval,
-            "selected_devices": self.selected_devices,
-            "hub_scan_intervals": self.hub_scan_intervals,
-            "hub_discovery_intervals": self.hub_discovery_intervals,
-            "hub_auto_discovery": self.hub_auto_discovery,
-            "static_data_interval": self.static_data_interval,
-            "semi_static_data_interval": self.semi_static_data_interval,
-            "dynamic_data_interval": self.dynamic_data_interval,
-            "enabled_device_types": self.enabled_device_types,
-            "mt_refresh_enabled": self.mt_refresh_enabled,
-            "mt_refresh_interval": self.mt_refresh_interval,
-        }
-
 
 def validate_config_migration(old_config: dict[str, Any], new_config: dict[str, Any]) -> bool:
     """Validate configuration migration from old to new format.

@@ -115,11 +115,6 @@ class MerakiNetworkHub:
         self._discovery_in_progress = False
         self._discovery_interval: int = DEFAULT_DISCOVERY_INTERVAL
 
-        # Device type specific data storage
-        self.wireless_data: dict[str, Any] = {}  # For MR devices
-        self.switch_data: dict[str, Any] = {}  # For MS devices
-        self.camera_data: dict[str, Any] = {}  # For MV devices
-
         # Periodic discovery timer
         self._discovery_unsub: Callable[[], None] | None = None
 
@@ -590,36 +585,6 @@ class MerakiNetworkHub:
                     )
 
         return result
-
-    def _is_recent_reading(self, reading: dict[str, Any], minutes: int = 5) -> bool:
-        """Check if a reading is recent (within specified minutes).
-
-        Args:
-            reading: The sensor reading dictionary
-            minutes: Number of minutes to consider as "recent"
-
-        Returns:
-            True if the reading is recent
-        """
-        try:
-            timestamp_str = reading.get("ts")
-            if not timestamp_str:
-                return False
-
-            if isinstance(timestamp_str, str):
-                # Keep explicit UTC suffix normalisation before parsing SDK timestamps.
-                timestamp = datetime.fromisoformat(timestamp_str.replace("Z", "+00:00"))  # noqa: FURB162
-                if timestamp.tzinfo is None:
-                    # A naive timestamp cannot be compared with the aware current time.
-                    return False
-            else:
-                timestamp = datetime.fromtimestamp(timestamp_str, tz=UTC)
-
-            current_time = datetime.now(UTC)
-            return (current_time - timestamp).total_seconds() <= (minutes * 60)
-
-        except (ValueError, TypeError):
-            return False
 
     async def async_unload(self) -> None:
         """Unload the network hub and clean up resources."""
