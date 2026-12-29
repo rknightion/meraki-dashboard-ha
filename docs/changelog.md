@@ -11,6 +11,46 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.43.2](https://github.com/rknightion/meraki-dashboard-ha/compare/v0.43.1...v0.43.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* cache gateway diagnostics separately from live MT readings ([#913](https://github.com/rknightion/meraki-dashboard-ha/issues/913)) ([ffc4a4f](https://github.com/rknightion/meraki-dashboard-ha/commit/ffc4a4f6dbca5d5abf0f2e5ca6fd6ae3aeae1f49))
+* explain outlet control and when network options are saved ([#911](https://github.com/rknightion/meraki-dashboard-ha/issues/911)) ([ce03aef](https://github.com/rknightion/meraki-dashboard-ha/commit/ce03aefa31b2a2689973b8cd2ca0821ca480c1fd))
+* register MT air-quality sensors when the device reports a reading ([#915](https://github.com/rknightion/meraki-dashboard-ha/issues/915)) ([42c08b4](https://github.com/rknightion/meraki-dashboard-ha/commit/42c08b4b8701115fd75f1d518854f202a2d44883))
+* remove MT40 outlet switches when control is disabled ([#912](https://github.com/rknightion/meraki-dashboard-ha/issues/912)) ([b3c6dc8](https://github.com/rknightion/meraki-dashboard-ha/commit/b3c6dc8c8e24e2b119800dd64094318727561d29))
+* report access errors and detect duplicate organisations before discovery ([#914](https://github.com/rknightion/meraki-dashboard-ha/issues/914)) ([a12172a](https://github.com/rknightion/meraki-dashboard-ha/commit/a12172a48548a30ae6bd089ade785bf6141be20e))
+
+
+### Documentation
+
+* install Meraki Dashboard from the Home Assistant Marketplace ([#889](https://github.com/rknightion/meraki-dashboard-ha/issues/889)) ([9dda2cc](https://github.com/rknightion/meraki-dashboard-ha/commit/9dda2cc21300cbebef5cfb180ff4b5feb7a1baa2))
+* refresh documentation for changes since v0.43.1 ([#920](https://github.com/rknightion/meraki-dashboard-ha/issues/920)) ([da6756a](https://github.com/rknightion/meraki-dashboard-ha/commit/da6756ada84ae71a1c97df2a683806dccf0fb435))
+* update HACS installation steps ([#887](https://github.com/rknightion/meraki-dashboard-ha/issues/887)) ([773db74](https://github.com/rknightion/meraki-dashboard-ha/commit/773db744c1782e4785161d1906fd6e4b82862ceb))
+
+
+### Miscellaneous Chores
+
+* **deps:** lock file maintenance ([#890](https://github.com/rknightion/meraki-dashboard-ha/issues/890)) ([a7b394b](https://github.com/rknightion/meraki-dashboard-ha/commit/a7b394b0f9f6ae4603077c4d919eae7229a70fd5))
+* **deps:** update homeassistant to v2026.12.4 ([#900](https://github.com/rknightion/meraki-dashboard-ha/issues/900)) ([1f77874](https://github.com/rknightion/meraki-dashboard-ha/commit/1f77874aaae3727a7501dc17d9a7eb10c325a26c))
+* **deps:** update rknightion/.github action to v1.69.10 ([#896](https://github.com/rknightion/meraki-dashboard-ha/issues/896)) ([d870488](https://github.com/rknightion/meraki-dashboard-ha/commit/d870488a31edd699a993396d63bb564c53c6d966))
+* **deps:** update rknightion/.github action to v1.69.11 ([#897](https://github.com/rknightion/meraki-dashboard-ha/issues/897)) ([40237d5](https://github.com/rknightion/meraki-dashboard-ha/commit/40237d51253f52c50ba427c05e37a896c0040b78))
+* **deps:** update rknightion/.github action to v1.69.12 ([#899](https://github.com/rknightion/meraki-dashboard-ha/issues/899)) ([18e3618](https://github.com/rknightion/meraki-dashboard-ha/commit/18e3618c1cd6bf7461b8619c627efcc1d48ab9ce))
+* **deps:** update rknightion/.github action to v1.69.13 ([#901](https://github.com/rknightion/meraki-dashboard-ha/issues/901)) ([bc4177b](https://github.com/rknightion/meraki-dashboard-ha/commit/bc4177be5883ff6603c496079fcf5e7f961612dd))
+* **deps:** update rknightion/.github action to v1.69.4 ([#882](https://github.com/rknightion/meraki-dashboard-ha/issues/882)) ([d70145c](https://github.com/rknightion/meraki-dashboard-ha/commit/d70145ca8d8edb2c90cf8e1178b0fa6a0bb200bf))
+* **deps:** update rknightion/.github action to v1.69.5 ([#884](https://github.com/rknightion/meraki-dashboard-ha/issues/884)) ([b28c2ea](https://github.com/rknightion/meraki-dashboard-ha/commit/b28c2ea1a5058eb97b95772358915b05b7361e96))
+* **deps:** update rknightion/.github action to v1.69.7 ([#885](https://github.com/rknightion/meraki-dashboard-ha/issues/885)) ([5089f44](https://github.com/rknightion/meraki-dashboard-ha/commit/5089f44ff873121a2695e683247de3b0bb8a1634))
+* **deps:** update rknightion/.github action to v1.69.8 ([#886](https://github.com/rknightion/meraki-dashboard-ha/issues/886)) ([421e890](https://github.com/rknightion/meraki-dashboard-ha/commit/421e890bb918e10e6fbe3756e75cc9e43317e495))
+* **vended:** sync from rknightion/.github main ([#898](https://github.com/rknightion/meraki-dashboard-ha/issues/898)) ([bf44e2c](https://github.com/rknightion/meraki-dashboard-ha/commit/bf44e2c58485379a91b33b566854db3715e6198b))
+* **vended:** sync from rknightion/.github main ([#910](https://github.com/rknightion/meraki-dashboard-ha/issues/910)) ([adde97e](https://github.com/rknightion/meraki-dashboard-ha/commit/adde97ef23e5eafe27bbefd471ba7287edeb0d58))
+
+
+### Code Refactoring
+
+* remove unused integration symbols and redundant registry lookups ([#917](https://github.com/rknightion/meraki-dashboard-ha/issues/917)) ([8d6ab7c](https://github.com/rknightion/meraki-dashboard-ha/commit/8d6ab7c75cbde21cb020a74d312d15d190ca2613))
+* remove write-only MT refresh failure counters ([#919](https://github.com/rknightion/meraki-dashboard-ha/issues/919)) ([16194c2](https://github.com/rknightion/meraki-dashboard-ha/commit/16194c2c9ee4992213d786a463086603650a8c2e))
+
 ## [0.43.1](https://github.com/rknightion/meraki-dashboard-ha/compare/v0.43.0...v0.43.1) (2026-12-27)
 
 
