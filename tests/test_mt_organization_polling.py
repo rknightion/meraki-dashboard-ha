@@ -169,9 +169,14 @@ async def test_org_poll_coalescing_isolates_waiter_cancellation(polling_org):
         await asyncio.gather(first, second, return_exceptions=True)
 
 
-async def test_org_poll_coalescing_cancels_shared_fetch_on_unload(polling_org):
-    """Unload cancels the shared attempt without caching its late SDK response."""
+async def test_org_poll_coalescing_cancels_shared_fetch_on_unload(polling_org, monkeypatch):
+    """Unload cancels pending polls and discards cached gateway data."""
     org, api = polling_org
+    monkeypatch.setattr(org, "_cache_now", lambda: 0.0)
+    serial = "synthetic-mt-gateway"
+    gateways_api = api.sensor.getOrganizationSensorGatewaysConnectionsLatest
+    gateways_api.return_value = [{"sensor": {"serial": serial}, "rssi": -45}]
+    assert (await org.async_get_all_gateway_connections())[serial]["rssi"] == -45
     entered = asyncio.Event()
     release = asyncio.Event()
     readings_api = api.sensor.getOrganizationSensorReadingsLatest
@@ -204,10 +209,12 @@ async def test_org_poll_coalescing_cancels_shared_fetch_on_unload(polling_org):
     readings_api.return_value = [_latest_temperature_row("synthetic-mt-recovered", NETWORK_A, 22)]
     assert set(await org.async_get_all_sensor_readings()) == {"synthetic-mt-recovered"}
     assert readings_api.await_count == 2
+    gateways_api.return_value = [{"sensor": {"serial": serial}, "rssi": -60}]
+    assert (await org.async_get_all_gateway_connections())[serial]["rssi"] == -60
 
 
 async def test_org_poll_coalescing_keeps_thirty_second_poll_cadence(polling_org):
-    """Slow returns must not keep the next 30-second poll on the previous sample."""
+    """Slow responses do not delay readings, and diagnostics last ten minutes."""
     org, api = polling_org
     serial = "synthetic-mt-cadence"
     device = (
@@ -239,7 +246,17 @@ async def test_org_poll_coalescing_keeps_thirty_second_poll_cadence(polling_org)
         for start in (0.0, 30.0, 60.0):
             clock = start
             assert serial in await hub.async_get_sensor_data()
-    assert (readings_api.await_count, gateways_api.await_count) == (3, 3)
+        assert (readings_api.await_count, gateways_api.await_count) == (3, 1)
+
+        # The first gateway request started at t=7, after the readings request.
+        # At t=599, another readings fetch advances the gateway check to t=606.
+        clock = 599.0
+        assert serial in await hub.async_get_sensor_data()
+        assert (readings_api.await_count, gateways_api.await_count) == (4, 1)
+
+        clock = 607.0
+        assert serial in await hub.async_get_sensor_data()
+        assert gateways_api.await_count == 2
 
 
 @pytest.mark.parametrize(("retry_after", "expected_wait"), [("2", 2), ("NaN", 30), ("90", 30)])

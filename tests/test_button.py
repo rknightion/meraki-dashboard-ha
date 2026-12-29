@@ -28,11 +28,13 @@ from custom_components.meraki_dashboard.const import (
     CONF_MT_REFRESH_ENABLED,
     DEFAULT_BASE_URL,
     DOMAIN,
+    MT_SENSOR_SIGNAL_STRENGTH,
     MT_SENSOR_TEMPERATURE,
     SENSOR_TYPE_MT,
 )
 from custom_components.meraki_dashboard.coordinator import MerakiSensorCoordinator
 from custom_components.meraki_dashboard.hubs.network import MerakiNetworkHub
+from custom_components.meraki_dashboard.hubs.organization import MerakiOrganizationHub
 from custom_components.meraki_dashboard.types import MerakiDeviceData
 from tests.builders import HubBuilder, MerakiDeviceBuilder, SensorDataBuilder
 
@@ -685,9 +687,10 @@ class TestMerakiDiscoverDevicesButton:
 
     @pytest.mark.usefixtures("enable_custom_integrations")
     async def test_manual_discovery_shares_single_readings_fetch_across_multiple_networks(
-        self, hass: HomeAssistant
+        self, hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
     ):
-        """One discovery pass invalidates readings once and shares one fetch across all hubs."""
+        """One discovery pass refreshes both MT caches once across all hubs."""
+        monkeypatch.setattr(MerakiOrganizationHub, "_cache_now", lambda _hub: 0.0)
         existing_net_1 = "synthetic-network-existing-1"
         existing_net_2 = "synthetic-network-existing-2"
         empty_net_1 = "synthetic-network-empty-1"
@@ -752,7 +755,8 @@ class TestMerakiDiscoverDevicesButton:
         )
         sdk = builder.build_mock_api()
         sdk.organizations.getOrganizationDevices.return_value = [existing_dev_1, existing_dev_2]
-        sdk.sensor.getOrganizationSensorGatewaysConnectionsLatest = AsyncMock(return_value=[])
+        gateways_api = AsyncMock(return_value=[])
+        sdk.sensor.getOrganizationSensorGatewaysConnectionsLatest = gateways_api
 
         def _reading_row(serial: str, celsius: float) -> dict[str, Any]:
             sb = (
@@ -811,6 +815,10 @@ class TestMerakiDiscoverDevicesButton:
                     _reading_row(added_empty_1["serial"], 25.5),
                     _reading_row(added_empty_2["serial"], 26.5),
                 ]
+                gateways_api.reset_mock()
+                gateways_api.return_value = [
+                    {"sensor": {"serial": added_empty_2["serial"]}, "rssi": -45}
+                ]
 
                 with freeze_time(
                     datetime.now(UTC) + timedelta(minutes=1),
@@ -826,8 +834,18 @@ class TestMerakiDiscoverDevicesButton:
                     await hass.async_block_till_done()
 
                 assert sdk.sensor.getOrganizationSensorReadingsLatest.await_count == 1
+                assert gateways_api.await_count == 1
 
                 entity_registry = er.async_get(hass)
+                rssi_id = entity_registry.async_get_entity_id(
+                    Platform.SENSOR,
+                    DOMAIN,
+                    f"{entry.entry_id}_{added_empty_2['serial']}_{MT_SENSOR_SIGNAL_STRENGTH}",
+                )
+                assert rssi_id is not None
+                rssi_state = hass.states.get(rssi_id)
+                assert rssi_state is not None
+                assert rssi_state.state == "-45"
                 expected_temps = {
                     existing_dev_1["serial"]: "21.9",
                     existing_dev_2["serial"]: "22.1",
