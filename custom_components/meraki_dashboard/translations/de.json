@@ -97,6 +97,7 @@
         "data_description": {
           "mt_refresh_enabled": "Aktiviert schnelle Aktualisierungen für MT15- und MT40-Umweltsensoren, indem Aktualisierungskommandos alle paar Sekunden gesendet werden. Dadurch erhältst du nahezu Echtzeitdaten, statt auf das standardmäßige 20-Minuten-Intervall von Meraki zu warten. Hinweis: Kann gelegentlich Warnungen zur Ratenbegrenzung der Meraki-API auslösen. Empfohlen: aktiviert (Standard).",
           "mt_refresh_interval": "Wie häufig Aktualisierungskommandos an MT15/MT40-Geräte gesendet werden (1-60 Sekunden). Standard ist 30 Sekunden. Kürzere Intervalle liefern schnellere Updates, erhöhen aber die API-Nutzung und können Limits auslösen. Gilt nur, wenn die MT15/MT40-Schnellaktualisierung oben aktiviert ist.",
+          "mt40_outlet_control": "Wenn du die MT40-Steckdose ausschaltest, kann die Stromversorgung angeschlossener Geräte unterbrochen werden. Zum Schalten ist ein Meraki-API-Schlüssel mit Schreibzugriff erforderlich.",
           "standard_cache_ttl": "Wartezeit in Minuten, bevor ein nicht verfügbares MT-Alarmprofil erneut abgefragt wird. Standard: 15 Minuten.",
           "extended_cache_ttl": "Speicherdauer in Minuten für erfolgreich abgerufene MT-Alarmprofile. Standard: 30 Minuten.",
           "update_api_key": "Aktiviere dieses Kontrollkästchen, um deinen Meraki Dashboard-API-Schlüssel zu aktualisieren. Du wirst im nächsten Schritt zur Eingabe des neuen Schlüssels aufgefordert.",
@@ -121,7 +122,7 @@
       },
       "hub_select": {
         "title": "Netzwerk auswählen",
-        "description": "Wähle ein Netzwerk zur Konfiguration aus. Nach dem Speichern eines Netzwerks kehrst du hierher zurück, um ein weiteres zu konfigurieren.\n\n**Verfügbare Netzwerke:**\n{hub_list}",
+        "description": "Wähle ein Netzwerk zur Konfiguration aus. Änderungen werden erst gespeichert, wenn du **Fertig** auswählst und das Formular absendest.\n\n**Verfügbare Netzwerke:**\n{hub_list}",
         "data": {
           "hub_selection": "Zu konfigurierendes Netzwerk"
         },
@@ -248,7 +249,7 @@
     "hub_list_item": "• **{hub_name}** ({device_label}): {device_count} Geräte",
     "hub_select_option_label": "{hub_name} ({device_label}, {device_count} Geräte)",
     "hub_selection_done": "Fertig (keine weiteren Netzwerke)",
-    "hub_settings_explanation": "**Netzwerkspezifische Einstellungen:**\n\nNach dem Speichern dieses Bildschirms kannst du für jedes Netzwerk die automatische Erkennung, das Aktualisierungsintervall und das Erkennungsintervall konfigurieren.",
+    "hub_settings_explanation": "**Netzwerkspezifische Einstellungen:**\n\nIn der Netzwerkauswahl kannst du die automatische Erkennung, das Aktualisierungsintervall und das Erkennungsintervall für jedes Netzwerk konfigurieren. Wenn du dorthin wechselst, werden Änderungen erst gespeichert, wenn du **Fertig** auswählst und das Formular absendest.",
     "mt_environmental_sensors": "MT - Umweltsensoren",
     "no_networks_configured": "Noch keine Netzwerke konfiguriert. Netzwerke erscheinen hier nach der Ersteinrichtung.",
     "unknown_device": "Unbekanntes Gerät",

@@ -14,6 +14,7 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.translation import async_get_translations
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.meraki_dashboard.config_flow import MerakiDashboardConfigFlow
@@ -28,6 +29,15 @@ from custom_components.meraki_dashboard.const import (
     MT_SWITCH_OUTLET,
 )
 from tests.builders import HubBuilder, MerakiDeviceBuilder, SensorDataBuilder
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+@pytest.mark.parametrize("locale", ["en", "de", "es", "fr"])
+async def test_mt40_outlet_options_field_has_description(hass: HomeAssistant, locale: str) -> None:
+    """Home Assistant can load help text for the MT40 outlet toggle."""
+    translations = await async_get_translations(hass, locale, "options", integrations=[DOMAIN])
+    key = f"component.{DOMAIN}.options.step.init.data_description.{CONF_MT40_OUTLET_CONTROL}"
+    assert translations.get(key, "").strip(), f"{locale}: missing MT40 outlet field description"
 
 
 @pytest.mark.usefixtures("enable_custom_integrations")
