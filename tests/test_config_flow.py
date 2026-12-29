@@ -305,10 +305,11 @@ class TestMerakiDashboardConfigFlow:
             assert result["step_id"] == "reauth"
             assert result["errors"] == {"api_key": "invalid_auth"}
 
+    @pytest.mark.parametrize("status", [403, 404])
     async def test_reauth_flow_forbidden(
-        self, hass: HomeAssistant, mock_config_flow, mock_config_entry
+        self, hass: HomeAssistant, mock_config_flow, mock_config_entry, status: int
     ):
-        """Test reauth flow with forbidden access."""
+        """Show a permissions error when the key cannot access the organisation."""
 
         # Set up reauth context
         mock_config_flow.context = {
@@ -319,7 +320,6 @@ class TestMerakiDashboardConfigFlow:
         mock_config_flow.hass = hass
         hass.config_entries._entries[mock_config_entry.entry_id] = mock_config_entry
 
-        # Simulate forbidden access
         from meraki.exceptions import APIError
 
         # Create a custom APIError that behaves correctly
@@ -330,7 +330,7 @@ class TestMerakiDashboardConfigFlow:
                 # Don't call super().__init__ as it needs specific parameters
 
         api_instance = MagicMock()
-        api_instance.organizations.getOrganization = AsyncMock(side_effect=MockAPIError(403))
+        api_instance.organizations.getOrganization = AsyncMock(side_effect=MockAPIError(status))
 
         with patch(
             "custom_components.meraki_dashboard.config_flow.meraki.aio.AsyncDashboardAPI",
@@ -342,7 +342,7 @@ class TestMerakiDashboardConfigFlow:
 
             assert result["type"] == FlowResultType.FORM
             assert result["step_id"] == "reauth"
-            assert result["errors"] == {"api_key": "no_access"}
+            assert result["errors"] == {CONF_API_KEY: "no_access"}
 
     async def test_options_flow_init(self, hass: HomeAssistant, mock_config_entry):
         """Test options flow initialization without deprecated constructor."""
