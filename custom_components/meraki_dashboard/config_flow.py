@@ -112,8 +112,8 @@ _DEFAULT_COMMON_TRANSLATIONS: dict[str, str] = {
     "hub_selection_done": "Finish (no more networks)",
     "hub_settings_explanation": (
         "**Network-Specific Settings:**\n\n"
-        "After saving this screen, you'll be able to configure each network's "
-        "auto-discovery, update interval, and discovery interval."
+        "You can configure each network's auto-discovery, update interval and discovery interval on the network "
+        "selection screen. If you go to that screen, nothing is saved until you choose **Finish** and submit the form."
     ),
     "mt_environmental_sensors": "MT - Environmental Sensors",
     "no_networks_configured": (
