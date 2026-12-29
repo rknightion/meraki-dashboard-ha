@@ -577,7 +577,7 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 status = _extract_error_status(err)
                 if status == 401:
                     errors[CONF_API_KEY] = "invalid_auth"
-                elif status == 403:
+                elif status in (403, 404):
                     errors[CONF_API_KEY] = "no_access"
                 else:
                     errors["base"] = "cannot_connect"
