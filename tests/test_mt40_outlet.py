@@ -3,6 +3,7 @@
 from unittest.mock import AsyncMock, call, patch
 
 import pytest
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import (
     ATTR_ENTITY_ID,
     SERVICE_TURN_OFF,
@@ -12,6 +13,7 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.translation import async_get_translations
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -24,6 +26,7 @@ from custom_components.meraki_dashboard.const import (
     DOMAIN,
     MT_SENSOR_DOWNSTREAM_POWER,
     MT_SENSOR_REMOTE_LOCKOUT_SWITCH,
+    MT_SWITCH_OUTLET,
 )
 from tests.builders import HubBuilder, MerakiDeviceBuilder, SensorDataBuilder
 
@@ -123,4 +126,83 @@ async def test_mt40_outlet(hass: HomeAssistant, enabled, locked):
                 await command(SERVICE_TURN_ON)
         finally:
             assert await hass.config_entries.async_unload(entry.entry_id)
+            await hass.async_block_till_done()
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+async def test_disabling_mt40_outlet_removes_registry_entry(hass: HomeAssistant) -> None:
+    """Disabling outlet control on reload removes only that entry's switches."""
+    device = (
+        MerakiDeviceBuilder().as_mt_device().with_model("MT40").with_serial("TEST-OUTLET").build()
+    )
+    serial = device["serial"]
+    sdk = (
+        HubBuilder().with_organization("test-org").add_network(device["networkId"]).build_mock_api()
+    )
+    sdk.organizations.getOrganizationDevices.return_value = [device]
+    sdk.sensor.getOrganizationSensorGatewaysConnectionsLatest = AsyncMock(return_value=[])
+    power = SensorDataBuilder().with_metric(MT_SENSOR_DOWNSTREAM_POWER).build()
+    power[MT_SENSOR_DOWNSTREAM_POWER] = {"enabled": True}
+    sdk.sensor.getOrganizationSensorReadingsLatest.return_value = [
+        {"serial": serial, "readings": [power]}
+    ]
+    client = AsyncMock()
+    client.__aenter__.return_value = sdk
+    client.__aexit__.return_value = None
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        version=MerakiDashboardConfigFlow.VERSION,
+        minor_version=MerakiDashboardConfigFlow.MINOR_VERSION,
+        data={CONF_API_KEY: "a" * 40, CONF_ORGANIZATION_ID: "test-org"},
+        options={CONF_MT_REFRESH_ENABLED: False, CONF_MT40_OUTLET_CONTROL: True},
+    )
+    entry.add_to_hass(hass)
+    other_entry = MockConfigEntry(domain=DOMAIN, options={CONF_MT40_OUTLET_CONTROL: True})
+    other_entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    other_switch = registry.async_get_or_create(
+        Platform.SWITCH,
+        DOMAIN,
+        f"{other_entry.entry_id}_{serial}_{MT_SWITCH_OUTLET}",
+        config_entry=other_entry,
+    )
+    outlet_unique_id = f"{entry.entry_id}_{serial}_{MT_SWITCH_OUTLET}"
+    with patch("meraki.aio.AsyncDashboardAPI", return_value=client):
+        try:
+            assert await hass.config_entries.async_setup(entry.entry_id)
+            await hass.async_block_till_done()
+            outlet_id = registry.async_get_entity_id(Platform.SWITCH, DOMAIN, outlet_unique_id)
+            assert outlet_id is not None
+            assert (outlet_state := hass.states.get(outlet_id)) is not None
+            assert outlet_state.state == STATE_ON
+            power_id = registry.async_get_entity_id(
+                Platform.BINARY_SENSOR,
+                DOMAIN,
+                f"{entry.entry_id}_{serial}_{MT_SENSOR_DOWNSTREAM_POWER}",
+            )
+            assert power_id is not None
+
+            hass.config_entries.async_update_entry(
+                entry, options={**entry.options, CONF_MT40_OUTLET_CONTROL: False}
+            )
+            await hass.async_block_till_done()
+
+            assert entry.state is ConfigEntryState.LOADED
+            assert registry.async_get(outlet_id) is None, (
+                "MT40 outlet switch remains registered after disabling outlet control"
+            )
+            assert hass.states.get(outlet_id) is None
+            assert registry.async_get(other_switch.entity_id) is not None
+            assert registry.async_get(power_id) is not None
+            assert (power_state := hass.states.get(power_id)) is not None
+            assert power_state.state == STATE_ON
+
+            hass.config_entries.async_update_entry(
+                entry, options={**entry.options, CONF_MT40_OUTLET_CONTROL: True}
+            )
+            await hass.async_block_till_done()
+            assert registry.async_get_entity_id(Platform.SWITCH, DOMAIN, outlet_unique_id)
+        finally:
+            if entry.state is ConfigEntryState.LOADED:
+                assert await hass.config_entries.async_unload(entry.entry_id)
             await hass.async_block_till_done()
