@@ -223,11 +223,10 @@ class TestMTRefreshService:
         """The benign 'no suitable gateway' 400 must not log ERROR every cycle."""
         import logging
 
-        devices = [{"serial": "Q2XX-TEST-0001", "model": "MT15"}]
         body = '{"errors":["A suitable gateway was not available for sending this command."]}'
 
         with caplog.at_level(logging.DEBUG):
-            mt_refresh_service._handle_batch_response(400, body, devices)
+            mt_refresh_service._handle_batch_response(400, body)
 
         assert mt_refresh_service._batch_failures == 1
         assert mt_refresh_service._consecutive_gateway_failures == 1
@@ -244,12 +243,11 @@ class TestMTRefreshService:
             CONSECUTIVE_FAILURE_THRESHOLD,
         )
 
-        devices = [{"serial": "Q2XX-TEST-0001", "model": "MT15"}]
         body = '{"errors":["A suitable gateway was not available for sending this command."]}'
 
         with caplog.at_level(logging.WARNING):
             for _ in range(CONSECUTIVE_FAILURE_THRESHOLD + 5):
-                mt_refresh_service._handle_batch_response(400, body, devices)
+                mt_refresh_service._handle_batch_response(400, body)
 
         warnings = [r for r in caplog.records if r.levelno == logging.WARNING]
         assert len(warnings) == 1
@@ -260,24 +258,19 @@ class TestMTRefreshService:
         """Genuine API errors (not the gateway case) still surface as ERROR."""
         import logging
 
-        devices = [{"serial": "Q2XX-TEST-0001", "model": "MT15"}]
-
         with caplog.at_level(logging.DEBUG):
-            mt_refresh_service._handle_batch_response(
-                403, '{"errors":["Invalid API key"]}', devices
-            )
+            mt_refresh_service._handle_batch_response(403, '{"errors":["Invalid API key"]}')
 
         assert [r for r in caplog.records if r.levelno >= logging.ERROR]
 
     def test_batch_success_resets_gateway_streak(self, mt_refresh_service: MTRefreshService):
         """A successful batch clears the consecutive-failure streak."""
-        devices = [{"serial": "Q2XX-TEST-0001", "model": "MT15"}]
         body = '{"errors":["A suitable gateway was not available for sending this command."]}'
 
-        mt_refresh_service._handle_batch_response(400, body, devices)
+        mt_refresh_service._handle_batch_response(400, body)
         assert mt_refresh_service._consecutive_gateway_failures == 1
 
-        mt_refresh_service._handle_batch_response(201, '{"id":"batch123"}', devices)
+        mt_refresh_service._handle_batch_response(201, '{"id":"batch123"}')
         assert mt_refresh_service._consecutive_gateway_failures == 0
         assert mt_refresh_service._batch_successes == 1
 
@@ -489,29 +482,38 @@ def _make_sdk_api_error(status: int, body: dict[str, object]) -> APIError:
 class TestMTRefreshServiceErrorIsolation:
     """Tests for SDK error translation and per-network isolation."""
 
-    async def test_gateway_unavailable_sdk_error_handled_without_error_log(
-        self, hass: HomeAssistant, caplog
-    ):
-        """A 400 'suitable gateway' APIError still counts failed_api_calls and stays at debug."""
+    async def test_gateway_unavailable_sdk_error_then_success(self, hass: HomeAssistant, caplog):
+        """A gateway failure stays quiet and the next batch succeeds without losing diagnostics."""
         org_hub, sdk, service = _build_refresh_harness(hass)
-        sdk.organizations.createOrganizationActionBatch.side_effect = _make_sdk_api_error(
-            400,
-            {"errors": ["A suitable gateway was not available for sending this command."]},
-        )
-        service._running = True
-        try:
-            with caplog.at_level(logging.DEBUG):
-                await service._async_refresh_devices(datetime.now(UTC))
+        sdk.organizations.createOrganizationActionBatch.side_effect = [
+            _make_sdk_api_error(
+                400,
+                {"errors": ["A suitable gateway was not available for sending this command."]},
+            ),
+            {"id": "batch_recovered"},
+        ]
 
-            assert org_hub.total_api_calls == 0
-            assert org_hub.failed_api_calls == 1
-            assert service._batch_attempts == 1
-            assert service._batch_failures == 1
-            assert service._consecutive_gateway_failures == 1
-            assert not [r for r in caplog.records if r.levelno >= logging.ERROR]
-        finally:
-            await service.async_stop()
-            await org_hub.async_unload()
+        with caplog.at_level(logging.DEBUG):
+            try:
+                await service.async_start()
+
+                assert org_hub.total_api_calls == 0
+                assert org_hub.failed_api_calls == 1
+                assert service._batch_attempts == 1
+                assert service._batch_failures == 1
+                assert service._consecutive_gateway_failures == 1
+
+                await service._async_refresh_devices()
+
+                assert org_hub.total_api_calls == 1
+                assert org_hub.failed_api_calls == 1
+                assert service._consecutive_gateway_failures == 0
+            finally:
+                await service.async_stop()
+                await org_hub.async_unload()
+
+        assert not [r for r in caplog.records if r.levelno >= logging.ERROR]
+        assert "2 attempts, 1 successful, 1 failed" in caplog.text
 
     async def test_per_network_failure_isolation_on_shared_org_hub(self, hass: HomeAssistant):
         """A failure in one network's batch does not block another network on the same org hub."""
