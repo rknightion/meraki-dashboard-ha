@@ -19,9 +19,11 @@ The integration uses device-specific refresh intervals optimized for each device
 | Device Discovery | 1 hour | Checks existing MT network hubs for devices and registers new entities |
 
 Network hubs poll on independent schedules. Overlapping requests share an organisation-wide
-sensor-readings fetch and an organisation-wide gateway-connections fetch. Successful results are
-cached for 30 seconds from the start of the request; a later hub can use the cached result. A slow
-fetch that outlives the cache duration can therefore be followed by another fetch immediately.
+sensor-readings fetch and an organisation-wide gateway-connections fetch. Live readings are cached
+for 30 seconds by default. Gateway connections are cached for a fixed 10 minutes to reduce API calls.
+A poll can therefore reuse signal strength and last-seen data for up to 10 minutes without slowing
+live readings. Both lifetimes start when the request starts. A failed gateway fetch is not cached,
+so the next poll can try again.
 
 ### MT device discovery
 
@@ -30,7 +32,8 @@ starts from its own slice of that snapshot and applies your device selection. Du
 rediscovery, hubs that need a fresh inventory share an organisation-wide snapshot cached for
 15 seconds. Each hub keeps its own discovery schedule and, when auto-discovery is enabled, caches its
 device list for that interval. Newly discovered sensors on existing hubs register their entities
-without reloading the integration.
+without reloading the integration. Discovery clears both poll caches when it requests fresh
+readings for new devices.
 
 Manual discovery (**Discover devices**) checks the 30-second discovery throttle before calling the
 Meraki API. If the organisation-wide inventory was fetched less than 30 seconds ago, or no existing
@@ -86,7 +89,7 @@ For MT15 and MT40 devices, the integration provides ultra-fast sensor updates:
 - Integration setup logs performance metrics
 
 ### 2. API Call Optimization & Caching
-- Short-lived caches for organisation-wide readings and gateway connections
+- Separate caches for organisation-wide live readings and gateway diagnostics
 - Batch API calls for concurrent operations
 - Shared inventory for [MT device discovery](#mt-device-discovery)
 - Smart error handling and rate limiting

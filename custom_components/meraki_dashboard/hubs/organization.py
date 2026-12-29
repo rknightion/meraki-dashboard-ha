@@ -67,6 +67,8 @@ _RETRY_AFTER_CAP_SECONDS = 30
 
 # Share overlapping rediscovery misses without outliving the 30-second hub guard.
 _SENSOR_INVENTORY_CACHE_TTL = 15
+# Signal strength and last seen are diagnostics, not live sensor readings.
+_GATEWAY_CONNECTIONS_CACHE_TTL = 600
 
 # Thread-safe cache for logging configuration
 _LOGGING_LOCK = threading.Lock()
@@ -194,11 +196,10 @@ class MerakiOrganizationHub:
         )
         self._initial_refresh_task: asyncio.Task | None = None
 
-        # Short-TTL caches for the org-wide MT reads. There is one coordinator
-        # per network hub on an independent timer (no shared refresh tick), so
-        # Overlapping misses share one task per endpoint. The TTL starts at
-        # request time, so a slow fetch does not skip the next 30-second poll.
-        self._org_cache_ttl: float = float(
+        # Network hub coordinators poll independently, so overlapping misses
+        # share one task per endpoint. Cache lifetimes start at request time so
+        # slow readings fetches do not skip the next 30-second poll.
+        self._sensor_readings_cache_ttl: float = float(
             max(MIN_SCAN_INTERVAL, DEVICE_TYPE_SCAN_INTERVALS.get(SENSOR_TYPE_MT, 30))
         )
         self._sensor_readings_cache: tuple[float, dict[str, MTDeviceData]] | None = None
@@ -271,7 +272,7 @@ class MerakiOrganizationHub:
         self._api_call_durations.append(duration)
 
     def _cache_now(self) -> float:
-        """Monotonic clock used for the short-TTL org-wide read caches.
+        """Monotonic clock used for the org-wide MT poll caches.
 
         Separated from ``async_api_call``'s duration timing so the cache TTL is
         driven by a single, easily-stubbed source in tests.
@@ -407,8 +408,9 @@ class MerakiOrganizationHub:
         )
 
     def invalidate_sensor_readings_cache(self) -> None:
-        """Clear cached org-wide readings so newly discovered devices poll immediately."""
+        """Clear readings and gateway diagnostics before polling newly discovered devices."""
         self._sensor_readings_cache = None
+        self._gateway_connections_cache = None
 
     async def async_get_all_sensor_readings(self) -> dict[str, MTDeviceData]:
         """Fetch latest MT readings for the WHOLE org in one call (no serials filter).
@@ -426,7 +428,7 @@ class MerakiOrganizationHub:
         now = self._cache_now()
         if self._sensor_readings_cache is not None:
             fetched_at, cached = self._sensor_readings_cache
-            if now - fetched_at < self._org_cache_ttl:
+            if now - fetched_at < self._sensor_readings_cache_ttl:
                 return cached
 
         task = self._sensor_readings_task
@@ -473,7 +475,7 @@ class MerakiOrganizationHub:
         total_pages="all")`` call, returning
         ``{serial: {"rssi": int | None, "last_connected_at": str | None}}``.
         A sensor heard by several gateways uses its most recently reported row.
-        Short-TTL cached like the readings call.
+        Successful results are cached for ten minutes.
         """
         if self.dashboard is None:
             return {}
@@ -481,7 +483,7 @@ class MerakiOrganizationHub:
         now = self._cache_now()
         if self._gateway_connections_cache is not None:
             fetched_at, cached = self._gateway_connections_cache
-            if now - fetched_at < self._org_cache_ttl:
+            if now - fetched_at < _GATEWAY_CONNECTIONS_CACHE_TTL:
                 return cached
 
         task = self._gateway_connections_task
@@ -930,6 +932,7 @@ class MerakiOrganizationHub:
             await asyncio.gather(*pending_polls, return_exceptions=True)
         self._sensor_readings_task = None
         self._gateway_connections_task = None
+        self.invalidate_sensor_readings_cache()
 
         # Stop rate limiter workers
         await self._rate_limiter.stop()
