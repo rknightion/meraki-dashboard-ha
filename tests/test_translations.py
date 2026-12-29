@@ -227,6 +227,14 @@ async def test_options_flow_localized_hub_list_and_finish_option(
     done_option = next(opt for opt in hub_options if opt["value"] == HUB_SELECTION_DONE)
     assert done_option["label"].startswith(finish_keyword)
 
+    steps = _load_json(TRANSLATIONS_DIR / f"{locale}.json")["options"]["step"]
+    descriptions = {
+        "init": init_placeholders["hub_settings_explanation"],
+        "hub_select": steps["hub_select"]["description"],
+    }
+    missing_finish = [step for step, text in descriptions.items() if finish_keyword not in text]
+    assert not missing_finish, f"{locale}: missing Finish instruction on {missing_finish}"
+
     hub_select_placeholders = hub_select_result["description_placeholders"]
     assert hub_select_placeholders is not None
     if locale != "en":
