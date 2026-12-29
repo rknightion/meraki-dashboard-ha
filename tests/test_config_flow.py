@@ -657,3 +657,34 @@ class TestConfigFlowEdgeCases:
         # Try to submit without organization selection - this will raise KeyError in actual implementation
         with pytest.raises(KeyError):
             await mock_config_flow.async_step_organization({})
+
+    @pytest.mark.parametrize("existing_entry", [True, False], ids=["early", "late"])
+    async def test_duplicate_organisation(self, hass, mock_dashboard_api, existing_entry):
+        """Abort before discovery, or on submission if the entry was added later."""
+        org_id = MOCK_ORGANIZATION_DATA[0]["id"]
+        entry = MockConfigEntry(
+            domain=DOMAIN, unique_id=org_id, data={CONF_ORGANIZATION_ID: org_id}
+        )
+        if existing_entry:
+            entry.add_to_hass(hass)
+
+        flow = hass.config_entries.flow
+        with patch(
+            "custom_components.meraki_dashboard.config_flow.meraki.aio.AsyncDashboardAPI",
+            return_value=_async_api_context(mock_dashboard_api),
+        ):
+            result = await flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+            result = await flow.async_configure(result["flow_id"], {CONF_API_KEY: "1" * 40})
+            assert result["step_id"] == "organization"
+            result = await flow.async_configure(result["flow_id"], {CONF_ORGANIZATION_ID: org_id})
+
+            if not existing_entry:
+                assert result["step_id"] == "device_selection"
+                entry.add_to_hass(hass)
+                result = await flow.async_configure(result["flow_id"], {})
+
+        assert result["type"] == FlowResultType.ABORT, result.get("step_id")
+        assert result["reason"] == "already_configured"
+        if existing_entry:
+            mock_dashboard_api.organizations.getOrganizationNetworks.assert_not_called()
+            mock_dashboard_api.organizations.getOrganizationDevices.assert_not_called()
