@@ -166,6 +166,9 @@ Under **Configure**, use the experimental outlet control option for selected MT4
 |---|---|---|
 | `mt40_outlet_control` | Off | **Allow MT40 outlet switching (experimental, requires write access)**. |
 
+Turning this option off removes the Outlet switches for that integration entry when it reloads.
+MT40 monitoring continues without outlet control.
+
 See [MT40 outlet control](security.md#mt40-outlet-control-can-cut-power) for access requirements,
 operation and safety considerations.
 

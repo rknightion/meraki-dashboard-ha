@@ -9,6 +9,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -33,6 +34,10 @@ async def async_setup_entry(
 ) -> None:
     """Only expose controls for explicitly enabled entries and known MT40s."""
     if config_entry.options.get(CONF_MT40_OUTLET_CONTROL) is not True:
+        entity_registry = er.async_get(hass)
+        for entry in er.async_entries_for_config_entry(entity_registry, config_entry.entry_id):
+            if entry.domain == Platform.SWITCH:
+                entity_registry.async_remove(entry.entity_id)
         return
 
     entity_tracker = PlatformEntityTracker[SwitchEntity](hass, Platform.SWITCH)
