@@ -1,17 +1,22 @@
 """Tests for MT refresh service."""
 
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, Mock, call, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
 from meraki.exceptions import APIError
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.meraki_dashboard.const import (
     API_PRIORITY_LOW,
     CONF_API_KEY,
+    CONF_AUTO_DISCOVERY,
+    CONF_MT_REFRESH_ENABLED,
+    CONF_MT_REFRESH_INTERVAL,
     CONF_ORGANIZATION_ID,
+    DOMAIN,
     MT_REFRESH_COMMAND_INTERVAL,
     SENSOR_TYPE_MT,
 )
@@ -288,41 +293,109 @@ class TestMTRefreshService:
 class TestMTRefreshServiceIntegration:
     """Integration tests for MT refresh service with network hub."""
 
-    async def test_service_with_real_hub_setup(self, hass: HomeAssistant):
-        """Test MT refresh service integration with network hub."""
-        # This would require a full hub setup, which is more complex
-        # For now, we test the service independently
-        # In a real scenario, you'd use HubBuilder to create a full network hub
+    async def test_service_with_real_hub_setup(
+        self, hass: HomeAssistant, mock_config_entry: MockConfigEntry
+    ) -> None:
+        """Refresh eligible devices on setup and on schedule, but not after unload."""
+        network_id = "test-refresh-network"
+        org_id = mock_config_entry.data[CONF_ORGANIZATION_ID]
+        interval_seconds = 12
+        entry = MockConfigEntry(
+            domain=DOMAIN,
+            data=mock_config_entry.data,
+            options={
+                CONF_AUTO_DISCOVERY: False,
+                CONF_MT_REFRESH_ENABLED: True,
+                CONF_MT_REFRESH_INTERVAL: interval_seconds,
+            },
+        )
+        hub_builder = (
+            HubBuilder()
+            .with_organization(org_id)
+            .with_api_key(entry.data[CONF_API_KEY])
+            .add_network(network_id, "Test Network", product_types=["sensor"])
+        )
+        sdk = hub_builder.build_mock_api()
+        network_hub = await hub_builder.build_network_hub(hass, network_id, SENSOR_TYPE_MT, entry)
+        org_hub = network_hub.organization_hub
+        devices = [
+            MerakiDeviceBuilder()
+            .as_mt_device()
+            .with_model(model)
+            .with_serial(serial)
+            .with_network_id(network_id)
+            .build()
+            for model, serial in (("MT15", "TEST-REFRESH-MT15"), ("MT14", "TEST-REFRESH-MT14"))
+        ]
+        batch = sdk.organizations.createOrganizationActionBatch
+        expected_batch = call(
+            org_id,
+            [
+                {
+                    "resource": "/devices/TEST-REFRESH-MT15/sensor/commands",
+                    "operation": "create",
+                    "body": {"operation": "refreshData"},
+                }
+            ],
+            confirmed=True,
+            synchronous=False,
+        )
+        step = timedelta(seconds=interval_seconds + 1)
 
-    async def test_concurrent_refresh_commands(self, hass: HomeAssistant):
-        """Test that batch refresh command is sent for multiple devices."""
-        # Create a fresh mock hub
-        mock_hub = Mock()
-        mock_hub.network_name = "Test Network"
-        mock_hub.devices = [{"serial": f"Q2XX-TEST-{i:04d}", "model": "MT15"} for i in range(10)]
-        mock_hub.dashboard = Mock()
+        try:
+            try:
+                assert await network_hub.async_setup(initial_devices=devices)
+                assert batch.await_args_list == [expected_batch]
 
-        # Mock the organization hub for batch API
-        org_hub = Mock()
-        org_hub._api_key = "test_api_key"
-        org_hub.organization_id = "test_org"
-        org_hub.base_url = "https://api.meraki.com/api/v1"
-        mock_hub.organization_hub = org_hub
+                first_deadline = datetime.now(UTC) + step
+                async_fire_time_changed(hass, first_deadline)
+                await hass.async_block_till_done(wait_background_tasks=True)
+                assert batch.await_args_list == [expected_batch, expected_batch]
+            finally:
+                await network_hub.async_unload()
 
+            # Firing a time change does not advance the wall clock.
+            async_fire_time_changed(hass, first_deadline + step)
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert batch.await_args_list == [expected_batch, expected_batch], (
+                "Unexpected MT refresh after network hub unload"
+            )
+        finally:
+            await org_hub.async_unload()
+
+    async def test_concurrent_refresh_commands(self, hass: HomeAssistant) -> None:
+        """Send one refresh batch to all ten devices."""
+        serials = [f"Q2XX-TEST-{i:04d}" for i in range(10)]
+        hub_builder = HubBuilder()
+        sdk = hub_builder.build_mock_api()
+        org_hub = await hub_builder.build_organization_hub(hass)
+        mock_hub = Mock(
+            network_name="Test Network",
+            devices=[
+                MerakiDeviceBuilder().as_mt_device().with_model("MT15").with_serial(serial).build()
+                for serial in serials
+            ],
+            dashboard=sdk,
+            organization_hub=org_hub,
+        )
         service = MTRefreshService(hass, mock_hub)
         service._running = True
 
-        # Mock the _send_action_batch method to simulate successful batch
-        async def mock_send_batch(devices):
-            service._batch_attempts += 1
-            service._batch_successes += 1
-
-        with patch.object(service, "_send_action_batch", side_effect=mock_send_batch):
+        try:
             await service._async_refresh_devices(datetime.now(UTC))
 
-        # Should have attempted one batch with 10 devices
-        assert service._batch_attempts == 1
-        assert service._batch_successes == 1
+            batch = sdk.organizations.createOrganizationActionBatch
+            batch.assert_awaited_once()
+            assert batch.await_args is not None
+            actions = batch.await_args.args[1]
+            assert len(actions) == len(serials)
+            assert {action["resource"] for action in actions} == {
+                f"/devices/{serial}/sensor/commands" for serial in serials
+            }
+            assert service._batch_attempts == 1
+            assert service._batch_successes == 1
+        finally:
+            await org_hub.async_unload()
 
 
 def _make_fake_aiohttp_session() -> AsyncMock:

@@ -269,42 +269,23 @@ class HubBuilder:
         """Build a network hub instance."""
         from custom_components.meraki_dashboard.hubs.network import MerakiNetworkHub
 
-        if not config_entry:
+        if config_entry is None:
             config_entry = self.build_config_entry(hass)
 
-        # Find or create network
-        network = None
-        for net in self._hub_data["networks"]:
-            if net["id"] == network_id:
-                network = net
+        network_name = f"Test Network {device_type}"
+        for network in self._hub_data["networks"]:
+            if network["id"] == network_id:
+                network_name = network["name"]
                 break
 
-        if not network:
-            network = {
-                "id": network_id,
-                "name": f"Test Network {device_type}",
-                "organizationId": self._hub_data["organization_id"],
-                "productTypes": ["sensor"] if device_type == "MT" else ["wireless"],
-                "timeZone": "America/Los_Angeles",
-            }
-
-        # Mock API if not already done
-        if not self._mock_api:
-            self.build_mock_api()
-
-        # Create the hub
-        hub = MerakiNetworkHub(
-            hass=hass,
-            entry=config_entry,
-            api=self._mock_api,
+        organization_hub = await self.build_organization_hub(hass, config_entry)
+        return MerakiNetworkHub(
+            organization_hub=organization_hub,
             network_id=network_id,
-            network_name=network["name"],
+            network_name=network_name,
             device_type=device_type,
-            devices=[],
-            selected_devices=None,
+            config_entry=config_entry,
         )
-
-        return hub
 
     def build_hub_data(self) -> dict[str, Any]:
         """Build and return the raw hub data."""
