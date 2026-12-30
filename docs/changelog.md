@@ -11,6 +11,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.43.4](https://github.com/rknightion/meraki-dashboard-ha/compare/v0.43.3...v0.43.4) (2026-12-30)
+
+
+### Bug Fixes
+
+* retain regional setup and alert state through partial responses ([#929](https://github.com/rknightion/meraki-dashboard-ha/issues/929)) ([48c94d4](https://github.com/rknightion/meraki-dashboard-ha/commit/48c94d4bddb7c574a1e485b73ad70529ad77188e))
+
 ## [0.43.3](https://github.com/rknightion/meraki-dashboard-ha/compare/v0.43.2...v0.43.3) (2026-12-29)
 
 
