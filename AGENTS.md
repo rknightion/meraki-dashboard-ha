@@ -52,8 +52,9 @@ the local gate and must pass before a commit. `docs-check` is included in `just 
 repository already requires `uv`; it checks page kinds, links and `docs.toml` navigation using the
 `docs-check` pin in `.github/workflows/tests.yml` (and can also be run on its own with
 `just docs-check`). CI runs these checks in separate jobs (`lint-and-scan` and `pytest`) alongside
-pull-request security and metadata checks (`privacy-sweep`, `zizmor`, `pr-metadata`) and main-branch
-Home Assistant validation (`validate`).
+pull-request metadata and security checks (`pr-metadata`, which runs acceptance evidence, privacy
+sweep, actionlint, enforcing Zizmor and dependency review), push-only `zizmor` SARIF upload, and
+main-branch Home Assistant validation (`validate`).
 
 - Run `just` with stdin from `/dev/null`.
 - If a task you need has no recipe, add one with a `#` doc comment and a `[group(...)]` rather than
