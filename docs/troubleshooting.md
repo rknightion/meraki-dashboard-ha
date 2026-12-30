@@ -30,7 +30,8 @@ organization read access.
   surrounding spaces. Setup checks the format before contacting Meraki.
 - Confirm the key hasn't expired or been regenerated since you copied it.
 
-**Fix:** regenerate the key in the Meraki Dashboard and enter it in the setup form.
+**Fix:** correct the key or regenerate it in the Meraki Dashboard. The setup form keeps
+your selected API region when you retry.
 
 ### Reauthentication is requested
 

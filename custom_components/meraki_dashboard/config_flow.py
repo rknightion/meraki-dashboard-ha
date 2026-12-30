@@ -200,12 +200,11 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             try:
-                # Validate API key format
+                # Keep the validated region on the retry form even if the key is malformed.
+                base_url = user_input.get(CONF_BASE_URL, self._base_url)
+                BaseURLConfig(base_url)
+                self._base_url = base_url
                 APIKeyConfig(user_input[CONF_API_KEY])
-
-                # Validate base URL
-                self._base_url = user_input.get(CONF_BASE_URL, DEFAULT_BASE_URL)
-                BaseURLConfig(self._base_url)
 
                 # Test the API key before a runtime hub exists.
                 async with meraki.aio.AsyncDashboardAPI(  # noqa: TID251
@@ -249,7 +248,7 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_API_KEY): _API_KEY_SELECTOR,
-                    vol.Optional(CONF_BASE_URL, default=DEFAULT_BASE_URL): selector.SelectSelector(
+                    vol.Optional(CONF_BASE_URL, default=self._base_url): selector.SelectSelector(
                         selector.SelectSelectorConfig(
                             options=[
                                 selector.SelectOptionDict(value=url, label=region)
