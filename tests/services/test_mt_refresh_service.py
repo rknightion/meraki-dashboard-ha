@@ -347,15 +347,19 @@ class TestMTRefreshServiceIntegration:
                 assert await network_hub.async_setup(initial_devices=devices)
                 assert batch.await_args_list == [expected_batch]
 
-                async_fire_time_changed(hass, datetime.now(UTC) + step)
+                first_deadline = datetime.now(UTC) + step
+                async_fire_time_changed(hass, first_deadline)
                 await hass.async_block_till_done(wait_background_tasks=True)
                 assert batch.await_args_list == [expected_batch, expected_batch]
             finally:
                 await network_hub.async_unload()
 
-            async_fire_time_changed(hass, datetime.now(UTC) + step)
+            # Firing a time change does not advance the wall clock.
+            async_fire_time_changed(hass, first_deadline + step)
             await hass.async_block_till_done(wait_background_tasks=True)
-            assert batch.await_args_list == [expected_batch, expected_batch]
+            assert batch.await_args_list == [expected_batch, expected_batch], (
+                "Unexpected MT refresh after network hub unload"
+            )
         finally:
             await org_hub.async_unload()
 
