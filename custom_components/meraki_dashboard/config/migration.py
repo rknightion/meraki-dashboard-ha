@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import logging
+from copy import deepcopy
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
 
@@ -30,6 +30,7 @@ from ..const import (
     SENSOR_TYPE_MT,
     STATIC_DATA_REFRESH_INTERVAL_MINUTES,
 )
+from ..exceptions import ConfigurationError
 from .schemas import MerakiConfigSchema, validate_config_migration
 
 _LOGGER = logging.getLogger(__name__)
@@ -64,7 +65,8 @@ class ConfigMigration:
         """
         _LOGGER.info("Migrating configuration from version 1 to version 2")
 
-        options = dict(self.config_entry.options or {})
+        # Interval conversion edits nested hub settings in place. Keep rollback data intact.
+        options = deepcopy(dict(self.config_entry.options or {}))
 
         options.setdefault(CONF_MT40_OUTLET_CONTROL, False)
 
@@ -225,7 +227,7 @@ class ConfigMigration:
                 )
                 _LOGGER.debug("Migrated configuration validated successfully")
 
-            except ConfigValidationError as err:
+            except ConfigurationError as err:
                 _LOGGER.error("Configuration validation failed after migration: %s", err)
                 # Restore original configuration
                 self.hass.config_entries.async_update_entry(

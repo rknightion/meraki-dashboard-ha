@@ -26,7 +26,8 @@ organization read access.
 
 - Confirm you copied the **Dashboard API key** from *Organization → Settings → Dashboard API
   access*, not a device serial or license key.
-- Check for leading/trailing spaces introduced by copy/paste.
+- If setup reports an invalid format, check for exactly 40 hexadecimal characters and no
+  surrounding spaces. Setup checks the format before contacting Meraki.
 - Confirm the key hasn't expired or been regenerated since you copied it.
 
 **Fix:** regenerate the key in the Meraki Dashboard and enter it in the setup form.
