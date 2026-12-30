@@ -25,6 +25,7 @@ from custom_components.meraki_dashboard.const import (
     MT_SENSOR_HUMIDITY,
     MT_SENSOR_TEMPERATURE,
     MT_SENSOR_THRESHOLD_EXCEEDED,
+    MT_SENSOR_WATER,
     SENSOR_TYPE_MT,
 )
 from custom_components.meraki_dashboard.coordinator import MerakiSensorCoordinator
@@ -189,6 +190,51 @@ async def test_door_condition_uses_boolean_equality(profile_device, opened):
     threshold = entities[MT_SENSOR_THRESHOLD_EXCEEDED]
     assert threshold.available
     assert threshold.is_on is opened
+
+
+@pytest.mark.parametrize(
+    ("model", "metric", "field", "mixed"),
+    [
+        ("MT20", MT_SENSOR_DOOR, "open", False),
+        ("MT20", MT_SENSOR_DOOR, "open", True),
+        ("MT12", MT_SENSOR_WATER, "present", True),
+    ],
+)
+async def test_retained_profile_event(profile_device, model, metric, field, mixed):
+    """A missing event still counts and can trip a profile, but not on an empty poll."""
+    profile = AlertProfileBuilder(SERIAL).with_condition(metric, **{field: True})
+    if mixed:
+        profile.with_condition(MT_SENSOR_TEMPERATURE, direction=MT_ALERT_ABOVE, celsius=30)
+    entities, coordinator, _ = await profile_device(
+        [profile.build()], reading(metric, **{field: True}), model=model
+    )
+    threshold = entities[MT_SENSOR_THRESHOLD_EXCEEDED]
+    limits = entities[MT_SENSOR_ALERT_THRESHOLDS]
+    assert threshold.is_on is True
+    assert limits.native_value == 1
+
+    async def poll(*readings):
+        org = coordinator.hub.organization_hub
+        org.dashboard.sensor.getOrganizationSensorReadingsLatest.return_value = [
+            SensorDataBuilder().with_serial(SERIAL).build_api_device(*readings)
+        ]
+        org.invalidate_sensor_readings_cache()
+        await coordinator.async_refresh()
+        assert coordinator.last_update_success
+        assert coordinator.data[SERIAL]["readings"] == list(readings)
+
+    await poll(reading(MT_SENSOR_TEMPERATURE, celsius=18))
+    assert threshold.available
+    assert threshold.is_on is True
+    assert limits.native_value == (2 if mixed else 1)
+    assert metric in limits.extra_state_attributes[ATTR_THRESHOLDS]
+
+    await poll(reading(metric, **{field: False}))
+    assert threshold.is_on is False
+    assert limits.native_value == 1
+    await poll()
+    assert not threshold.available
+    assert not limits.available
 
 
 @pytest.mark.usefixtures("enable_custom_integrations")
