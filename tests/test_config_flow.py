@@ -105,6 +105,16 @@ class TestMerakiDashboardConfigFlow:
             assert result["type"] == FlowResultType.FORM
             assert result["step_id"] == "organization"
 
+    async def test_malformed_key_guidance(self, mock_config_flow):
+        """Reject a malformed key locally with the format guidance."""
+        with patch(
+            "custom_components.meraki_dashboard.config_flow.meraki.aio.AsyncDashboardAPI"
+        ) as api:
+            result = await mock_config_flow.async_step_user({CONF_API_KEY: "1" * 39})
+        assert result["step_id"] == "user"
+        assert result["errors"] == {"base": "invalid_format"}
+        api.assert_not_called()
+
     async def test_user_flow_invalid_auth(self, hass: HomeAssistant, mock_config_flow):
         """Test user flow with invalid authentication."""
 
