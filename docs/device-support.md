@@ -179,6 +179,10 @@ reports. Its `thresholds` attribute lists the limits with their original units o
 names, including separate upper and lower limits when configured. A reported metric with
 no threshold has a `null` entry, not zero.
 
+Both profile sensors use the last known door and water readings when a poll reports other
+metrics for the device but omits those events. If the device reports no readings, both
+sensors are unavailable.
+
 **Threshold exceeded** turns on when the latest reading matches any applicable condition
 across your assigned profiles. Numeric limits use strict comparisons, so a reading equal
 to the limit does not trigger the sensor. This is an instantaneous comparison, not Meraki's

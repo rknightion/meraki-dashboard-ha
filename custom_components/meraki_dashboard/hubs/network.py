@@ -28,7 +28,9 @@ from ..const import (
     DEFAULT_STANDARD_CACHE_TTL,
     DOMAIN,
     MT_REFRESH_COMMAND_INTERVAL,
+    MT_SENSOR_DOOR,
     MT_SENSOR_THRESHOLD_EXCEEDED,
+    MT_SENSOR_WATER,
     SENSOR_TYPE_MT,
     SIGNAL_DEVICES_DISCOVERED,
 )
@@ -41,6 +43,7 @@ from ..types import (
     MerakiDeviceData,
     MTAlertThreshold,
     MTDeviceData,
+    SensorReading,
 )
 from ..utils import (
     cache_api_response,
@@ -110,6 +113,7 @@ class MerakiNetworkHub:
         # Device management
         self.discovered_devices: list[MerakiDeviceData] = []
         self.devices: list[MerakiDeviceData] = []
+        self._alert_events: dict[str, dict[str, SensorReading]] = {}
         self._selected_devices: set[str] = set()
         self._last_discovery_time: datetime | None = None
         self._discovery_in_progress = False
@@ -406,6 +410,8 @@ class MerakiNetworkHub:
                 and isinstance((serial := device.get("serial")), str)
                 and serial
             }
+            for removed in previous_serials - current_serials:
+                self._alert_events.pop(removed, None)
             added_serials = current_serials - previous_serials
 
             # Track discovery completion
@@ -561,10 +567,22 @@ class MerakiNetworkHub:
 
             # Copy the org-wide cached row before adding per-hub data.
             reading_dict: dict[str, Any] = dict(reading)
-            if serial in profiles:
-                reading_dict["alert_profile"] = evaluate_alert_profile(
-                    reading.get("readings") or [], profiles[serial]
-                )
+            readings = reading.get("readings")
+            if isinstance(readings, list) and readings:
+                # Remember events even when profiles are temporarily unavailable. Only
+                # profile evaluation sees the extra readings, never the event service.
+                missing = self._alert_events.get(serial, {}).copy()
+                for item in readings:
+                    if not isinstance(item, dict):
+                        continue
+                    metric = item.get("metric")
+                    if metric in (MT_SENSOR_DOOR, MT_SENSOR_WATER):
+                        self._alert_events.setdefault(serial, {})[metric] = item
+                        missing.pop(metric, None)
+                if serial in profiles:
+                    reading_dict["alert_profile"] = evaluate_alert_profile(
+                        [*readings, *missing.values()], profiles[serial]
+                    )
             # Merge gateway connectivity; absent rows leave None (never 0).
             gateway: dict[str, Any] = dict(gateway_connections.get(serial) or {})
             reading_dict["rssi"] = gateway.get("rssi")
@@ -597,4 +615,5 @@ class MerakiNetworkHub:
             await self.mt_refresh_service.async_stop()
             _LOGGER.debug("Stopped MT refresh service for %s", self.hub_name)
 
+        self._alert_events.clear()
         invalidate_api_cache(self._cache_key("alert_profiles", self.config_entry.entry_id))
