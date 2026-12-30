@@ -105,6 +105,16 @@ class TestMerakiDashboardConfigFlow:
             assert result["type"] == FlowResultType.FORM
             assert result["step_id"] == "organization"
 
+    async def test_malformed_key_guidance(self, mock_config_flow):
+        """Reject a malformed key locally with the format guidance."""
+        with patch(
+            "custom_components.meraki_dashboard.config_flow.meraki.aio.AsyncDashboardAPI"
+        ) as api:
+            result = await mock_config_flow.async_step_user({CONF_API_KEY: "1" * 39})
+        assert result["step_id"] == "user"
+        assert result["errors"] == {"base": "invalid_format"}
+        api.assert_not_called()
+
     async def test_user_flow_invalid_auth(self, hass: HomeAssistant, mock_config_flow):
         """Test user flow with invalid authentication."""
 
@@ -657,6 +667,35 @@ class TestConfigFlowEdgeCases:
         # Try to submit without organization selection - this will raise KeyError in actual implementation
         with pytest.raises(KeyError):
             await mock_config_flow.async_step_organization({})
+
+    @pytest.mark.parametrize("error", ["invalid_format", "no_organizations"])
+    async def test_regional_setup_retry(self, hass, mock_dashboard_api, error):
+        """Retry with the displayed region after either local or Dashboard failure."""
+        region = "https://api.meraki.ca/api/v1"
+        flow = hass.config_entries.flow
+        if error == "no_organizations":
+            mock_dashboard_api.organizations.getOrganizations.side_effect = [
+                [],
+                MOCK_ORGANIZATION_DATA,
+            ]
+        with patch(
+            "custom_components.meraki_dashboard.config_flow.meraki.aio.AsyncDashboardAPI",
+            return_value=_async_api_context(mock_dashboard_api),
+        ) as api:
+            result = await flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+            result = await flow.async_configure(
+                result["flow_id"],
+                {
+                    CONF_API_KEY: "1" * (39 if error == "invalid_format" else 40),
+                    CONF_BASE_URL: region,
+                },
+            )
+            assert result["errors"] == {"base": error}
+            retry = result["data_schema"]({CONF_API_KEY: "2" * 40})
+            assert retry[CONF_BASE_URL] == region
+            result = await flow.async_configure(result["flow_id"], retry)
+            assert result["step_id"] == "organization"
+            assert api.call_args.kwargs["base_url"] == region
 
     @pytest.mark.parametrize("existing_entry", [True, False], ids=["early", "late"])
     async def test_duplicate_organisation(self, hass, mock_dashboard_api, existing_entry):

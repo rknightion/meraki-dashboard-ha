@@ -11,6 +11,7 @@ from custom_components.meraki_dashboard.config.migration import (
     async_migrate_config_entry,
 )
 from custom_components.meraki_dashboard.const import (
+    CONF_API_KEY,
     CONF_DISCOVERY_INTERVAL,
     CONF_DYNAMIC_DATA_INTERVAL,
     CONF_HUB_AUTO_DISCOVERY,
@@ -21,6 +22,7 @@ from custom_components.meraki_dashboard.const import (
     CONF_STATIC_DATA_INTERVAL,
     DEFAULT_DISCOVERY_INTERVAL,
     DEFAULT_SCAN_INTERVAL,
+    DOMAIN,
 )
 
 
@@ -44,6 +46,23 @@ async def test_convert_intervals_to_seconds(hass: HomeAssistant, mock_config_ent
     assert result[CONF_DYNAMIC_DATA_INTERVAL] == 120
     assert result[CONF_HUB_SCAN_INTERVALS]["hub1"] == 600
     assert result[CONF_HUB_DISCOVERY_INTERVALS]["hub1"] == 1200
+
+
+async def test_invalid_migration_rollback(hass: HomeAssistant):
+    """A failed validation restores even the nested intervals converted to seconds."""
+    from pytest_homeassistant.common import MockConfigEntry
+
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        version=1,
+        data={CONF_API_KEY: "1" * 39},
+        options={CONF_HUB_SCAN_INTERVALS: {"hub1": 5}},
+    )
+    entry.add_to_hass(hass)
+    assert await async_migrate_config_entry(hass, entry) is False
+    assert entry.version == 1
+    assert entry.data == {CONF_API_KEY: "1" * 39}
+    assert entry.options == {CONF_HUB_SCAN_INTERVALS: {"hub1": 5}}
 
 
 async def test_async_migrate_to_version_2_adds_defaults(hass: HomeAssistant):

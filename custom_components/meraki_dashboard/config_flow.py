@@ -10,7 +10,6 @@ from homeassistant import config_entries
 from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import ConfigValidationError
 from homeassistant.helpers import selector
 from homeassistant.helpers.selector import Selector
 from homeassistant.helpers.translation import async_get_translations
@@ -67,6 +66,7 @@ from .const import (
     SENSOR_TYPE_MT,
     USER_AGENT,
 )
+from .exceptions import ConfigurationError
 from .utils import sanitize_device_name
 from .utils.device_info import determine_device_type, get_device_display_name
 
@@ -200,12 +200,11 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             try:
-                # Validate API key format
+                # Keep the validated region on the retry form even if the key is malformed.
+                base_url = user_input.get(CONF_BASE_URL, self._base_url)
+                BaseURLConfig(base_url)
+                self._base_url = base_url
                 APIKeyConfig(user_input[CONF_API_KEY])
-
-                # Validate base URL
-                self._base_url = user_input.get(CONF_BASE_URL, DEFAULT_BASE_URL)
-                BaseURLConfig(self._base_url)
 
                 # Test the API key before a runtime hub exists.
                 async with meraki.aio.AsyncDashboardAPI(  # noqa: TID251
@@ -225,7 +224,7 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     self._api_key = user_input[CONF_API_KEY]
                     return await self.async_step_organization()
 
-            except ConfigValidationError as err:
+            except ConfigurationError as err:
                 errors["base"] = "invalid_format"
                 _LOGGER.error("Configuration validation error: %s", err)
             except MERAKI_API_ERRORS as err:
@@ -249,7 +248,7 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_API_KEY): _API_KEY_SELECTOR,
-                    vol.Optional(CONF_BASE_URL, default=DEFAULT_BASE_URL): selector.SelectSelector(
+                    vol.Optional(CONF_BASE_URL, default=self._base_url): selector.SelectSelector(
                         selector.SelectSelectorConfig(
                             options=[
                                 selector.SelectOptionDict(value=url, label=region)
@@ -280,7 +279,7 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 # Validate organization ID format
                 try:
                     OrganizationIDConfig(org_id)
-                except ConfigValidationError as err:
+                except ConfigurationError as err:
                     _LOGGER.error("Invalid organization ID format: %s", err)
                     return self.async_abort(reason="invalid_org_id")
 
@@ -412,7 +411,7 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             try:
                 for serial in selected_devices:
                     DeviceSerialConfig(serial)
-            except ConfigValidationError as err:
+            except ConfigurationError as err:
                 _LOGGER.error("Invalid device serial: %s", err)
                 return self.async_abort(reason="invalid_device_serial")
 
@@ -449,7 +448,7 @@ class MerakiDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
                 # Validate the complete configuration
                 MerakiConfigSchema.from_config_entry(config_data, config_options)
-            except ConfigValidationError as err:
+            except ConfigurationError as err:
                 _LOGGER.error("Configuration validation failed: %s", err)
                 return self.async_abort(reason="invalid_configuration")
 
@@ -1033,7 +1032,7 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
         options = self._ensure_pending_options()
         try:
             MerakiConfigSchema.from_config_entry(dict(self.config_entry.data), options)
-        except ConfigValidationError as err:
+        except ConfigurationError as err:
             _LOGGER.error("Invalid options configuration: %s", err)
             return self.async_abort(reason="invalid_configuration")
 
@@ -1075,7 +1074,7 @@ class MerakiDashboardOptionsFlow(config_entries.OptionsFlow):
                 data = {**entry.data, CONF_API_KEY: api_key}
                 try:
                     MerakiConfigSchema.from_config_entry(data, options)
-                except ConfigValidationError:
+                except ConfigurationError:
                     return self.async_abort(reason="invalid_configuration")
 
                 self.hass.config_entries.async_update_entry(entry, data=data, options=options)
