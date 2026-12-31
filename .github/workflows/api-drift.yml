@@ -59,7 +59,7 @@ jobs:
       - name: oasdiff breaking on reduced specs
         id: oasdiff
         env:
-          OASDIFF_IMAGE: tufin/oasdiff:v1.46.0@sha256:67581554d27e2ea46d16723da327be473d4d5480541f57dabb91fee8a7ae06cf
+          OASDIFF_IMAGE: tufin/oasdiff:v1.47.0@sha256:7a58d575062c58f4a7d21e9e5473369be1a319bf8eef60a6fba01864f44c42c2
         run: |
           set +e
           {
