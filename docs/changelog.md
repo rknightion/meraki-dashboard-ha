@@ -11,6 +11,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.43.5](https://github.com/rknightion/meraki-dashboard-ha/compare/v0.43.4...v0.43.5) (2027-01-02)
+
+
+### Miscellaneous Chores
+
+* **ci:** retire the trigger-docs-sync workflow ([#944](https://github.com/rknightion/meraki-dashboard-ha/issues/944)) ([5620fed](https://github.com/rknightion/meraki-dashboard-ha/commit/5620fedbf92686f6f34191fb3ed33cf63919679b))
+* **deps:** update rknightion/.github action to v1.70.0 ([#923](https://github.com/rknightion/meraki-dashboard-ha/issues/923)) ([832265c](https://github.com/rknightion/meraki-dashboard-ha/commit/832265c0eb2958b20262e4dd80a79d9fefe24fa7))
+* **deps:** update rknightion/.github action to v1.71.0 ([#932](https://github.com/rknightion/meraki-dashboard-ha/issues/932)) ([2ca5411](https://github.com/rknightion/meraki-dashboard-ha/commit/2ca541112d7284af7d4a3c23e754f8f89e24d480))
+* **deps:** update rknightion/.github action to v1.72.0 ([#935](https://github.com/rknightion/meraki-dashboard-ha/issues/935)) ([82fd0cc](https://github.com/rknightion/meraki-dashboard-ha/commit/82fd0cc5e7788e2ab49a21ff0440a03b56b1fa03))
+* **deps:** update rknightion/.github action to v1.72.1 ([#942](https://github.com/rknightion/meraki-dashboard-ha/issues/942)) ([9dab14a](https://github.com/rknightion/meraki-dashboard-ha/commit/9dab14ad90649c4c7d6e91c561a5016882a21fde))
+* **deps:** update tufin/oasdiff docker tag to v1.47.0 ([#940](https://github.com/rknightion/meraki-dashboard-ha/issues/940)) ([0256d52](https://github.com/rknightion/meraki-dashboard-ha/commit/0256d52d1feb1cd932277570e7b596db5cb9904e))
+* **vended:** sync from rknightion/.github main ([#943](https://github.com/rknightion/meraki-dashboard-ha/issues/943)) ([2100347](https://github.com/rknightion/meraki-dashboard-ha/commit/2100347cb199621c6e7e879a997297a5988fd907))
+* **vended:** sync from rknightion/.github main ([#945](https://github.com/rknightion/meraki-dashboard-ha/issues/945)) ([b0039ca](https://github.com/rknightion/meraki-dashboard-ha/commit/b0039ca5fd2fbf8885c243e99e0e1921b79a0292))
+
 ## [0.43.4](https://github.com/rknightion/meraki-dashboard-ha/compare/v0.43.3...v0.43.4) (2026-12-30)
 
 
